@@ -52,4 +52,50 @@ describe('route validator', () => {
       'Route must declare a path or be an index route'
     );
   });
+
+  it('accepts a layout on a top-level route', () => {
+    const modules: RouteModule[] = [
+      {
+        id: 'a',
+        routes: [
+          { path: '/a', load: page, layout: 'standalone', children: [{ path: 'b', load: page }] },
+          { path: '/c', load: page, layout: 'shell' },
+        ],
+      },
+    ];
+
+    expect(() => routeValidator.validate({ items: modules })).not.toThrow();
+  });
+
+  it.each(['standalone', 'shell'] as const)(
+    'rejects a %s layout on a nested child (negative)',
+    (layout) => {
+      const modules: RouteModule[] = [
+        {
+          id: 'a',
+          routes: [{ path: '/a', load: page, children: [{ path: 'b', load: page, layout }] }],
+        },
+      ];
+
+      expect(() => routeValidator.validate({ items: modules })).toThrow(
+        'Only a top-level route may declare a layout'
+      );
+    }
+  );
+
+  it('rejects a layout on a grandchild (negative)', () => {
+    const grandchild: AppRouteObject = { index: true, load: page, layout: 'standalone' };
+    const modules: RouteModule[] = [
+      {
+        id: 'a',
+        routes: [
+          { path: '/a', load: page, children: [{ path: 'b', load: page, children: [grandchild] }] },
+        ],
+      },
+    ];
+
+    expect(() => routeValidator.validate({ items: modules })).toThrow(
+      'Only a top-level route may declare a layout'
+    );
+  });
 });

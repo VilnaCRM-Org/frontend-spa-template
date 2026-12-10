@@ -30,8 +30,9 @@ route set discoverable (audit, nav, sitemap).
 | `route-paths.ts`           | Canonical URL constants — one key per route, read by the gate       |
 | `routes.tsx`               | Wiring only: `createBrowserRouter(...)` + `onRouteError`            |
 
-`route-validator.ts` throws when two modules share an `id` and when a route, at any depth, has
-neither a `path` nor `index: true`.
+`route-validator.ts` throws when two modules share an `id`, when a route, at any depth, has
+neither a `path` nor `index: true`, and when a nested route declares a `layout`: only a
+top-level route chooses between the shell and the standalone branch.
 
 The composer, mapper, and validator are container-free **module singletons**
 (`export default new X()`), so no tsyringe is pulled into the eager entrypoint
@@ -61,13 +62,20 @@ so it is outside the route coverage inventory below.
 ## The tree
 
 `RouteComposer.compose(registry)` validates the registry, flattens every module's routes, and
-returns one tree:
+returns one tree. A top-level route with `layout: 'standalone'` skips the shell and renders
+directly under `RootLayout`; every other route renders inside `AppLayout`:
 
 ```text
-RootLayout            path '/', errorElement <RouteError landmark="main" />
-└── AppLayout         errorElement <RouteError landmark="main" />
-    └── every page    errorElement <RouteError landmark="region" />
+RootLayout               path '/', errorElement <RouteError landmark="main" />
+├── AppLayout            errorElement <RouteError landmark="main" />
+│   └── shell pages      errorElement <RouteError landmark="region" />
+└── standalone pages     errorElement <RouteError landmark="main" />
 ```
+
+A shell page sits inside the `<main>` that `AppLayout` renders, so its error fallback is a
+`region`. A standalone page has no `<main>` around it, so it renders its own and its fallback
+is a `main` landmark. The 403, 5xx and 404 pages in `app-routes.ts` are standalone: they draw
+the full error layout, footer included, without the application shell.
 
 `RootLayout` (`src/components/layouts/root-layout.tsx`) keeps the document `dir` in step with
 the active i18next language and owns the route-level `Suspense` boundary with the deferred

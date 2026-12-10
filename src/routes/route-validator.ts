@@ -4,7 +4,7 @@ import type { RouteModule, RouteModuleRegistry } from './types/route-module';
 class RouteValidator {
   public validate({ items: modules }: RouteModuleRegistry): void {
     this.assertUniqueIds(modules);
-    modules.forEach((module) => module.routes.forEach((route) => this.assertRoute(route)));
+    modules.forEach((module) => module.routes.forEach((route) => this.assertRoute(route, false)));
   }
 
   private assertUniqueIds(modules: readonly RouteModule[]): void {
@@ -15,11 +15,14 @@ class RouteValidator {
     }
   }
 
-  private assertRoute(route: AppRouteObject): void {
+  private assertRoute(route: AppRouteObject, nested: boolean): void {
     if (route.index !== true && route.path === undefined) {
       throw new Error('Route must declare a path or be an index route');
     }
-    route.children?.forEach((child) => this.assertRoute(child));
+    if (nested && route.layout !== undefined) {
+      throw new Error('Only a top-level route may declare a layout');
+    }
+    route.children?.forEach((child) => this.assertRoute(child, true));
   }
 }
 

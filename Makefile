@@ -432,7 +432,7 @@ perf-budget: ## Build the production bundle and enforce the gzip byte budgets in
 
 build-out: ## Build production artifacts to ./out directory (via Docker)
 	@echo "🏗️ Building production Docker image for Rsbuild bundle..."
-	docker build -t rsbuild-bundle -f Dockerfile --target production .
+	docker build -t rsbuild-bundle --build-arg REACT_APP_RELEASE=$(RELEASE_SENTRY_ID) -f Dockerfile --target production .
 	@container_id=$$(docker create rsbuild-bundle) && \
 	rm -rf ./out && \
 	docker cp $$container_id:/app/dist ./out && \

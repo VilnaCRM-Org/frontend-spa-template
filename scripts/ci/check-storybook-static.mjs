@@ -29,7 +29,25 @@ const DYNAMIC_IMPORT = /\bimport\(\s*["']((?:\.{1,2})?\/[^"']+)["']\s*\)/g;
 const CHUNK_IMPORT = /\bimport\(\s*["']((?:\.{1,2})?\/[^"']+\.m?js(?:[?#][^"']*)?)["']\s*\)/g;
 const SCRIPT_ELEMENT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const SCRIPT_TYPE = /\stype\s*=\s*["']?([^"'\s>]+)/i;
-const EXECUTABLE_TYPES = new Set(['module', 'text/javascript', 'application/javascript']);
+const EXECUTABLE_TYPES = new Set([
+  'module',
+  'application/ecmascript',
+  'application/javascript',
+  'application/x-ecmascript',
+  'application/x-javascript',
+  'text/ecmascript',
+  'text/javascript',
+  'text/javascript1.0',
+  'text/javascript1.1',
+  'text/javascript1.2',
+  'text/javascript1.3',
+  'text/javascript1.4',
+  'text/javascript1.5',
+  'text/jscript',
+  'text/livescript',
+  'text/x-ecmascript',
+  'text/x-javascript',
+]);
 const SCRIPT_REFERENCES = [
   /\bimport\s*(?:[^'"]*?\sfrom\s*)?["']((?:\.{1,2})?\/[^"']+)["']/g,
   DYNAMIC_IMPORT,

@@ -57,10 +57,13 @@ describe('Home getting-started section', () => {
   it('marks every command up as wrapping code', () => {
     renderHome();
 
-    expect(screen.getByText('make start').tagName).toBe('CODE');
-    expect(screen.getByText('make lint && make test-unit-all')).toHaveStyle({
-      overflowWrap: 'anywhere',
-    });
+    ['make start', 'make new-module name=… feature=…', 'make lint && make test-unit-all'].forEach(
+      (command) => {
+        const element = screen.getByText(command);
+        expect(element.tagName).toBe('CODE');
+        expect(element).toHaveStyle({ overflowWrap: 'anywhere' });
+      }
+    );
   });
 
   it('renders the Ukrainian step labels', () => {
@@ -82,7 +85,11 @@ describe('Home example-module section', () => {
     renderHome();
 
     expect(screen.getByRole('region', { name: en.example.heading })).toBeInTheDocument();
-    expect(screen.getByText(en.example.description, { exact: false }).tagName).toBe('P');
+    const paragraph = screen.getByText(en.example.description, { exact: false });
+    expect(paragraph.tagName).toBe('P');
+    expect(paragraph).toHaveTextContent(`${en.example.description} ${en.example.link}`, {
+      normalizeWhitespace: false,
+    });
   });
 
   it('links to the example list in the accessible link colour', () => {

@@ -142,6 +142,8 @@ jobs:
 
       - name: Pack the release tarball
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        env:
+          RELEASE_SENTRY_ID: ${{ github.sha }}
         run: make release-tarball
 
       # Every dynamic value goes through env, never `${{ }}` interpolation inside the script, and

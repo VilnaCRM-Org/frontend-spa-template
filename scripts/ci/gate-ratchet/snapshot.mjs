@@ -31,7 +31,8 @@ export function readJson(absolutePath) {
   return JSON.parse(readFileSync(absolutePath, 'utf8'));
 }
 
-const JSONC_TOKEN = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(\s*[\]}])/g;
+const JSONC_TOKEN =
+  /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*([\]}])/g;
 
 export function readJsonc(absolutePath) {
   const source = readFileSync(absolutePath, 'utf8');

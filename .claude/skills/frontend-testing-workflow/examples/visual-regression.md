@@ -1,5 +1,8 @@
 # Visual Regression Example
 
+This spec belongs in `tests/visual/`: its relative imports resolve to `tests/visual/constants.ts`
+and `tests/visual/take-visual-snapshot.ts`, so it does not run from this `examples/` folder.
+
 ```typescript
 import { test } from '@playwright/test';
 

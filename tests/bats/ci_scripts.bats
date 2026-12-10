@@ -62,6 +62,11 @@ setup() {
   assert_log_contains 'make copy-source-to-container-dind TEMP_CONTAINER_NAME=dev-unit'
   assert_log_contains 'make install-deps-in-container-dind TEMP_CONTAINER_NAME=dev-unit'
   assert_log_contains 'make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-unit'
+  local tests_line cleanup_line
+  tests_line="$(grep -n -F 'make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-unit' "$COMMAND_LOG" | tail -n1 | cut -d: -f1)"
+  cleanup_line="$(grep -n -F 'docker rm -f dev-unit' "$COMMAND_LOG" | tail -n1 | cut -d: -f1)"
+  [ "$(grep -c -F 'docker rm -f dev-unit' "$COMMAND_LOG")" -ge 2 ]
+  [ "$cleanup_line" -gt "$tests_line" ]
 
   reset_command_log
   run_ci_script "$script_path" test-mutation

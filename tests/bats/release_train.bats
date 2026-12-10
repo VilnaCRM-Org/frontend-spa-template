@@ -722,9 +722,9 @@ run_push() {
 
 @test "release-tarball extracts the production bundle and packs it under the package.json version" {
   setup_makefile_test_env
-  run_make_target release-tarball RELEASE_VERSION=1.2.3
+  run_make_target release-tarball RELEASE_VERSION=1.2.3 RELEASE_SENTRY_ID=0123abcd
   [ "$status" -eq 0 ]
-  assert_log_contains 'docker build -t rsbuild-bundle -f Dockerfile --target production .'
+  assert_log_contains 'docker build -t rsbuild-bundle --build-arg REACT_APP_RELEASE=0123abcd -f Dockerfile --target production .'
   assert_log_contains 'docker cp fake-container-id:/app/dist ./out'
   assert_log_contains 'tar -czf ./release/frontend-spa-template-dist-1.2.3.tar.gz -C ./out .'
   [ -d "$MAKEFILE_SANDBOX/release" ]

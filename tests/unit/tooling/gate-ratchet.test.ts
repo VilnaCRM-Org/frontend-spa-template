@@ -555,6 +555,22 @@ describe('gate ratchet — set directions', () => {
     ]);
   });
 
+  it('reads a JSONC trailing comma that a comment follows', () => {
+    const jsonc = `{
+  "compilerOptions": {
+    "strict": true, // the only flag
+  },
+  "include": ["./src", /* more later */],
+}`;
+    const snapshot = extract(
+      fixture('tsconfig.json', jsonc),
+      'tsconfig.json',
+      'tsconfig-strict-flags'
+    );
+
+    expect(snapshot.sets['compilerOptions.enabledStrictFlags']?.items).toEqual(['strict']);
+  });
+
   it('passes when a tsconfig strictness flag is added', () => {
     expect(
       snapshotPair('tsconfig.json', 'tsconfig-strict-flags', TSCONFIG(false), TSCONFIG(true))

@@ -232,6 +232,24 @@ describe('check-storybook-static (issue #310)', () => {
     );
   });
 
+  it.each([
+    'text/javascript',
+    'TEXT/JAVASCRIPT',
+    'application/ecmascript',
+    'text/ecmascript',
+    'application/x-javascript',
+    'text/javascript1.5',
+  ])('reads imports from a script typed %s', (type) => {
+    const script = `<script type="${type}">import './missing.js';</script>`;
+    const manifest = `<!doctype html><html><body>${script}</body></html>`;
+    const result = run(makeBuild({ ...VALID_BUILD, 'manifests/typed.html': manifest }));
+
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'manifests/typed.html: reference "./missing.js" names a missing file'
+    );
+  });
+
   it('checks only .js and .mjs chunk imports in emitted JavaScript', () => {
     const bundle = 'import("./get");import("./lazy.mjs?v=2");';
     const missing = run(makeBuild({ ...VALID_BUILD, 'vendor.js': bundle }));

@@ -43,7 +43,6 @@
       "Bash(docker compose exec dev sh:*)",
       "Bash(docker compose exec dev bash:*)",
       "Bash(docker compose exec dev git:*)",
-      "Bash(gh:*)",
       "Bash(git push* +*)",
       "Bash(git push* :*)",
       "Bash(git push*--mirror*)",
