@@ -1,15 +1,89 @@
+import styled from '@emotion/styled';
 import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 
 import UIContainer from '@/components/ui-container';
 import UITypography from '@/components/ui-typography';
 import usePageTitle from '@/hooks/use-page-title';
 
-import DocumentationLinks from './components/documentation-links';
-import ExampleModule from './components/example-module';
-import GettingStarted from './components/getting-started';
 import styles from './styles';
+
+const Section = styled('section')(styles.section);
+const SectionHeading = styled('h2')(styles.sectionHeading);
+const Text = styled('p')(styles.description);
+const Steps = styled('ol')(styles.list);
+const Links = styled('ul')(styles.list);
+const Command = styled('code')(styles.command);
+const ExampleLink = styled(Link)(styles.link);
+const DocLink = styled('a')(styles.link);
+
+const EXAMPLE_LIST_PATH = '/example/example-list';
+const REPOSITORY = 'https://github.com/VilnaCRM-Org/frontend-spa-template';
+
+const STEPS = [
+  { labelKey: 'home.getting_started.start', command: 'make start' },
+  { labelKey: 'home.getting_started.module', command: 'make new-module name=… feature=…' },
+  { labelKey: 'home.getting_started.verify', command: 'make lint && make test-unit-all' },
+] as const;
+
+const DOCUMENTS = [
+  { labelKey: 'home.docs.contributing', href: `${REPOSITORY}/blob/main/CONTRIBUTING.md` },
+  { labelKey: 'home.docs.adr', href: `${REPOSITORY}/tree/main/docs/adr` },
+  {
+    labelKey: 'home.docs.storybook',
+    href: 'https://vilnacrm-org.github.io/frontend-spa-template/',
+  },
+] as const;
+
+function GettingStarted(): JSX.Element {
+  const { t } = useTranslation();
+
+  return (
+    <Section aria-labelledby="home-getting-started">
+      <SectionHeading id="home-getting-started">{t('home.getting_started.heading')}</SectionHeading>
+      <Steps>
+        {STEPS.map(({ labelKey, command }) => (
+          <li key={labelKey}>
+            {t(labelKey)} <Command>{command}</Command>
+          </li>
+        ))}
+      </Steps>
+    </Section>
+  );
+}
+
+function ExampleModule(): JSX.Element {
+  const { t } = useTranslation();
+
+  return (
+    <Section aria-labelledby="home-example">
+      <SectionHeading id="home-example">{t('home.example.heading')}</SectionHeading>
+      <Text>
+        {t('home.example.description')}{' '}
+        <ExampleLink to={EXAMPLE_LIST_PATH}>{t('home.example.link')}</ExampleLink>
+      </Text>
+    </Section>
+  );
+}
+
+function DocumentationLinks(): JSX.Element {
+  const { t } = useTranslation();
+
+  return (
+    <Section aria-labelledby="home-docs">
+      <SectionHeading id="home-docs">{t('home.docs.heading')}</SectionHeading>
+      <Links>
+        {DOCUMENTS.map(({ labelKey, href }) => (
+          <li key={labelKey}>
+            <DocLink href={href}>{t(labelKey)}</DocLink>
+          </li>
+        ))}
+      </Links>
+    </Section>
+  );
+}
 
 export default function Home(): JSX.Element {
   usePageTitle('home.title');

@@ -40,15 +40,11 @@ class RouteComposer {
 
   public routeErrorHandler(): ClientOnErrorFunction {
     return (error, info): void => {
-      try {
-        boundaryErrorReporter.report(this.toError(error), {
-          componentStack: info.errorInfo?.componentStack,
-          surface: 'route',
-          pattern: info.pattern,
-        });
-      } catch {
-        return;
-      }
+      boundaryErrorReporter.report(this.toError(error), {
+        componentStack: info.errorInfo?.componentStack,
+        surface: 'route',
+        pattern: info.pattern,
+      });
     };
   }
 

@@ -1,0 +1,46 @@
+import '@testing-library/jest-dom';
+import { render, screen, within } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+
+import localization from '@/i18n/localization.json';
+import type { ExampleListItem } from '@/modules/example';
+import { buildToken } from '@tests/builders';
+import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
+
+const copy = localization.en.translation.example_list;
+
+async function renderPanel(items: readonly ExampleListItem[], isLoading = false): Promise<void> {
+  const { default: ExampleListPanel } =
+    await import('@/modules/example/features/example-list/components/example-list-panel');
+  render(
+    <I18nextProvider i18n={createLocaleI18n('en')}>
+      <ExampleListPanel items={items} isLoading={isLoading} hasError={false} />
+    </I18nextProvider>
+  );
+}
+
+describe('ExampleListPanel', () => {
+  it('renders one list item per example, titled and in order', async () => {
+    const items = [
+      { id: buildToken(), title: buildToken() },
+      { id: buildToken(), title: buildToken() },
+    ];
+
+    await renderPanel(items);
+
+    const rendered = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(rendered.map((item) => item.textContent)).toEqual(items.map((item) => item.title));
+  });
+
+  it('heads the section with the localized title', async () => {
+    await renderPanel([{ id: buildToken(), title: buildToken() }]);
+
+    expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeInTheDocument();
+  });
+
+  it('renders no list item while the examples load', async () => {
+    await renderPanel([], true);
+
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+});

@@ -8,6 +8,7 @@ import registry from '@/routes/registry';
 import routeComposer from '@/routes/route-composer';
 import ROUTE_PATHS from '@/routes/route-paths';
 import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
+import sentryClient from '@/services/observability/sentry-client';
 import { buildToken } from '@tests/builders';
 
 type ErrorInfoArg = Parameters<ClientOnErrorFunction>[1];
@@ -186,14 +187,15 @@ describe('route composer error handler (issue #116)', () => {
     expect(context).not.toHaveProperty('location');
   });
 
-  it('never lets a reporter failure escape into the router boundary', () => {
-    report.mockImplementation(() => {
+  it('never lets a telemetry failure escape into the router boundary', () => {
+    report.mockRestore();
+    const capture = jest.spyOn(sentryClient, 'captureException').mockImplementation(() => {
       throw new Error(buildToken());
     });
 
     expect(() =>
       routeComposer.routeErrorHandler()(new Error(buildToken()), routeErrorInfo())
     ).not.toThrow();
-    expect(report).toHaveBeenCalledTimes(1);
+    expect(capture).toHaveBeenCalledTimes(2);
   });
 });
