@@ -49,7 +49,7 @@ describe('Home getting-started section', () => {
         .map((step) => step.textContent)
     ).toEqual([
       `${en.getting_started.start} make start`,
-      `${en.getting_started.module} make new-module name=… feature=…`,
+      `${en.getting_started.module} make new-module name=orders feature=order-list`,
       `${en.getting_started.verify} make lint && make test-unit-all`,
     ]);
   });
@@ -57,13 +57,15 @@ describe('Home getting-started section', () => {
   it('marks every command up as wrapping code', () => {
     renderHome();
 
-    ['make start', 'make new-module name=… feature=…', 'make lint && make test-unit-all'].forEach(
-      (command) => {
-        const element = screen.getByText(command);
-        expect(element.tagName).toBe('CODE');
-        expect(element).toHaveStyle({ overflowWrap: 'anywhere' });
-      }
-    );
+    [
+      'make start',
+      'make new-module name=orders feature=order-list',
+      'make lint && make test-unit-all',
+    ].forEach((command) => {
+      const element = screen.getByText(command);
+      expect(element.tagName).toBe('CODE');
+      expect(element).toHaveStyle({ overflowWrap: 'anywhere' });
+    });
   });
 
   it('renders the Ukrainian step labels', () => {

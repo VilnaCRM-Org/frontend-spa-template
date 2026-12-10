@@ -38,9 +38,11 @@ describe('ExampleListPanel', () => {
     expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeInTheDocument();
   });
 
-  it('renders no list item while the examples load', async () => {
+  it('announces the loading status and renders no list item while the examples load', async () => {
     await renderPanel([], true);
 
+    expect(screen.getAllByText(copy.loading).length).toBeGreaterThan(0);
+    expect(screen.queryByText(copy.empty)).not.toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
 });

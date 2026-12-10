@@ -24,7 +24,10 @@ const REPOSITORY = 'https://github.com/VilnaCRM-Org/frontend-spa-template';
 
 const STEPS = [
   { labelKey: 'home.getting_started.start', command: 'make start' },
-  { labelKey: 'home.getting_started.module', command: 'make new-module name=… feature=…' },
+  {
+    labelKey: 'home.getting_started.module',
+    command: 'make new-module name=orders feature=order-list',
+  },
   { labelKey: 'home.getting_started.verify', command: 'make lint && make test-unit-all' },
 ] as const;
 

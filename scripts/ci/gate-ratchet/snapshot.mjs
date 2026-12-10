@@ -31,15 +31,48 @@ export function readJson(absolutePath) {
   return JSON.parse(readFileSync(absolutePath, 'utf8'));
 }
 
-const JSONC_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
-const JSONC_TRAILING_COMMA = /("(?:[^"\\]|\\.)*")|,(\s*[\]}])/g;
+function jsoncStringEnd(source, start) {
+  let index = start + 1;
+  while (index < source.length && source[index] !== '"') {
+    index += source[index] === '\\' ? 2 : 1;
+  }
+  return Math.min(index + 1, source.length);
+}
+
+function jsoncCommentEnd(source, start) {
+  if (source[start + 1] === '/') {
+    const newline = source.indexOf('\n', start);
+    return newline === -1 ? source.length : newline;
+  }
+  const close = source.indexOf('*/', start + 2);
+  return close === -1 ? source.length : close + 2;
+}
+
+export function stripJsonc(source) {
+  let output = '';
+  let pendingComma = -1;
+  let index = 0;
+  while (index < source.length) {
+    const char = source[index];
+    if (char === '/' && (source[index + 1] === '/' || source[index + 1] === '*')) {
+      index = jsoncCommentEnd(source, index);
+      continue;
+    }
+    const end = char === '"' ? jsoncStringEnd(source, index) : index + 1;
+    if (pendingComma !== -1 && (char === ']' || char === '}')) {
+      output = output.slice(0, pendingComma) + output.slice(pendingComma + 1);
+    }
+    if (!/\s/.test(char)) {
+      pendingComma = char === ',' ? output.length : -1;
+    }
+    output += source.slice(index, end);
+    index = end;
+  }
+  return output;
+}
 
 export function readJsonc(absolutePath) {
-  const source = readFileSync(absolutePath, 'utf8');
-  const uncommented = source.replace(JSONC_COMMENT, (match, string) => string ?? '');
-  return JSON.parse(
-    uncommented.replace(JSONC_TRAILING_COMMA, (match, string, closer) => string ?? closer)
-  );
+  return JSON.parse(stripJsonc(readFileSync(absolutePath, 'utf8')));
 }
 
 export function canonicalJson(value) {
