@@ -45,7 +45,10 @@ function jsoncCommentEnd(source, start) {
     return newline === -1 ? source.length : newline;
   }
   const close = source.indexOf('*/', start + 2);
-  return close === -1 ? source.length : close + 2;
+  if (close === -1) {
+    throw new SyntaxError(`Unterminated block comment at offset ${start}`);
+  }
+  return close + 2;
 }
 
 export function stripJsonc(source) {

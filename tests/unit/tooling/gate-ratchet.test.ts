@@ -571,6 +571,14 @@ describe('gate ratchet — set directions', () => {
     expect(snapshot.sets['compilerOptions.enabledStrictFlags']?.items).toEqual(['strict']);
   });
 
+  it('rejects a JSONC block comment that is never closed', () => {
+    const jsonc = '{ "compilerOptions": { "strict": true } } /* unterminated';
+
+    expect(() =>
+      extract(fixture('tsconfig.json', jsonc), 'tsconfig.json', 'tsconfig-strict-flags')
+    ).toThrow('Unterminated block comment');
+  });
+
   it('passes when a tsconfig strictness flag is added', () => {
     expect(
       snapshotPair('tsconfig.json', 'tsconfig-strict-flags', TSCONFIG(false), TSCONFIG(true))
