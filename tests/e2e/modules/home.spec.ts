@@ -7,6 +7,12 @@ const BASE_TITLE = 'VilnaCRM';
 const homeTitle: string = t('home.title');
 const homeHeading: string = t('home.heading');
 const homeDescription: string = t('home.description');
+const exampleLinkLabel: string = t('home.example.link');
+const docsLabels: string[] = [
+  t('home.docs.contributing'),
+  t('home.docs.adr'),
+  t('home.docs.storybook'),
+];
 const privacyLabel: string = t('footer.privacy');
 const termsLabel: string = t('footer.usage_policy');
 
@@ -26,11 +32,18 @@ test.describe('Home page E2E Tests', () => {
     await expect(main.getByText(homeDescription, { exact: true })).toBeVisible();
   });
 
-  test('holds no interactive control inside main', async ({ page }) => {
+  test('holds only the example and documentation links inside main', async ({ page }) => {
     const main = page.getByRole('main');
 
     await expect(main.getByRole('button')).toHaveCount(0);
-    await expect(main.getByRole('link')).toHaveCount(0);
+    await expect(main.getByRole('link')).toHaveText([exampleLinkLabel, ...docsLabels]);
+  });
+
+  test('opens the example module from its link', async ({ page }) => {
+    await page.getByRole('main').getByRole('link', { name: exampleLinkLabel }).click();
+
+    await expect(page).toHaveURL((url) => url.pathname === '/example/example-list');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
   for (const width of [1440, 1024, 768, 375] as const) {

@@ -12,8 +12,9 @@ const meta: Meta<typeof Home> = {
     docs: {
       description: {
         component:
-          'The landing page: a welcome heading and a short description. In the app it ' +
-          'renders inside AppLayout, between the main landmark and the footer.',
+          'The landing page: a welcome heading, a getting-started list of make targets, a ' +
+          'link to the example module and links to the project documentation. In the app ' +
+          'it renders inside AppLayout, between the main landmark and the footer.',
       },
     },
     layout: 'fullscreen',

@@ -2,6 +2,23 @@
   "home": {
     "title": "Home",
     "heading": "Welcome to the VilnaCRM SPA template",
-    "description": "Generate a module with make new-module to add your first page."
+    "description": "Generate a module with make new-module to add your first page.",
+    "getting_started": {
+      "heading": "Getting started",
+      "start": "Run the dev server on port 3000:",
+      "module": "Scaffold a module and its first feature:",
+      "verify": "Check your change before you push:"
+    },
+    "example": {
+      "heading": "See it in action",
+      "description": "The template ships one example module, wired end to end.",
+      "link": "Open the example list"
+    },
+    "docs": {
+      "heading": "Documentation",
+      "contributing": "Contributing guide",
+      "adr": "Architecture decision records",
+      "storybook": "Storybook component catalogue"
+    }
   }
 }

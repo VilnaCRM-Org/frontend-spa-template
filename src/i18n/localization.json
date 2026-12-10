@@ -53,7 +53,24 @@
       "home": {
         "title": "Home",
         "heading": "Welcome to the VilnaCRM SPA template",
-        "description": "Generate a module with make new-module to add your first page."
+        "description": "Generate a module with make new-module to add your first page.",
+        "getting_started": {
+          "heading": "Getting started",
+          "start": "Run the dev server on port 3000:",
+          "module": "Scaffold a module and its first feature:",
+          "verify": "Check your change before you push:"
+        },
+        "example": {
+          "heading": "See it in action",
+          "description": "The template ships one example module, wired end to end.",
+          "link": "Open the example list"
+        },
+        "docs": {
+          "heading": "Documentation",
+          "contributing": "Contributing guide",
+          "adr": "Architecture decision records",
+          "storybook": "Storybook component catalogue"
+        }
       },
       "example_list": {
         "title": "Examples",
@@ -122,7 +139,24 @@
       "home": {
         "title": "Головна",
         "heading": "Ласкаво просимо до шаблону VilnaCRM SPA",
-        "description": "Створіть модуль командою make new-module, щоб додати першу сторінку."
+        "description": "Створіть модуль командою make new-module, щоб додати першу сторінку.",
+        "getting_started": {
+          "heading": "Як почати",
+          "start": "Запустіть сервер розробки на порту 3000:",
+          "module": "Створіть модуль і його першу функцію:",
+          "verify": "Перевірте зміни перед публікацією:"
+        },
+        "example": {
+          "heading": "Подивіться в дії",
+          "description": "Шаблон містить один приклад модуля, під’єднаний від початку до кінця.",
+          "link": "Відкрити список прикладів"
+        },
+        "docs": {
+          "heading": "Документація",
+          "contributing": "Посібник для учасників",
+          "adr": "Архітектурні рішення (ADR)",
+          "storybook": "Каталог компонентів Storybook"
+        }
       },
       "example_list": {
         "title": "Приклади",

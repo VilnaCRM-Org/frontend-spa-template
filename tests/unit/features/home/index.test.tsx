@@ -30,15 +30,32 @@ describe('Home page', () => {
       title: 'Home',
       heading: 'Welcome to the VilnaCRM SPA template',
       description: 'Generate a module with make new-module to add your first page.',
+      getting_started: {
+        heading: 'Getting started',
+        start: 'Run the dev server on port 3000:',
+        module: 'Scaffold a module and its first feature:',
+        verify: 'Check your change before you push:',
+      },
+      example: {
+        heading: 'See it in action',
+        description: 'The template ships one example module, wired end to end.',
+        link: 'Open the example list',
+      },
+      docs: {
+        heading: 'Documentation',
+        contributing: 'Contributing guide',
+        adr: 'Architecture decision records',
+        storybook: 'Storybook component catalogue',
+      },
     });
   });
 
-  it('ships the approved Ukrainian copy and nothing else', () => {
-    expect(uk).toEqual({
-      title: 'Головна',
-      heading: 'Ласкаво просимо до шаблону VilnaCRM SPA',
-      description: 'Створіть модуль командою make new-module, щоб додати першу сторінку.',
-    });
+  it('ships a Ukrainian translation for every English key', () => {
+    expect(Object.keys(uk).sort()).toEqual(Object.keys(en).sort());
+    expect(uk.heading).toBe('Ласкаво просимо до шаблону VilnaCRM SPA');
+    expect(uk.getting_started.heading).toBe('Як почати');
+    expect(uk.example.link).toBe('Відкрити список прикладів');
+    expect(uk.docs.heading).toBe('Документація');
   });
 
   it('renders exactly one level-1 heading from the English catalog', () => {
@@ -66,11 +83,21 @@ describe('Home page', () => {
     expect(screen.getByText(uk.description)).toBeInTheDocument();
   });
 
-  it('holds no interactive control', () => {
+  it('holds no button, only the example and documentation links', () => {
     renderHome();
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(4);
+  });
+
+  it('nests three level-2 section headings under the page heading', () => {
+    renderHome();
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      en.getting_started.heading,
+      en.example.heading,
+      en.docs.heading,
+    ]);
   });
 
   it('draws the heading in the dashboard title style', () => {

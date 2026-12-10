@@ -6,6 +6,9 @@ import UIContainer from '@/components/ui-container';
 import UITypography from '@/components/ui-typography';
 import usePageTitle from '@/hooks/use-page-title';
 
+import DocumentationLinks from './components/documentation-links';
+import ExampleModule from './components/example-module';
+import GettingStarted from './components/getting-started';
 import styles from './styles';
 
 export default function Home(): JSX.Element {
@@ -19,6 +22,9 @@ export default function Home(): JSX.Element {
           {t('home.heading')}
         </UITypography>
         <UITypography sx={styles.description}>{t('home.description')}</UITypography>
+        <GettingStarted />
+        <ExampleModule />
+        <DocumentationLinks />
       </Box>
     </UIContainer>
   );
