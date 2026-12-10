@@ -1,0 +1,33 @@
+# Route coverage inventory (issue #169). Every key in src/routes/route-paths.ts must appear
+# here at least once, naming the spec that actually exercises it in a browser. Rows are
+# validated in both directions by scripts/ci/check-e2e-route-coverage.ts (make check-e2e-route-coverage):
+# an undeclared route, a stale row, a missing spec file, or a spec outside its suite root fails.
+#
+# suite is one of: e2e, visual, allowlisted. An allowlisted route is intentionally out of
+# browser scope, must state the reason in details, and must not also carry a suite row.
+route	suite	spec	details
+home	e2e	tests/e2e/modules/home.spec.ts	Renders the home page heading, title and description, with no controls in main, no horizontal scroll from 1440 to 375 px, and the footer links.
+home	e2e	tests/e2e/a11y/routes.a11y.spec.ts	Scans the home route with axe against the WCAG 2.1 AA tag set.
+home	e2e	tests/e2e/a11y/home-keyboard.a11y.spec.ts	Tabs through the home page to the footer links with the keyboard only.
+home	e2e	tests/e2e/mobile/touch-affordances.spec.ts	Checks touch and DPR capabilities, overflow and the footer link targets on home on Pixel 7 and iPhone 14.
+home	visual	tests/visual/visual-comparison.spec.ts	Full-viewport-matrix screenshots of the home page.
+forbidden	e2e	tests/e2e/modules/error-pages.spec.ts	Renders /forbidden, follows its home link and proves the request-access button is inert.
+forbidden	e2e	tests/e2e/modules/error-pages-offline.spec.ts	Warms the error-page chunk on home, goes offline and renders /forbidden by client-side navigation with no failed request.
+forbidden	e2e	tests/e2e/a11y/routes.a11y.spec.ts	Scans /forbidden with axe against the WCAG 2.1 AA tag set.
+forbidden	e2e	tests/e2e/a11y/error-pages-keyboard.a11y.spec.ts	Drives /forbidden with the keyboard only: tab order through both actions and the footer links, visible focus and Enter on home.
+forbidden	e2e	tests/e2e/a11y/error-pages-text-spacing.a11y.spec.ts	Applies the WCAG 1.4.12 text-spacing overrides on /forbidden and asserts the content stays inside the card.
+forbidden	visual	tests/visual/visual-comparison.error-pages.spec.ts	Desktop and tablet screenshots of /forbidden.
+forbidden	visual	tests/visual/mobile/error-pages.spec.ts	Pixel 7 and iPhone 14 device-scale screenshots of /forbidden.
+serverError	e2e	tests/e2e/modules/error-pages.spec.ts	Renders /server-error with its single home link and no button, and follows the home link.
+serverError	e2e	tests/e2e/modules/error-pages-offline.spec.ts	Warms the error-page chunk on home, goes offline and renders /server-error by client-side navigation with no failed request.
+serverError	e2e	tests/e2e/a11y/routes.a11y.spec.ts	Scans /server-error with axe against the WCAG 2.1 AA tag set.
+serverError	e2e	tests/e2e/a11y/error-pages-keyboard.a11y.spec.ts	Tabs once to the visibly focused home link on /server-error and follows it with Enter.
+serverError	visual	tests/visual/visual-comparison.error-pages.spec.ts	Desktop screenshots of /server-error.
+serverError	visual	tests/visual/mobile/error-pages.spec.ts	Pixel 7 and iPhone 14 device-scale screenshots of /server-error.
+notFound	e2e	tests/e2e/modules/not-found.spec.ts	Renders the 404 page on unknown and deep paths, its focused heading and title, and follows its home link.
+notFound	e2e	tests/e2e/modules/error-pages-offline.spec.ts	Warms the error-page chunk on home, goes offline and renders the catch-all page by client-side navigation with no failed request.
+notFound	e2e	tests/e2e/a11y/routes.a11y.spec.ts	Scans the catch-all route with axe against the WCAG 2.1 AA tag set.
+notFound	e2e	tests/e2e/a11y/error-pages-keyboard.a11y.spec.ts	Tabs once to the visibly focused home link on the catch-all route and follows it with Enter.
+notFound	e2e	tests/e2e/mobile/touch-affordances.spec.ts	Taps the 404 home link on Pixel 7 and iPhone 14.
+notFound	visual	tests/visual/visual-comparison.not-found.spec.ts	Desktop, tablet and mobile screenshots of the 404 page on the catch-all route.
+notFound	visual	tests/visual/mobile/error-pages.spec.ts	Pixel 7 and iPhone 14 device-scale screenshots of the 404 page.

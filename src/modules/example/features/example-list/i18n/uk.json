@@ -1,0 +1,13 @@
+{
+  "example_list": {
+    "title": "Приклади",
+    "loading": "Завантаження…",
+    "loaded": "Дані завантажено",
+    "empty": "Поки що немає чого показати",
+    "error": "Щось пішло не так. Спробуйте пізніше."
+  },
+  "formatting": {
+    "updated_at": "Оновлено {{value, datetime}}",
+    "price": "Ціна: {{value, currency}}"
+  }
+}

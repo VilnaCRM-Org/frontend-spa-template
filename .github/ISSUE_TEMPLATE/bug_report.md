@@ -3,25 +3,15 @@ name: Bug report
 about: Create a report to help us improve
 title: ''
 labels: bug
-assignees: ''
+assignees: []
 ---
 
-**Describe the bug**
+### Describe the bug
+
 A clear and concise description of what the bug is.
 
-**Security Impact (if applicable)**
+### To Reproduce
 
-- [ ] This issue might have security implications
-- Severity: [Critical/High/Medium/Low]
-- Potential impact: [e.g., data exposure, unauthorized access]
-- Affected components: [e.g., authentication, API endpoints]
-
-**Version Information**
-
-- Application version: [e.g., v1.2.3]
-- Affected dependencies: [e.g., Node.js 20.10.0]
-
-**To Reproduce**
 Steps to reproduce the behavior:
 
 1. Go to '...'
@@ -29,17 +19,13 @@ Steps to reproduce the behavior:
 3. Scroll down to '....'
 4. See error
 
-**Expected behavior**
+### Expected behavior
+
 A clear and concise description of what you expected to happen.
 
-**Screenshots**
+### Screenshots
 
 If applicable, add screenshots to help explain your problem.
-⚠️ Before uploading screenshots:
-- Redact all sensitive information (tokens, passwords, PII)
-- Ensure no internal URLs or IP addresses are visible
-- Remove any session identifiers or authentication headers
-- Blur or hide any customer/user data
 
 **Desktop (please complete the following information):**
 

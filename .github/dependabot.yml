@@ -1,15 +1,81 @@
 version: 2
+
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'bun'
+    directory: '/'
     schedule:
-      interval: "monthly"
-      time: "09:00"
-      timezone: "UTC"
-    groups:
-      js-all-updates:
-        patterns:
-          - "*"
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 10
     labels:
-      - "dependencies"
-      - "automated"
+      - 'dependencies'
+      - 'javascript'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      bun-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+    # Standing declines, each with its reason in CONTRIBUTING.md ("Dependency updates").
+    ignore:
+      - dependency-name: 'dotenv-expand'
+        versions: ['>=1000.0.0']
+      - dependency-name: 'typescript'
+        versions: ['>=7.0.0']
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'github-actions'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      github-actions-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  # Base images are pinned by digest (issue #139); this lane is what moves a pin, so a digest is
+  # a floor that Dependabot raises rather than a freeze that goes stale. `tests/load` is listed
+  # because its Dockerfile is lower-case and lives outside the root.
+  - package-ecosystem: 'docker'
+    directories:
+      - '/'
+      - '/tests/load'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'docker'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    groups:
+      docker-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+    ignore:
+      - dependency-name: '*library/node'
+        versions: ['~> 25.0']

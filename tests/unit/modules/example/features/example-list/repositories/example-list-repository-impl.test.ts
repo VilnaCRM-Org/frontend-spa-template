@@ -1,0 +1,22 @@
+import { ExampleListRepositoryImpl } from '@/modules/example/features/example-list/repositories';
+
+describe('ExampleListRepositoryImpl', () => {
+  it('resolves the list the scaffolded stub returns', async () => {
+    const repository = new ExampleListRepositoryImpl();
+
+    await expect(repository.list()).resolves.toEqual({ items: [] });
+  });
+
+  it('never rejects, so callers do not need a catch to render', async () => {
+    const repository = new ExampleListRepositoryImpl();
+
+    await expect(repository.list()).resolves.toBeDefined();
+  });
+
+  it('stays consistent when two callers read concurrently', async () => {
+    const repository = new ExampleListRepositoryImpl();
+    const [first, second] = await Promise.all([repository.list(), repository.list()]);
+
+    expect(first).toEqual(second);
+  });
+});

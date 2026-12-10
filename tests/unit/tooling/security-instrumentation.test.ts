@@ -1,0 +1,46 @@
+// @jest-environment @stryker-mutator/jest-runner/jest-env/node
+
+import fs from 'fs';
+import path from 'path';
+
+const projectRoot = path.resolve(__dirname, '..', '..', '..');
+
+const readFile = (relativePath: string): string =>
+  fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
+
+describe('client security instrumentation (#159)', () => {
+  it('injects the boundary reporter into the root error boundary', () => {
+    const entry = readFile('src/index.tsx');
+
+    expect(entry).toMatch(/<UIErrorBoundary surface="app" reporter={boundaryErrorReporter}>/);
+    expect(entry).toContain(
+      "import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter'"
+    );
+    expect(entry).toContain(
+      "import observabilityCore from '@/services/observability/observability-core'"
+    );
+  });
+
+  it('binds a non-noop ErrorReporter in the production composition root', () => {
+    const registrar = readFile('src/services/error-reporting/di.ts');
+
+    expect(registrar).toContain('ERROR_REPORTING_TOKENS.ErrorReporter, ObservabilityErrorReporter');
+    expect(registrar).toContain('container.registerSingleton(');
+    expect(registrar).not.toContain('NoopErrorReporter');
+  });
+
+  it('registers the security-event composition root in the DI aggregator', () => {
+    const aggregator = readFile('src/config/dependency-injection-config.ts');
+
+    expect(aggregator).toContain(
+      "import securityEventRegistrar from '@/services/security-events/di'"
+    );
+    expect(aggregator).toMatch(/^\s*securityEventRegistrar,$/m);
+  });
+
+  it('attaches the session correlation header to the HTTP transport', () => {
+    expect(readFile('src/services/https-client/http-request-config-builder.ts')).toContain(
+      'nextHeaders[this.sessionCorrelation.header] = this.sessionCorrelation.id();'
+    );
+  });
+});

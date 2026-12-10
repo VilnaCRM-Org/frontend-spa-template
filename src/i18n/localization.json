@@ -1,1 +1,140 @@
-{}
+{
+  "en": {
+    "translation": {
+      "error_boundary": {
+        "title": "Something went wrong",
+        "unexpected": "An unexpected error occurred. You can try again or go to the homepage.",
+        "retryable": "The last action did not complete. Try again.",
+        "unrecoverable": "This error can't be retried. Go to the homepage to continue.",
+        "chunk_load": "Part of the page failed to load. Reload the page to get the latest version.",
+        "route": "This page is not available. Go to the homepage.",
+        "bootstrap": "The application could not start. Reload the page.",
+        "try_again": "Try again",
+        "reload": "Reload the page",
+        "go_home": "Go to homepage",
+        "details": "Error details"
+      },
+      "root_element_missing": "Root element not found",
+      "error_page": {
+        "not_found": {
+          "title": "Error 404",
+          "description": "This page does not exist",
+          "code": "Error code: 404"
+        },
+        "forbidden": {
+          "title": "Access denied",
+          "description": "Unfortunately, you do not have permission to access this page",
+          "code": "Error code: 403"
+        },
+        "server_error": {
+          "title": "Server error",
+          "description": "The server is temporarily unavailable. Please try again later.",
+          "code": "Error code: 5xx"
+        },
+        "actions": {
+          "home": "Go to homepage",
+          "request_access": "Request access"
+        }
+      },
+      "route_fallback": {
+        "loading": "Loading page"
+      },
+      "buttons": {
+        "back_to_main": "Back to homepage"
+      },
+      "footer": {
+        "privacy": "Privacy Policy",
+        "usage_policy": "Terms of Use"
+      },
+      "offline_notice": {
+        "offline": "You are offline. Submitting is unavailable until your connection is restored.",
+        "restored": "Connection restored."
+      },
+      "home": {
+        "title": "Home",
+        "heading": "Welcome to the VilnaCRM SPA template",
+        "description": "Generate a module with make new-module to add your first page."
+      },
+      "example_list": {
+        "title": "Examples",
+        "loading": "Loading…",
+        "loaded": "Examples loaded",
+        "empty": "Nothing to show yet",
+        "error": "Something went wrong. Please try again later."
+      },
+      "formatting": {
+        "updated_at": "Last updated {{value, datetime}}",
+        "price": "Price: {{value, currency}}"
+      }
+    }
+  },
+  "uk": {
+    "translation": {
+      "error_boundary": {
+        "title": "Щось пішло не так",
+        "unexpected": "Сталася неочікувана помилка. Спробуйте ще раз або перейдіть на головну сторінку.",
+        "retryable": "Останню дію не вдалося завершити. Спробуйте ще раз.",
+        "unrecoverable": "Цю помилку не можна повторити. Перейдіть на головну сторінку, щоб продовжити.",
+        "chunk_load": "Частина сторінки не завантажилася. Перезавантажте сторінку, щоб отримати актуальну версію.",
+        "route": "Ця сторінка недоступна. Перейдіть на головну сторінку.",
+        "bootstrap": "Не вдалося запустити застосунок. Перезавантажте сторінку.",
+        "try_again": "Спробувати ще раз",
+        "reload": "Перезавантажити сторінку",
+        "go_home": "На головну сторінку",
+        "details": "Деталі помилки"
+      },
+      "root_element_missing": "Кореневий елемент не знайдено",
+      "error_page": {
+        "not_found": {
+          "title": "Помилка 404",
+          "description": "Сторінки не існує",
+          "code": "Код помилки: 404"
+        },
+        "forbidden": {
+          "title": "В доступі відмовлено",
+          "description": "На жаль, у вас немає прав доступу до цієї сторінки",
+          "code": "Код помилки: 403"
+        },
+        "server_error": {
+          "title": "Помилка сервера",
+          "description": "Сервер тимчасово недоступний. Спробуйте пізніше.",
+          "code": "Код помилки: 5xx"
+        },
+        "actions": {
+          "home": "На головну",
+          "request_access": "Запросити доступ"
+        }
+      },
+      "route_fallback": {
+        "loading": "Завантаження сторінки"
+      },
+      "buttons": {
+        "back_to_main": "На головну сторінку"
+      },
+      "footer": {
+        "privacy": "Політика конфіденційності",
+        "usage_policy": "Умови користування"
+      },
+      "offline_notice": {
+        "offline": "Ви офлайн. Надсилання недоступне, доки з'єднання не відновиться.",
+        "restored": "З'єднання відновлено."
+      },
+      "home": {
+        "title": "Головна",
+        "heading": "Ласкаво просимо до шаблону VilnaCRM SPA",
+        "description": "Створіть модуль командою make new-module, щоб додати першу сторінку."
+      },
+      "example_list": {
+        "title": "Приклади",
+        "loading": "Завантаження…",
+        "loaded": "Дані завантажено",
+        "empty": "Поки що немає чого показати",
+        "error": "Щось пішло не так. Спробуйте пізніше."
+      },
+      "formatting": {
+        "updated_at": "Оновлено {{value, datetime}}",
+        "price": "Ціна: {{value, currency}}"
+      }
+    }
+  }
+}
