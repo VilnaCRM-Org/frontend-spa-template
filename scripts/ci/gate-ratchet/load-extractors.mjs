@@ -59,13 +59,17 @@ export function loadConfigThresholds(absolutePath) {
   }
   addSet(snapshot, 'thresholdKeys', latencyKeys, 'no-shrink');
   addSet(snapshot, 'overrideKeys', overrideKeys, 'no-shrink');
+  addSet(snapshot, 'overrideKeys.added', overrideKeys, 'no-grow');
   return snapshot;
 }
 
 const RATE_PATTERN = /^rate(>=|<=)([0-9.]+)$/;
 
-function rateFrom(expressions) {
+function rateFrom(expressions, comparator) {
   const match = RATE_PATTERN.exec(String(expressions?.[0] ?? ''));
+  if (match && match[1] !== comparator) {
+    throw new Error(`k6 threshold ${expressions[0]} must compare with ${comparator}`);
+  }
   return match ? Number(match[2]) : undefined;
 }
 
@@ -79,8 +83,8 @@ export async function loadThresholdFallbacks(absolutePath) {
   const keys = [];
   for (const scenario of SCENARIOS) {
     const built = new ThresholdsBuilder().addThreshold(scenario, { threshold: 1 }).build();
-    const checkPassRate = rateFrom(built[`checks{scenario:${scenario}}`]);
-    const errorRate = rateFrom(built[`http_req_failed{scenario:${scenario}}`]);
+    const checkPassRate = rateFrom(built[`checks{scenario:${scenario}}`], '>=');
+    const errorRate = rateFrom(built[`http_req_failed{scenario:${scenario}}`], '<=');
     keys.push(`${scenario}.checkPassRate`, `${scenario}.errorRate`);
     addNumeric(snapshot, `${scenario}.checkPassRate`, checkPassRate, 'min');
     addNumeric(snapshot, `${scenario}.errorRate`, errorRate, 'max');

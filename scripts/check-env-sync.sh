@@ -35,7 +35,7 @@ extract_keys() {
 }
 
 read_value() {
-  grep -E "^$2=" "$1" | head -n1 | cut -d= -f2-
+  grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2-
 }
 
 tmp_dir="$(mktemp -d)"

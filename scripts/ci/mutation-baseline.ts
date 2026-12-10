@@ -141,8 +141,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isOptionalIdList(value: unknown): boolean {
+  return (
+    value === undefined || (Array.isArray(value) && value.every((id) => typeof id === 'string'))
+  );
+}
+
+function isMutantEntry(value: unknown): boolean {
+  return isRecord(value) && isOptionalIdList(value.coveredBy) && isOptionalIdList(value.killedBy);
+}
+
 function isFileEntry(value: unknown): boolean {
-  return isRecord(value) && Array.isArray(value.mutants) && value.mutants.every(isRecord);
+  return isRecord(value) && Array.isArray(value.mutants) && value.mutants.every(isMutantEntry);
 }
 
 function isTestFileEntry(value: unknown): boolean {

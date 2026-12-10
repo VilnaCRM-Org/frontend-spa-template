@@ -43,10 +43,16 @@ nothing to attach to. The issue body names the offence; the same tag can carry s
 
 Which fix applies depends on whether the tag reached the remote.
 
-- **Before the tag push** (the tip read, the version guard, `GH006`): nothing reached the remote.
-  Repair the cause, then re-run the failed jobs of that run (`gh run rerun <run-id> --failed`), or
-  let the next push to `main` verify and release afresh. Re-run only the failed jobs: a fresh
-  `release / verify main tip` skips the release as soon as anything else has landed on `main`.
+- **Between the branch push and the tag push**: the branch is pushed first, so a declined tag
+  push leaves the release commit on `main` with no `v<version>` tag. A re-run would compute the
+  next version from that commit and skip a number, so tag it instead: check out the exact release
+  commit on `origin/main` (its subject is the `chore(release)` header), push
+  `v<version>` at it, then finish the artifacts as in the next case.
+- **Before the branch push** (the tip read, the version guard, `GH006` on the branch): nothing
+  reached the remote. Repair the cause, then re-run the failed jobs of that run
+  (`gh run rerun <run-id> --failed`), or let the next push to `main` verify and release afresh.
+  Re-run only the failed jobs: a fresh `release / verify main tip` skips the release as soon as
+  anything else has landed on `main`.
 - **After the tag push** (every step from `Pack the release tarball` on): a re-run cannot finish
   the release. It checks out the verified commit, whose `package.json` still holds the old
   version while `v<version>` already exists, so `make check-release-version` fails it before the
@@ -62,5 +68,8 @@ A missing SBOM on an otherwise complete release is the `sbom-missing` runbook, n
 
 ## Resolution
 
-The daily monitor closes the issue once no offence remains. Do not close it by hand: it would
+The daily monitor closes the issue once no offence remains. It reads the newest `main
+verification` run, so repairing the artifacts by hand is not enough while that run's `release` job
+still shows as failed: the issue closes once a later `main verification` run succeeds, or once the
+failed jobs of the original run are re-run green. Do not close it by hand: it would
 reopen on the next run with the same body if anything is still missing.

@@ -15,7 +15,7 @@
     {
       "path": "jest.config.ts",
       "extract": "jest-coverage",
-      "envs": [{ "TEST_ENV": "" }, { "TEST_ENV": "server" }, { "TEST_ENV": "integration" }]
+      "envs": [{ "TEST_ENV": "" }, { "TEST_ENV": "client" }, { "TEST_ENV": "integration" }]
     },
     { "path": "config/metrics-policy.json", "extract": "metrics-policy-hard" },
     { "path": ".jscpd.json", "extract": "jscpd" },

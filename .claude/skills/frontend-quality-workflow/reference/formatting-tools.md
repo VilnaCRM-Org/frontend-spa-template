@@ -16,10 +16,11 @@ The current Makefile expects `qlty` on `PATH`. If it is missing, install the CLI
 
 ```bash
 command -v qlty >/dev/null || {
-  installer="$(mktemp)" \
-    && curl -fsSL https://qlty.sh -o "$installer" \
-    && sh "$installer"
+  installer="$(mktemp)"
+  curl -fsSL https://qlty.sh -o "$installer" && sh "$installer"
+  status=$?
   rm -f "$installer"
+  [ "$status" -eq 0 ]
 }
 ```
 

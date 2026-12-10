@@ -28,9 +28,13 @@ export function blanked(text) {
 export function commentEnd(source, index) {
   const pair = source.slice(index, index + 2);
   if (pair === '//') {
-    // A URL's scheme puts its colon directly against the slashes, so `https://…` in JSX prose
-    // is not a comment. A real comment after a colon — a ternary, a label — has a space first.
-    if (source[index - 1] === ':') return -1;
+    // A URL's scheme puts its colon directly against the slashes and a host directly after them,
+    // so `https://vilna.crm` in JSX prose is not a comment. `label:// t()` is: no host follows.
+    if (
+      /[a-z][a-z0-9+.-]*:$/i.test(source.slice(Math.max(0, index - 32), index)) &&
+      /^[^\s/]/.test(source.slice(index + 2, index + 3))
+    )
+      return -1;
     const terminator = source.slice(index).search(LINE_TERMINATOR);
     return terminator === -1 ? source.length : index + terminator;
   }

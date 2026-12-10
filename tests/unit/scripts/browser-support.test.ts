@@ -282,6 +282,22 @@ describe('checkReadme', () => {
     ]);
   });
 
+  it('rejects a policy that gives two families the same README label', () => {
+    const policy = readPolicy();
+    const shared = {
+      ...policy,
+      families: { ...policy.families, edge: { ...policy.families.edge, label: 'Chrome' } },
+    };
+    const violations = checkReadme(shared, renderReadme(shared.readmeSection, allRows(policy)));
+
+    expect(violations).toContainEqual(
+      expect.objectContaining({
+        subject: 'Chrome',
+        message: expect.stringContaining('more than one'),
+      })
+    );
+  });
+
   it('reports a README row for a browser the policy does not declare', () => {
     const policy = readPolicy();
     const rows = [...allRows(policy), '| Internet Explorer | 11 |'];

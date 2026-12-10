@@ -209,7 +209,9 @@ describe('check-storybook-static (issue #310)', () => {
     <pre><code>import { UIFooter } from "./ui-footer";</code></pre>
     <script type="application/json">{"code": "import x from './button'"}</script>
     <script>import("../sb-manager/runtime.js");</script>
-    <script type="text/javascript">import '../sb-manager/globals-runtime.js';</script>
+    <script type="text/javascript">import '../sb-manager/globals-runtime.js';</script	
+ data-x>
+    <script>import("../sb-manager/runtime.js");</script>
   </body>
 </html>`;
     const quiet = run(makeBuild({ ...VALID_BUILD, 'manifests/components.html': manifest }));

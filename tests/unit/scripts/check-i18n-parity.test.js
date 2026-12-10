@@ -849,6 +849,45 @@ describe('check-i18n-parity gate', () => {
     expect(result.status).toBe(1);
   });
 
+  it('fails for a key in JSX prose after a raw apostrophe', () => {
+    const fixture = cleanFixture();
+    writeText(
+      sourceFile(fixture, 'jsx-apostrophe.tsx'),
+      "export const Note = () => <p>Don't panic {t('greeting.missing')}</p>;\n"
+    );
+
+    const result = runGate(fixture);
+
+    expect(result.stderr).toContain('greeting.missing');
+    expect(result.status).toBe(1);
+  });
+
+  it('ignores a key inside a comment written straight after a label colon', () => {
+    const fixture = cleanFixture();
+    writeText(
+      sourceFile(fixture, 'label-comment.ts'),
+      "export const f = () => { label:// t('greeting.missing')\n  return 1; };\n"
+    );
+
+    const result = runGate(fixture);
+
+    expect(result.stdout).toContain('check-i18n-parity: OK');
+    expect(result.status).toBe(0);
+  });
+
+  it('ignores a translation call spelled inside a regex literal', () => {
+    const fixture = cleanFixture();
+    writeText(
+      sourceFile(fixture, 'regex-call.ts'),
+      "export const pattern = /t('greeting.missing')/;\n"
+    );
+
+    const result = runGate(fixture);
+
+    expect(result.stdout).toContain('check-i18n-parity: OK');
+    expect(result.status).toBe(0);
+  });
+
   it('fails for a key referenced after a regex that opens a statement', () => {
     const fixture = cleanFixture();
     writeText(

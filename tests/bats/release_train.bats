@@ -427,7 +427,7 @@ run_push() {
   export FAKE_GH_IMAGE_ERROR='gh: Package not found (HTTP 404)'
   run_health
   [ "$status" -eq 1 ]
-  grep -F 'GHCR has no `crm` container package' "$SANDBOX/body.md"
+  grep -F 'GHCR has no `frontend-spa-template` container package' "$SANDBOX/body.md"
 }
 
 @test "health monitor stays quiet when the offences are already recorded" {
@@ -732,9 +732,9 @@ run_push() {
 
 @test "publish-image builds the production target and pushes the version and commit tags to GHCR" {
   setup_makefile_test_env
-  run_make_target publish-image RELEASE_VERSION=1.2.3 RELEASE_GIT_SHA=abcdef123456
+  run_make_target publish-image RELEASE_VERSION=1.2.3 RELEASE_GIT_SHA=abcdef123456 RELEASE_SENTRY_ID=0123abcd
   [ "$status" -eq 0 ]
-  assert_log_contains 'docker build -t ghcr.io/vilnacrm-org/frontend-spa-template:1.2.3 -t ghcr.io/vilnacrm-org/frontend-spa-template:sha-abcdef123456 -f Dockerfile --target production .'
+  assert_log_contains 'docker build -t ghcr.io/vilnacrm-org/frontend-spa-template:1.2.3 -t ghcr.io/vilnacrm-org/frontend-spa-template:sha-abcdef123456 --build-arg REACT_APP_RELEASE=0123abcd -f Dockerfile --target production .'
   assert_log_contains 'push-release-image.sh RELEASE_DIGEST_FILE=./release/image-digest ghcr.io/vilnacrm-org/frontend-spa-template:1.2.3 ghcr.io/vilnacrm-org/frontend-spa-template:sha-abcdef123456'
   run grep -F -- 'test-harness' "$COMMAND_LOG"
   [ "$status" -ne 0 ]

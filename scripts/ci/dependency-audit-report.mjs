@@ -36,7 +36,11 @@ function collectFindings(report) {
     }
   }
   return [...rows.values()].sort((left, right) =>
-    `${left.pkg}|${left.id}`.localeCompare(`${right.pkg}|${right.id}`)
+    [left.pkg, left.id, left.installed, left.fixed, left.severity, left.title]
+      .join('|')
+      .localeCompare(
+        [right.pkg, right.id, right.installed, right.fixed, right.severity, right.title].join('|')
+      )
   );
 }
 

@@ -1,11 +1,17 @@
 # Visual Regression Example
 
 ```typescript
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
 
-test('registration notification', async ({ page }) => {
-  await page.goto('/sign-up');
-  await expect(page).toHaveScreenshot('registration-notification.png');
+import { PAGES, serverErrorScreens } from './constants';
+import takeVisualSnapshot from './take-visual-snapshot';
+
+test.describe.parallel('Server-error page', () => {
+  for (const screen of serverErrorScreens) {
+    test(`[server-error] ${screen.name}`, async ({ page }) => {
+      await takeVisualSnapshot(page, PAGES.SERVER_ERROR, screen);
+    });
+  }
 });
 ```
 

@@ -2,7 +2,7 @@
 
 ## Capture Boundaries
 
-- Route-level error boundaries.
+- The `RouterProvider onError` route seam (route errors report once, there).
 - API/service wrappers.
 - Top-level app boundary.
 

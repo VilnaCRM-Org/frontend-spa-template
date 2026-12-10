@@ -181,6 +181,8 @@ jobs:
       - name: Publish the production image
         id: publish_image
         if: ${{ steps.changelog.outputs.skipped == 'false' }}
+        env:
+          RELEASE_SENTRY_ID: ${{ github.sha }}
         run: make publish-image
 
       # Provenance runs only after the release, the tarball and the image are all published: the

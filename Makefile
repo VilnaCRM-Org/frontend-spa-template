@@ -205,6 +205,7 @@ RELEASE_DIR                 = ./release
 RELEASE_TARBALL             = $(RELEASE_DIR)/frontend-spa-template-dist-$(RELEASE_VERSION).tar.gz
 RELEASE_DIGEST_FILE         = $(RELEASE_DIR)/image-digest
 RELEASE_GIT_SHA             = $(shell git rev-parse --short=12 HEAD)
+RELEASE_SENTRY_ID           ?=
 # Locale-parity gate (issue #151). Pure Node over the working tree, so it runs on the host
 # like lint-lockfile and check-env-sync instead of inside the dev container.
 I18N_PARITY_SCRIPT          = scripts/ci/check-i18n-parity.mjs
@@ -510,7 +511,7 @@ release-tarball: build-out ## Pack the production bundle into $(RELEASE_DIR) for
 	@echo "✅ Release tarball written to $(RELEASE_TARBALL)"
 
 publish-image: ## Build the production image, push it to GHCR under the package.json version and the commit, and record its digest (issues #138, #136)
-	docker build -t $(RELEASE_IMAGE):$(RELEASE_VERSION) -t $(RELEASE_IMAGE):sha-$(RELEASE_GIT_SHA) -f Dockerfile --target production .
+	docker build -t $(RELEASE_IMAGE):$(RELEASE_VERSION) -t $(RELEASE_IMAGE):sha-$(RELEASE_GIT_SHA) --build-arg REACT_APP_RELEASE=$(RELEASE_SENTRY_ID) -f Dockerfile --target production .
 	RELEASE_DIGEST_FILE=$(RELEASE_DIGEST_FILE) sh $(RELEASE_PUSH_SCRIPT) $(RELEASE_IMAGE):$(RELEASE_VERSION) $(RELEASE_IMAGE):sha-$(RELEASE_GIT_SHA)
 
 check-release-health: ## Report a stalled release train (failed release job, tag without release, missing tarball or image) to one tracking issue (scheduled)

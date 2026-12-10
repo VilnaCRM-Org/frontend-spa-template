@@ -30,6 +30,35 @@ const steps = job.steps ?? [];
 const stepFor = (fragment: string): Step | undefined =>
   steps.find((step) => (step.run ?? '').includes(fragment));
 
+type TaskNumberRule = (data: { header: string }) => [boolean, string];
+
+const taskNumberRule = (): TaskNumberRule => {
+  const config = jest.requireActual<{
+    plugins: { rules: Record<string, TaskNumberRule> }[];
+  }>(path.join(projectRoot, 'commitlint.config.js'));
+  const rule = config.plugins
+    .map((plugin) => plugin.rules['check-task-number-rule'])
+    .find((candidate) => candidate !== undefined);
+  if (rule === undefined) throw new Error('commitlint.config.js defines no task-number rule');
+  return rule;
+};
+
+describe('commitlint task-number rule', () => {
+  it.each(['feat(#1): add', 'feat(#1)!: break the API', 'fix(ui)(#12): mend', 'feat!(#3): break'])(
+    'accepts %s',
+    (header) => {
+      expect(taskNumberRule()({ header })[0]).toBe(true);
+    }
+  );
+
+  it.each(['feat: add', 'feat(ui): add', 'feat(#x): add', 'chore #1: tidy'])(
+    'rejects %s',
+    (header) => {
+      expect(taskNumberRule()({ header })[0]).toBe(false);
+    }
+  );
+});
+
 describe('commitlint CI gate (issue #184)', () => {
   it('re-runs when the pull request title is edited', () => {
     expect(workflow.on.pull_request?.branches).toEqual(['main']);

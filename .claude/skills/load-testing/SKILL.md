@@ -19,7 +19,6 @@ directories, and run K6 through Docker Compose.
 
 - Keep scripts deterministic enough to compare runs.
 - Use realistic user journeys, not isolated implementation details.
-- Clean or isolate generated test data when a scenario creates accounts.
 - Store result artifacts under `tests/load/results/`.
 - Prefer smoke or focused error-page scenarios before heavier load.
 
@@ -29,8 +28,8 @@ Use the existing K6 variables in the Makefile:
 
 - `K6_TEST_SCRIPT`
 - `K6_RESULTS_FILE`
-- `K6_SIGNUP_SCRIPT`
-- `K6_SIGNUP_RESULTS_FILE`
+- `K6_ERROR_PAGES_SCRIPT`
+- `K6_ERROR_PAGES_RESULTS_FILE`
 
 ## Verification
 
@@ -54,7 +53,7 @@ Treat this as disclosure, not failure, unless a project gate fails.
 
 - [examples/homepage-flow.js](examples/homepage-flow.js): minimal page-load K6
   example.
-- [examples/signup-flow.js](examples/signup-flow.js): signup page flow example.
+- [examples/error-page-flow.js](examples/error-page-flow.js): error-page flow example.
 - [reference/configuration.md](reference/configuration.md): Makefile variables
   and result paths.
 - [reference/troubleshooting.md](reference/troubleshooting.md): health, output,

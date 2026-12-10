@@ -76,6 +76,9 @@ function consumedLiteral(state, source) {
     state.cursor = comment;
     return true;
   }
+  // An identifier never runs straight into a quote in code, so `don't` is JSX prose, not a string.
+  if (source[state.cursor] === "'" && /[\p{L}\p{N}]/u.test(source[state.cursor - 1] ?? ''))
+    return false;
   const quote = quoteEnd(source, state.cursor);
   if (quote !== -1) {
     state.strings.push({ start: state.cursor, end: quote });
@@ -87,7 +90,8 @@ function consumedLiteral(state, source) {
   if (source[state.cursor] !== '/' || !startsRegex(state.mode, state.code, next)) return false;
   const regex = regexEnd(source, state.cursor);
   if (regex === -1) return false;
-  copySpan(state, source, regex);
+  state.code += `/${blanked(source.slice(state.cursor + 1, regex))}`;
+  state.cursor = regex;
   noteValue(state.mode);
   return true;
 }

@@ -13,5 +13,7 @@ regexes = ['''^\s*\*\s+"[a-z_]+": "[^"]*",?\s*$''']
 
 [[allowlists]]
 description = "The sha256 content checksum that pins the Mockoon OpenAPI spec download"
+condition = "AND"
+paths = ['''^Mockoon\.Dockerfile$''']
 regexTarget = "line"
-regexes = ['''ARG OPENAPI_SPEC_SHA256=[0-9a-f]{64}''']
+regexes = ['''^ARG OPENAPI_SPEC_SHA256=[0-9a-f]{64}$''']

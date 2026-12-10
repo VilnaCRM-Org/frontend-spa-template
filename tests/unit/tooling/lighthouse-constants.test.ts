@@ -32,4 +32,17 @@ describe('lighthouse constants', () => {
       'http://prod:3001/definitely-not-a-route',
     ]);
   });
+
+  it('drops a trailing slash from the base URL', () => {
+    process.env.LHCI_TARGET_URL = 'http://localhost:3001/';
+    const { pages } = jest.requireActual<{ pages: string[] }>(constantsModulePath);
+
+    expect(pages[1]).toBe('http://localhost:3001/forbidden');
+  });
+
+  it.each(['/', 'localhost:3001', 'ftp://prod'])('rejects the non-absolute target %s', (target) => {
+    process.env.LHCI_TARGET_URL = target;
+
+    expect(() => jest.requireActual(constantsModulePath)).toThrow('absolute http(s) target URL');
+  });
 });

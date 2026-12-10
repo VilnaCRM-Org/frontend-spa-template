@@ -12,7 +12,9 @@
 # The same start-up renders the served serve.json from the immutable baseline the image ships,
 # extending the Content-Security-Policy connect-src with the APP_CONFIG_* API origins (issue
 # #113) and img-src with the API and avatar origins, so a repointed API is reachable under the
-# enforced CSP and a cleared override leaves no stale origin behind on restart.
+# enforced CSP and a cleared override leaves no stale origin behind on restart. The HTML shell is
+# rendered the same way: its first-start copy is kept beside the serve.json baseline and restored
+# before every render, so a cleared APP_CONFIG_* override falls back to the build-time value.
 #
 # POSIX sh on purpose - the production image is plain alpine with the node binary: no bash,
 # no jq and no envsubst.
@@ -24,6 +26,7 @@ APP_CONFIG_HTML="${APP_CONFIG_HTML:-${APP_ROOT}/dist/index.html}"
 APP_CONFIG_RENDERER="${APP_CONFIG_RENDERER:-${APP_ROOT}/scripts/render-app-config.js}"
 SERVE_CONFIG_BASELINE="${SERVE_CONFIG_BASELINE:-${APP_ROOT}/config/serve.json}"
 SERVE_CONFIG="${SERVE_CONFIG:-${APP_ROOT}/serve.json}"
+APP_CONFIG_HTML_BASELINE="${APP_CONFIG_HTML_BASELINE:-${SERVE_CONFIG_BASELINE%/*}/index.html}"
 SECURITY_HEADERS_RENDERER="${SECURITY_HEADERS_RENDERER:-${APP_ROOT}/scripts/render-security-headers.js}"
 
 if [ ! -f "$APP_CONFIG_HTML" ]; then
@@ -45,6 +48,11 @@ if [ ! -f "$SECURITY_HEADERS_RENDERER" ]; then
   printf 'docker-entrypoint: security-headers renderer not found at %s\n' "$SECURITY_HEADERS_RENDERER" >&2
   exit 1
 fi
+
+if [ ! -f "$APP_CONFIG_HTML_BASELINE" ]; then
+  cp "$APP_CONFIG_HTML" "$APP_CONFIG_HTML_BASELINE"
+fi
+cp "$APP_CONFIG_HTML_BASELINE" "$APP_CONFIG_HTML"
 
 node "$APP_CONFIG_RENDERER" "$APP_CONFIG_HTML"
 node "$SECURITY_HEADERS_RENDERER" "$SERVE_CONFIG_BASELINE" "$SERVE_CONFIG"

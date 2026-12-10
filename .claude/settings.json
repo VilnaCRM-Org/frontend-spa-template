@@ -6,7 +6,15 @@
       "Bash(bun:*)",
       "Bash(docker compose exec dev:*)",
       "Bash(git:*)",
-      "Bash(gh:*)"
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh repo view:*)"
     ],
     "deny": [
       "Bash(curl:*)",
@@ -34,7 +42,12 @@
       "Bash(docker compose exec dev rm:*)",
       "Bash(docker compose exec dev sh:*)",
       "Bash(docker compose exec dev bash:*)",
-      "Bash(docker compose exec dev git:*)"
+      "Bash(docker compose exec dev git:*)",
+      "Bash(gh:*)",
+      "Bash(git push* +*)",
+      "Bash(git push* :*)",
+      "Bash(git push*--mirror*)",
+      "Bash(git push*--prune*)"
     ]
   }
 }

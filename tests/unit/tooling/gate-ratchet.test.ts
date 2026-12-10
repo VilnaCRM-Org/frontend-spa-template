@@ -355,6 +355,18 @@ describe('gate ratchet — numeric directions', () => {
     );
   });
 
+  it('flags an endpoint override that only the head adds, since it replaces the fallback', () => {
+    const findings = snapshotPair(
+      'tests/load/config.json.dist',
+      'load-config-thresholds',
+      `${JSON.stringify({ endpoints: { signup: { smoke: { threshold: 8000 } } } }, null, 2)}\n`,
+      LOAD_OVERRIDES(0.5, 0.5)
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({ key: 'overrideKeys.added', rule: 'no-grow' })
+    );
+  });
+
   it('guards string-valued overrides, which the builder honours verbatim', () => {
     const findings = snapshotPair(
       'tests/load/config.json.dist',

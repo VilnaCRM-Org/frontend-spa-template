@@ -1,6 +1,7 @@
 # MUI Feature Component
 
 ```typescript
+import type { JSX } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 

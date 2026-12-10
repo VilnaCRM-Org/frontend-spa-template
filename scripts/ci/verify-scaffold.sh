@@ -56,7 +56,7 @@ fi
 # be done" and exits 0. Without this guard a misspelled entry in SCAFFOLD_VERIFY_TARGETS
 # would silently drop a gate and still green the check.
 for target in $TARGETS; do
-  if ! grep -qE "^${target}:" Makefile; then
+  if ! awk -F: -v t="$target" '$1 == t { found = 1 } END { exit !found }' Makefile; then
     printf 'FATAL: SCAFFOLD_VERIFY_TARGETS names a target the Makefile does not define: %s\n' \
       "$target" >&2
     exit 2

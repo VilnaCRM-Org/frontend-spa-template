@@ -18,70 +18,62 @@ setup_docker_network() {
     docker network create "$NETWORK_NAME" 2>/dev/null || :
 }
 
-run_unit_tests_dind() {
+remove_temp_container() {
+    docker rm -f "$1" >/dev/null 2>&1 || :
+}
+
+prepare_temp_container() {
+    local name="$1"
     setup_docker_network
-    make build
-    temp_dev_container="dev-test"
-    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make copy-source-to-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make install-deps-in-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    if ! make run-unit-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
-        exit 1
-    fi
+    make build DIND=1
+    remove_temp_container "$name"
+    trap 'remove_temp_container "'"$name"'"' EXIT
+    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$name"
+    make copy-source-to-container-dind TEMP_CONTAINER_NAME="$name"
+    make install-deps-in-container-dind TEMP_CONTAINER_NAME="$name"
+}
+
+run_unit_tests_dind() {
+    prepare_temp_container dev-unit
+    make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-unit
+    remove_temp_container dev-unit
 }
 
 run_mutation_tests_dind() {
-    setup_docker_network
-    make build
-    temp_dev_container="dev-test"
-    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make copy-source-to-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make install-deps-in-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    if ! make run-mutation-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
-        exit 1
-    fi
+    prepare_temp_container dev-mutation
+    make run-mutation-tests-dind TEMP_CONTAINER_NAME=dev-mutation
+    remove_temp_container dev-mutation
 }
 
 run_lint_tests_dind() {
-    setup_docker_network
-    make build
-    temp_dev_container="dev-lint"
-    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make copy-source-to-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make install-deps-in-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
+    prepare_temp_container dev-lint
     mkdir -p "lint-logs"
     : > "lint-logs/summary.log"
-    if make run-eslint-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
+    if make run-eslint-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
         printf "ESLint PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null
     else
         printf "ESLint FAILED\n" | tee -a "lint-logs/summary.log" >/dev/null
     fi
-    if make run-typescript-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
+    if make run-typescript-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
         printf "TypeScript check PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null
     else
         printf "TypeScript check FAILED\n" | tee -a "lint-logs/summary.log" >/dev/null
     fi
-    if make run-markdown-lint-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
+    if make run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
         printf "Markdown linting PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null
     else
         printf "Markdown linting FAILED\n" | tee -a "lint-logs/summary.log" >/dev/null
     fi
-    failed_count=$(grep -c "FAILED" "lint-logs/summary.log" 2>/dev/null || echo "0")
-    if [ "$failed_count" -gt 0 ]; then
+    remove_temp_container dev-lint
+    if grep -q "FAILED" "lint-logs/summary.log"; then
         exit 1
     fi
 }
 
 run_integration_tests_dind() {
-    setup_docker_network
-    make build
-    temp_dev_container="dev-integration"
-    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make copy-source-to-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    make install-deps-in-container-dind TEMP_CONTAINER_NAME="$temp_dev_container"
-    if ! make run-integration-tests-dind TEMP_CONTAINER_NAME="$temp_dev_container"; then
-        exit 1
-    fi
+    prepare_temp_container dev-integration
+    make run-integration-tests-dind TEMP_CONTAINER_NAME=dev-integration
+    remove_temp_container dev-integration
 }
 
 main() {

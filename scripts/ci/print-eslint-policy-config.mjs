@@ -27,6 +27,6 @@ const SAMPLES = [
 
 const eslint = new ESLint({ cwd: process.cwd() });
 const entries = await Promise.all(
-  SAMPLES.map(async (file) => [file, await eslint.calculateConfigForFile(file)])
+  SAMPLES.map(async (file) => [file, { rules: (await eslint.calculateConfigForFile(file)).rules }])
 );
 process.stdout.write(JSON.stringify(Object.fromEntries(entries)));

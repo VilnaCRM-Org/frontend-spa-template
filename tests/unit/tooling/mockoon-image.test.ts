@@ -33,6 +33,19 @@ describe('Mockoon image and entrypoint', () => {
     );
   });
 
+  it('downloads the spec at the OPENAPI_SPEC_VERSION pin the template declares', () => {
+    const version = /^OPENAPI_SPEC_VERSION=(\S+)$/mu.exec(read('.env.example'))?.[1];
+
+    expect(version).toMatch(/^v\d+\.\d+\.\d+$/u);
+    const specUrl = [
+      'https://raw.githubusercontent.com/VilnaCRM-Org/user-service',
+      version ?? '',
+      '.github/openapi-spec/spec.yaml',
+    ].join('/');
+
+    expect(dockerfile).toContain(`ADD ${specUrl} /app/data.yaml`);
+  });
+
   it('copies only the Bun installer and the entrypoint, both existing', () => {
     expect(copies).toEqual([
       { source: 'scripts/docker/install-bun.sh', target: '/usr/local/bin/install-bun' },

@@ -56,16 +56,17 @@ setup() {
   run_ci_script "$script_path" test-unit
   [ "$status" -eq 0 ]
   assert_log_contains 'docker network create crm-network'
-  assert_log_contains 'make build'
-  assert_log_contains 'make create-temp-dev-container-dind TEMP_CONTAINER_NAME=dev-test'
-  assert_log_contains 'make copy-source-to-container-dind TEMP_CONTAINER_NAME=dev-test'
-  assert_log_contains 'make install-deps-in-container-dind TEMP_CONTAINER_NAME=dev-test'
-  assert_log_contains 'make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-test'
+  assert_log_contains 'make build DIND=1'
+  assert_log_contains 'docker rm -f dev-unit'
+  assert_log_contains 'make create-temp-dev-container-dind TEMP_CONTAINER_NAME=dev-unit'
+  assert_log_contains 'make copy-source-to-container-dind TEMP_CONTAINER_NAME=dev-unit'
+  assert_log_contains 'make install-deps-in-container-dind TEMP_CONTAINER_NAME=dev-unit'
+  assert_log_contains 'make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-unit'
 
   reset_command_log
   run_ci_script "$script_path" test-mutation
   [ "$status" -eq 0 ]
-  assert_log_contains 'make run-mutation-tests-dind TEMP_CONTAINER_NAME=dev-test'
+  assert_log_contains 'make run-mutation-tests-dind TEMP_CONTAINER_NAME=dev-mutation'
 
   reset_command_log
   run_ci_script "$script_path" test-integration

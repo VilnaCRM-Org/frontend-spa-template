@@ -6,4 +6,5 @@
 - [ ] No backend-only commands are used for frontend docs.
 - [ ] Markdown passes `make lint-md`.
 - [ ] Workflow docs mention `make format` before `make lint` for code changes.
-- [ ] Agent skill docs keep BMAD references under `.agents/skills`.
+- [ ] BMAD assets are not mirrored into `.claude/skills`; they live in the
+      `bmalph init` locations (`_bmad/`, `.claude/commands/`, `.agents/skills`).

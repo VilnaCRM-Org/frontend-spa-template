@@ -318,6 +318,32 @@ strip_config_block() {
   diff "$PROJECT_ROOT/serve.json" "$SERVE_CONFIG"
 }
 
+@test "docker-entrypoint.sh restores the build-time API URL once an override is cleared" {
+  local artifact
+  artifact="$(copy_artifact entrypoint-shell-restart)"
+
+  run --separate-stderr env \
+    APP_CONFIG_HTML="$artifact" \
+    APP_CONFIG_RENDERER="$RENDERER" \
+    SERVE_CONFIG_BASELINE="$SERVE_CONFIG_BASELINE" \
+    SERVE_CONFIG="$SERVE_CONFIG" \
+    SECURITY_HEADERS_RENDERER="$HEADERS_RENDERER" \
+    APP_CONFIG_API_BASE_URL="$PRODUCTION_API_BASE_URL" \
+    sh "$ENTRYPOINT" echo started
+  [ "$status" -eq 0 ]
+  [ "$(config_block "$artifact")" = "$PRODUCTION_CONFIG" ]
+
+  run --separate-stderr env \
+    APP_CONFIG_HTML="$artifact" \
+    APP_CONFIG_RENDERER="$RENDERER" \
+    SERVE_CONFIG_BASELINE="$SERVE_CONFIG_BASELINE" \
+    SERVE_CONFIG="$SERVE_CONFIG" \
+    SECURITY_HEADERS_RENDERER="$HEADERS_RENDERER" \
+    sh "$ENTRYPOINT" echo restarted
+  [ "$status" -eq 0 ]
+  [ "$(config_block "$artifact")" = '{"flags":{}}' ]
+}
+
 @test "docker-entrypoint.sh leaves serve.json byte-identical without runtime API overrides" {
   local artifact
   artifact="$(copy_artifact entrypoint-no-overrides)"

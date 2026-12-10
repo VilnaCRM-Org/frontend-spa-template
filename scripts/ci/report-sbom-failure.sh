@@ -11,6 +11,8 @@ if [ -n "${SBOM_FAILURE_RUN_URL:-}" ]; then
   RUN_LINE="Failed run: $SBOM_FAILURE_RUN_URL"
 fi
 
+QUOTED_TAG="'$(printf '%s' "$SBOM_RELEASE_TAG" | sed "s/'/'\\\\''/g")'"
+
 fail() {
   printf 'ERROR: %s\n' "$1" >&2
   exit 1
@@ -24,7 +26,7 @@ failed before the documents could be attached.
 Retry by re-running the workflow against the tag:
 
 \`\`\`bash
-gh workflow run sbom.yml -f release_tag=$SBOM_RELEASE_TAG
+gh workflow run sbom.yml -f release_tag=$QUOTED_TAG
 \`\`\`
 
 $RUN_LINE
@@ -39,7 +41,7 @@ gh label create "$SBOM_FAILURE_LABEL" \
 
 export TITLE
 if ! NUMBER="$(gh issue list --label "$SBOM_FAILURE_LABEL" --state open --json number,title \
-  --jq '.[] | select(.title == env.TITLE) | .number' | head -n1)"; then
+  --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"; then
   fail "could not list open $SBOM_FAILURE_LABEL issues"
 fi
 

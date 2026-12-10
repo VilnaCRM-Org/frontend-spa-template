@@ -12,11 +12,11 @@ services:
       - .:/app
       - node_modules:/app/node_modules
     ports:
-      - '3000:3000'
+      - '${DEV_PORT:-3000}:3000'
       - '6006:6006'
       - '${PLAYWRIGHT_TRACE_PORT:-9323}:${PLAYWRIGHT_TRACE_PORT:-9323}'
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://${WEBSITE_DOMAIN}:${DEV_PORT}']
+      test: ['CMD', 'curl', '-f', 'http://localhost:3000']
       interval: 15s
       timeout: 30s
       retries: 5

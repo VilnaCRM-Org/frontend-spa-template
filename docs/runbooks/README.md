@@ -1,9 +1,10 @@
 # Operational runbooks
 
 Five scheduled or post-merge monitors in this repository file a GitHub issue when something an
-automated check cannot fix on its own goes wrong. Each one keeps **exactly one open issue per
-label**, comments only when the situation changes, and — where the monitor can observe the fix
-— closes the issue itself. These runbooks say what each signal means, how to reproduce it
+automated check cannot fix on its own goes wrong. Most keep one open issue per label and comment
+only when the situation changes; `sbom-missing` opens one issue per release tag instead, and
+`main-is-red` comments on every failing run. Where the monitor can observe the fix, it closes the
+issue itself. These runbooks say what each signal means, how to reproduce it
 locally, what fixes it, and how the issue is expected to close. They are the operations half
 of the gates `CLAUDE.md` describes; the gate itself is documented there.
 

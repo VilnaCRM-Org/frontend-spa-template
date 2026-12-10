@@ -13,7 +13,7 @@
 #   RELEASE_WORKFLOW              workflow that runs the release    (default main-verification.yml)
 #   RELEASE_JOB                   name of the calling release job   (default release)
 #   RELEASE_ASSET_PREFIX          tarball name prefix               (default frontend-spa-template-dist-)
-#   RELEASE_IMAGE_NAME            GHCR container package name       (default crm)
+#   RELEASE_IMAGE_NAME            GHCR container package name       (default frontend-spa-template)
 #   RELEASE_HEALTH_BODY_FILE      issue body path                   (default reports/release-health/issue-body.md)
 #   RUN_URL                       link recorded in the issue        (optional)
 set -eu
@@ -23,7 +23,7 @@ RELEASE_HEALTH_LABEL="${RELEASE_HEALTH_LABEL:-release-broken}"
 RELEASE_WORKFLOW="${RELEASE_WORKFLOW:-main-verification.yml}"
 RELEASE_JOB="${RELEASE_JOB:-release}"
 RELEASE_ASSET_PREFIX="${RELEASE_ASSET_PREFIX:-frontend-spa-template-dist-}"
-RELEASE_IMAGE_NAME="${RELEASE_IMAGE_NAME:-crm}"
+RELEASE_IMAGE_NAME="${RELEASE_IMAGE_NAME:-frontend-spa-template}"
 BODY_FILE="${RELEASE_HEALTH_BODY_FILE:-reports/release-health/issue-body.md}"
 ORG="${GH_REPO%%/*}"
 SEMVER_TAG='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'

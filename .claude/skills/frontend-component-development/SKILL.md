@@ -7,9 +7,9 @@ description: Use when building or changing React components, hooks, forms, or fe
 
 ## Stack
 
-Use React 18.3, TypeScript, MUI v9, Emotion, Redux Toolkit, RTK Query,
-React Router v6, `react-hook-form`, and `react-i18next` patterns already present
-in the repo.
+Use React 19, TypeScript, MUI v9, Emotion, Zustand, React Router v8 and
+`react-i18next` patterns already present in the repo. Add `react-hook-form`
+only when a feature first needs form state.
 
 ## Workflow
 

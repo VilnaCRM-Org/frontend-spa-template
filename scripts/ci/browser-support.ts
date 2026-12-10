@@ -265,7 +265,16 @@ export const checkReadme = (policy: BrowserSupportPolicy, readme: string): Suppo
   }
 
   const rows = parseMatrixRows(body);
-  const declared = new Set(Object.values(policy.families).map((family) => family.label));
+  const labels = Object.values(policy.families).map((family) => family.label);
+  const declared = new Set(labels);
+
+  const duplicated = [...declared]
+    .filter((label) => labels.indexOf(label) !== labels.lastIndexOf(label))
+    .map<SupportViolation>((label) => ({
+      rule: 'readme-drift',
+      subject: label,
+      message: `config/browser-support.json gives "${label}" to more than one family`,
+    }));
 
   // A row for a browser the policy does not declare is a published promise nothing enforces.
   const extra = [...rows.keys()]
@@ -309,7 +318,7 @@ export const checkReadme = (policy: BrowserSupportPolicy, readme: string): Suppo
     }
   );
 
-  return [...perFamily, ...extra];
+  return [...duplicated, ...perFamily, ...extra];
 };
 
 const isFamilyPolicy = (value: unknown): value is BrowserFamilyPolicy => {

@@ -3,13 +3,13 @@
 ```typescript
 import { test, expect } from '@playwright/test';
 
-test('user can open sign up', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: /sign up/i }).click();
+test('an unknown route renders the not-found page', async ({ page }) => {
+  await page.goto('/no-such-page');
 
-  await expect(page.getByRole('heading', { name: /sign up/i })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('main')).toBeVisible();
 });
 ```
 
-Use accessible locators first. Add test IDs only when the UI has no stable
-accessible name.
+Use accessible locators first. Source ships no `data-testid`; fall back to a
+stable `id` only when the UI has no accessible name.

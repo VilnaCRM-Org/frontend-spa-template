@@ -25,6 +25,7 @@
           "description": "CSP directive name to its ordered source list. Serialized in this order.",
           "type": "object",
           "minProperties": 1,
+          "required": ["connect-src", "img-src"],
           "propertyNames": { "pattern": "^[a-z]+(-[a-z]+)*$" },
           "additionalProperties": {
             "type": "array",

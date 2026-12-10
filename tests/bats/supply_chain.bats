@@ -216,7 +216,7 @@ write_trivy_json() {
   assert_log_contains 'gh issue create --label sbom-missing --title Release v9.9.9 is missing its SBOM'
   run grep -F 'gh issue comment' "$COMMAND_LOG"
   [ "$status" -ne 0 ]
-  run grep -F 'gh workflow run sbom.yml -f release_tag=v9.9.9' "$SBOM_FAILURE_REPORT_DIR/issue-body.md"
+  run grep -F "gh workflow run sbom.yml -f release_tag='v9.9.9'" "$SBOM_FAILURE_REPORT_DIR/issue-body.md"
   [ "$status" -eq 0 ]
   run grep -F '<!-- release:v9.9.9 -->' "$SBOM_FAILURE_REPORT_DIR/issue-body.md"
   [ "$status" -eq 0 ]

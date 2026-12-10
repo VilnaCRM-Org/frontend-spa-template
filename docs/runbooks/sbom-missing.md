@@ -35,5 +35,6 @@ release itself is intact; what is missing is its inventory.
 
 ## Resolution
 
-The monitor does not close this issue. Close it once both documents are attached to the
-release (`gh release view <tag>` lists the assets), linking the successful run.
+The monitor does not close this issue. Close it once both documents **and** their
+`.sigstore.json` bundles are attached to the release (`gh release view <tag>` lists all four
+assets) and each bundle verifies with `cosign verify-blob --bundle`, linking the successful run.

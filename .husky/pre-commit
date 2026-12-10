@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
+set -e
 
-make format
-git add -A
+make ensure-dev format
+git diff --cached --name-only -z --diff-filter=ACMR | xargs -0 -r git add --
 make lint
 
 make test-unit-all

@@ -27,7 +27,7 @@ const EXTERNAL = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i;
 const CSS_URL = /\burl\(\s*["']?([^"')]+?)["']?\s*\)/g;
 const DYNAMIC_IMPORT = /\bimport\(\s*["']((?:\.{1,2})?\/[^"']+)["']\s*\)/g;
 const CHUNK_IMPORT = /\bimport\(\s*["']((?:\.{1,2})?\/[^"']+\.m?js(?:[?#][^"']*)?)["']\s*\)/g;
-const SCRIPT_ELEMENT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const SCRIPT_ELEMENT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
 const SCRIPT_TYPE = /\stype\s*=\s*["']?([^"'\s>]+)/i;
 const EXECUTABLE_TYPES = new Set(['module', 'text/javascript', 'application/javascript']);
 const SCRIPT_REFERENCES = [

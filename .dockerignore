@@ -24,7 +24,8 @@ node_modules
 # `.env.example` to `.env` instead, so the values RSBuild inlines are the same ones the committed
 # serve.json CSP was generated from, and a deployment repoints the API through APP_CONFIG_*.
 .env
-.env*.local
+.env.*
+!.env.example
 
 /base
 

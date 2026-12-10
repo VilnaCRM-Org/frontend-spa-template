@@ -11,7 +11,8 @@ src/modules/<module>/features/<feature>/i18n/uk.json
 
 ## Rules
 
-- Add English and Ukrainian keys together.
+- Add English and Ukrainian keys together, then run `make i18n-generate` and
+  commit the regenerated `src/i18n/localization.json`.
 - Do not hardcode user-facing strings in JSX.
 - Keep keys grouped by feature and screen.
 - Preserve existing key naming style in nearby files.
