@@ -31,12 +31,15 @@ export function readJson(absolutePath) {
   return JSON.parse(readFileSync(absolutePath, 'utf8'));
 }
 
-const JSONC_TOKEN =
-  /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\/|,(?:\s|\/\/[^\n]*|\/\*[\s\S]*?\*\/)*([\]}])/g;
+const JSONC_COMMENT = /("(?:[^"\\]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const JSONC_TRAILING_COMMA = /("(?:[^"\\]|\\.)*")|,(\s*[\]}])/g;
 
 export function readJsonc(absolutePath) {
   const source = readFileSync(absolutePath, 'utf8');
-  return JSON.parse(source.replace(JSONC_TOKEN, (match, string, closer) => string ?? closer ?? ''));
+  const uncommented = source.replace(JSONC_COMMENT, (match, string) => string ?? '');
+  return JSON.parse(
+    uncommented.replace(JSONC_TRAILING_COMMA, (match, string, closer) => string ?? closer)
+  );
 }
 
 export function canonicalJson(value) {
