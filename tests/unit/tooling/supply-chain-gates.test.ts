@@ -129,7 +129,7 @@ describe('secret-scanning policy (issue #140)', () => {
     expect(checksum).toMatch(/^condition = "AND"$/m);
     expect(checksum).toContain(`paths = ['''^Mockoon\\.Dockerfile$''']`);
     expect(checksum).toMatch(/^regexTarget = "line"$/m);
-    expect(checksum).toContain(`regexes = ['''^ARG OPENAPI_SPEC_SHA256=[0-9a-f]{64}$''']`);
+    expect(checksum).toContain(`regexes = ['''ARG OPENAPI_SPEC_SHA256=[0-9a-f]{64}$''']`);
     expect(policy).not.toMatch(/^commits = /m);
     expect(policy).not.toMatch(/^stopwords = /m);
   });
