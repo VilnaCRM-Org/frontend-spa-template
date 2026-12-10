@@ -9,7 +9,8 @@ link to the issue or epic that tracks it.
 
 <!-- Copy this file to docs/adr/NNN-kebab-case-slug.md, fill every section, and add the row to
 docs/adr/README.md. `make lint-adr` validates the filename, the metadata block, the status
-vocabulary, the index entry, and the presence of every section below. -->
+vocabulary, the index entry, and the presence of every required section below (all except
+"Pros and Cons of the Options"). -->
 
 ## Context and Problem Statement
 

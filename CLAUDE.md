@@ -870,7 +870,7 @@ never loads and still block until the dependency is updated. Scheduled CodeQL wa
 place from issue #172 and is not new here.
 [`tests/unit/tooling/supply-chain-gates.test.ts`](tests/unit/tooling/supply-chain-gates.test.ts)
 pins the digest pins, the severity and `--ignore-unfixed` policy, the `production` target, the
-positive control, the two-entry allowlist, the workflow triggers, the SBOM signing steps and the
+positive control, the single allowlist entry, the workflow triggers, the SBOM signing steps and the
 runtime-stage shape;
 [`tests/bats/supply_chain.bats`](tests/bats/supply_chain.bats) pins the audit script's issue
 routing, its fail-closed scanner path and the positive control's exit codes.
@@ -1035,7 +1035,9 @@ the title is still checked for type, scope, subject, and length.
 **`main` is verified after the merge (`#185`).**
 `.github/workflows/main-verification.yml` re-runs `make lint` and `make test-unit-all` against the
 merged tree on every `push` to `main`, serialized
-(`cancel-in-progress: false`) so no merge is skipped. A failure opens or updates one
+(`cancel-in-progress: false`): a run in progress is never cancelled, but GitHub keeps only the
+newest pending run, so pushes that land during a run are verified together by the next one. A
+failure opens or updates one
 `main-is-red` tracking issue via `scripts/ci/report-main-verification-failure.sh` and the next
 green run closes it, so a logical merge conflict is attributed to the merge that caused it
 instead of surfacing on an unrelated PR.

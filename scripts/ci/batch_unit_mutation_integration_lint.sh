@@ -28,7 +28,7 @@ prepare_temp_container() {
     make build DIND=1
     remove_temp_container "$name"
     trap 'remove_temp_container "'"$name"'"' EXIT
-    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$name"
+    make create-temp-dev-container-dind TEMP_CONTAINER_NAME="$name" NETWORK_NAME="$NETWORK_NAME"
     make copy-source-to-container-dind TEMP_CONTAINER_NAME="$name"
     make install-deps-in-container-dind TEMP_CONTAINER_NAME="$name"
 }
@@ -81,6 +81,7 @@ main() {
     if [ ! -d "$crm_dir" ]; then
         exit 1
     fi
+    cd "$crm_dir"
     run_unit_tests_dind
     run_mutation_tests_dind
     run_integration_tests_dind

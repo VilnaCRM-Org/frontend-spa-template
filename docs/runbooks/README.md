@@ -23,13 +23,17 @@ Two rules hold for all of them:
   scope the monitor watches. The same root-cause-not-suppression policy the ESLint, TypeScript,
   metrics, jscpd and performance gates follow applies to every runbook here.
 - **A monitor that closes its own issue must be left to do so.** Closing `main-is-red`,
-  `release-broken` or `dependency-audit` by hand hides whether the fix actually landed; the next
-  scheduled run either closes it or comments that the offence persists.
+  `release-broken` or `dependency-audit` by hand hides whether the fix actually landed. For
+  `main-is-red` the next `main verification` push run closes it or comments that `main` is still
+  red; for `release-broken` and `dependency-audit` the next scheduled run does.
 
-The monitors share one helper, `scripts/ci/upsert-audit-issue.sh`, which is what guarantees
-the one-issue-per-label invariant and the comment-only-on-change behaviour; a monitor that
-cannot produce its report exits non-zero rather than reporting a clean state, so a silent
-monitor is itself a red run.
+Three monitors — `release-broken`, `dependency-audit` and `flaky-tests` — share one helper,
+`scripts/ci/upsert-audit-issue.sh`, which is what guarantees the one-issue-per-label invariant
+and the comment-only-on-change behaviour for them. The other two have their own reporters with
+different semantics: `main-is-red` (`scripts/ci/report-main-verification-failure.sh`) keeps one
+issue but comments on every failing run, and `sbom-missing` (`scripts/ci/report-sbom-failure.sh`)
+keeps one issue per release tag. A monitor that cannot produce its report exits non-zero rather
+than reporting a clean state, so a silent monitor is itself a red run.
 
 A change that adds a monitor adds a row above and a runbook beside it; `make lint-docs`
 verifies that every command a runbook names exists and that every link resolves.

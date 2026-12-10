@@ -86,6 +86,32 @@ setup() {
   assert_log_contains 'make run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=dev-lint'
 }
 
+@test "batch_unit_mutation_integration_lint.sh attaches the temp container to an overridden network" {
+  local script_path="$PROJECT_ROOT/scripts/ci/batch_unit_mutation_integration_lint.sh"
+
+  export NETWORK_NAME=custom-network
+  run_ci_script "$script_path" test-unit
+  [ "$status" -eq 0 ]
+  assert_log_contains 'docker network create custom-network'
+  assert_log_contains 'make create-temp-dev-container-dind TEMP_CONTAINER_NAME=dev-unit NETWORK_NAME=custom-network'
+}
+
+@test "batch_unit_mutation_integration_lint.sh runs all flows from the repository path it is given" {
+  local script_path="$PROJECT_ROOT/scripts/ci/batch_unit_mutation_integration_lint.sh"
+  local repo_dir="$BATS_TEST_TMPDIR/given-repo"
+  mkdir -p "$repo_dir"
+
+  run_ci_script "$script_path" "$repo_dir"
+  [ "$status" -eq 0 ]
+  [ -f "$repo_dir/lint-logs/summary.log" ]
+  [ ! -e "$SCRIPT_SANDBOX/lint-logs" ]
+  assert_log_contains 'make run-unit-tests-dind TEMP_CONTAINER_NAME=dev-unit'
+  assert_log_contains 'make run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=dev-lint'
+
+  run_ci_script "$script_path" "$BATS_TEST_TMPDIR/missing-repo"
+  [ "$status" -eq 1 ]
+}
+
 @test "batch_pw_load.sh dispatches its Playwright and load flows through make and docker" {
   local script_path="$PROJECT_ROOT/scripts/ci/batch_pw_load.sh"
 
@@ -438,6 +464,34 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   [ "$status" -eq 0 ]
   assert_output_contains 'no main-is-red issue is open'
   ! grep -qF 'gh issue close' "$COMMAND_LOG"
+}
+
+@test "report-main-verification-failure.sh closes every duplicate tracker on recovery and refuses to pick one on failure" {
+  local script_path="$PROJECT_ROOT/scripts/ci/report-main-verification-failure.sh"
+  local duplicates
+  duplicates="$(printf '41\n42')"
+
+  run env \
+    PATH="$STUB_BIN_DIR:$PATH" \
+    COMMAND_LOG="$COMMAND_LOG" \
+    RUN_URL=https://example.test/run/5 \
+    FAKE_GH_OPEN_ISSUE="$duplicates" \
+    sh "$script_path" --resolve
+  [ "$status" -eq 0 ]
+  assert_log_contains 'gh issue close 41'
+  assert_log_contains 'gh issue close 42'
+
+  reset_command_log
+  run env \
+    PATH="$STUB_BIN_DIR:$PATH" \
+    COMMAND_LOG="$COMMAND_LOG" \
+    FAILED_SHA=deadbee \
+    RUN_URL=https://example.test/run/6 \
+    FAKE_GH_OPEN_ISSUE="$duplicates" \
+    sh "$script_path"
+  [ "$status" -eq 1 ]
+  assert_output_contains 'found 2 open main-is-red issues'
+  [ "$(grep -cF -e 'gh issue comment' -e 'gh issue create' "$COMMAND_LOG")" -eq 0 ]
 }
 
 @test "report-main-verification-failure.sh fails when the failing revision is unknown" {

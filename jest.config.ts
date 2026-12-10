@@ -71,6 +71,16 @@ const config: Config = {
         plugins: ['./tests/babel-import-meta-plugin.cjs'],
       },
     ],
+    '^.+\\.jsx$': [
+      'babel-jest',
+      {
+        presets: [
+          ['@babel/preset-env', { targets: { node: 'current' } }],
+          ['@babel/preset-react', { runtime: 'automatic' }],
+        ],
+        plugins: ['./tests/babel-import-meta-plugin.cjs'],
+      },
+    ],
   },
   transformIgnorePatterns: [
     [

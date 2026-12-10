@@ -5,7 +5,7 @@
 Update docs that mention:
 
 - Jest environments.
-- Playwright, Mockoon, or Apollo mock behavior.
+- Playwright, Mockoon, or MSW mock behavior.
 - Visual snapshot update rules.
 - Lighthouse, K6, Memlab, or Stryker commands.
 

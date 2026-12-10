@@ -7,7 +7,7 @@ const writeStdout = (message) => process.stdout.write(`${message}\n`);
 const writeStderr = (message) => process.stderr.write(`${message}\n`);
 
 const checkRuntime = (name, currentVersion, requiredRange) => {
-  const normalized = semver.coerce(currentVersion)?.version;
+  const normalized = semver.coerce(currentVersion, { includePrerelease: true })?.version;
 
   if (!normalized || !semver.satisfies(normalized, requiredRange)) {
     writeStderr(

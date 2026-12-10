@@ -26,13 +26,9 @@ module.exports = {
     },
     assert: {
       assertions: {
-        // 0.84 (vs 0.9 desktop): mobile network simulation and CPU throttling introduce
-        // variance on the audited pages. The enterprise app-shell (#104)
-        // adds a small fixed render cost (root error boundary + provider/layout wrappers)
-        // on the shared paint path with no measurable eager-bundle growth, consuming the
-        // remaining 0.85 headroom; 0.84 reflects the current app budget while still
-        // catching real regressions.
-        'categories:performance': ['error', { minScore: 0.84, aggregationMethod: 'median-run' }],
+        // 0.85 (vs 0.95 desktop): mobile network simulation and CPU throttling introduce
+        // variance on the audited pages; 0.85 is the mobile floor in .claude/react-sdlc.yml.
+        'categories:performance': ['error', { minScore: 0.85, aggregationMethod: 'median-run' }],
         'categories:accessibility': ['error', { minScore: 0.9 }],
         'categories:bestPractices': ['error', { minScore: 0.9 }],
         'categories:seo': ['error', { minScore: 0.9 }],

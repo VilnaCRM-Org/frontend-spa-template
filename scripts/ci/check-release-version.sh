@@ -32,9 +32,9 @@ if [ -z "${tags}" ]; then
   exit 0
 fi
 
-highest="$(printf '%s\n' "${tags}" | sort -V | tail -n 1)"
+highest="$(printf '%s\n' "${tags}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
 
-if [ "$(printf '%s\n%s\n' "${version}" "${highest}" | sort -V | tail -n 1)" != "${version}" ]; then
+if [ "$(printf '%s\n%s\n' "${version}" "${highest}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)" != "${version}" ]; then
   fail "$(
     cat <<MSG
 package.json is at ${version} but tag v${highest} already exists, so the next release would try to re-create an existing tag and abort mid-release.

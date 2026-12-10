@@ -12,5 +12,9 @@
 
 ## Policy Source
 
-The only authoritative thresholds are in `config/metrics-policy.json`. Do not
-change thresholds to pass a feature branch.
+Thresholds live in `config/metrics-policy.json`. Every `hard` key is required:
+`scripts/lint-metrics.sh` fails when one is missing. A `review` key that is
+omitted silently falls back to the default hard-coded in
+`scripts/lint-metrics.sh`, so keep every review threshold written out in the
+policy file and edit it there. Do not change thresholds to pass a feature
+branch.

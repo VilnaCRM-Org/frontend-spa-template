@@ -155,13 +155,34 @@ function isFileEntry(value: unknown): boolean {
   return isRecord(value) && Array.isArray(value.mutants) && value.mutants.every(isMutantEntry);
 }
 
+function isPosition(value: unknown): boolean {
+  return isRecord(value) && Number.isInteger(value.line) && Number.isInteger(value.column);
+}
+
+function isOptionalLocation(value: unknown): boolean {
+  if (value === undefined) return true;
+  return (
+    isRecord(value) && isPosition(value.start) && (value.end === undefined || isPosition(value.end))
+  );
+}
+
+function isTestEntry(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    isOptionalLocation(value.location)
+  );
+}
+
 function isTestFileEntry(value: unknown): boolean {
-  return isRecord(value) && Array.isArray(value.tests) && value.tests.every(isRecord);
+  return isRecord(value) && Array.isArray(value.tests) && value.tests.every(isTestEntry);
 }
 
 /**
  * Whether parsed JSON has the shape the merge and the slice read: `files` mapping to entries with a
- * `mutants` array, and `testFiles`, when present, mapping to entries with a `tests` array.
+ * `mutants` array, and `testFiles`, when present, mapping to entries with a `tests` array whose
+ * every test carries a string `id` and `name` and, when present, a `location` of integer positions.
  */
 export function isBaselineReport(value: unknown): value is BaselineReport {
   if (!isRecord(value) || !isRecord(value.files)) return false;

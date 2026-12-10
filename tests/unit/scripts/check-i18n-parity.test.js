@@ -466,6 +466,28 @@ describe('check-i18n-parity gate', () => {
     expect(result.status).toBe(1);
   });
 
+  it('names a key repeated inside a later array element by its containing key', () => {
+    const fixture = cleanFixture();
+    const file = path.join(fixture.scanRoot, 'greeting-feature', 'i18n', 'uk.json');
+    writeText(
+      file,
+      [
+        '{',
+        '  "greeting": { "hello": "Привіт", "bye": "Бувай" },',
+        '  "items": [{ "x": "1" }, { "y": "2", "y": "3" }]',
+        '}',
+        '',
+      ].join('\n')
+    );
+
+    const result = runGate(fixture);
+
+    expect(result.stderr).toContain(`${file}: keys are defined twice`);
+    expect(result.stderr).toContain('    - items.y\n');
+    expect(result.stderr).not.toContain('x.y');
+    expect(result.status).toBe(1);
+  });
+
   it('fails when the committed merged catalog repeats a key', () => {
     const fixture = cleanFixture();
     writeText(

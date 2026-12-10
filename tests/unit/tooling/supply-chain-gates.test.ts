@@ -117,15 +117,12 @@ describe('secret-scanning policy (issue #140)', () => {
     expect(policy).not.toContain('disabledRules');
   });
 
-  it('scopes the generated-file exception to @example lines of one rule, plus the checksum', () => {
-    expect(allowlists).toHaveLength(2);
-    const [generated, checksum] = allowlists;
+  it('scopes the only exception to the Mockoon checksum line', () => {
+    expect(allowlists).toHaveLength(1);
+    const [checksum] = allowlists;
 
-    expect(generated).toMatch(/^condition = "AND"$/m);
-    expect(generated).toMatch(/^targetRules = \["generic-api-key"\]$/m);
-    expect(generated).toContain(`paths = ['''^src/api/generated/openapi\\.ts$''']`);
-    expect(generated).toMatch(/^regexTarget = "line"$/m);
-    expect(generated).toContain(`regexes = ['''^\\s*\\*\\s+"[a-z_]+": "[^"]*",?\\s*$''']`);
+    expect(policy).not.toContain('src/api/generated');
+    expect(policy).not.toMatch(/^targetRules = /m);
     expect(checksum).toMatch(/^condition = "AND"$/m);
     expect(checksum).toContain(`paths = ['''^Mockoon\\.Dockerfile$''']`);
     expect(checksum).toMatch(/^regexTarget = "line"$/m);

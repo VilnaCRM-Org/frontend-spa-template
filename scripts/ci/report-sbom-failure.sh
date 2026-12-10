@@ -40,7 +40,7 @@ gh label create "$SBOM_FAILURE_LABEL" \
   || fail "could not ensure the $SBOM_FAILURE_LABEL label exists"
 
 export TITLE
-if ! NUMBER="$(gh issue list --label "$SBOM_FAILURE_LABEL" --state open --json number,title \
+if ! NUMBER="$(gh issue list --label "$SBOM_FAILURE_LABEL" --state open --limit 1000 --json number,title \
   --jq '[.[] | select(.title == env.TITLE) | .number][0] // empty')"; then
   fail "could not list open $SBOM_FAILURE_LABEL issues"
 fi

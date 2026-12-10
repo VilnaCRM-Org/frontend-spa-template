@@ -213,6 +213,7 @@ write_trivy_json() {
   [ "$status" -eq 0 ]
   assert_output_contains 'opened a sbom-missing tracking issue for v9.9.9'
   assert_log_contains 'gh label create sbom-missing'
+  assert_log_contains 'gh issue list --label sbom-missing --state open --limit 1000 --json number,title'
   assert_log_contains 'gh issue create --label sbom-missing --title Release v9.9.9 is missing its SBOM'
   run grep -F 'gh issue comment' "$COMMAND_LOG"
   [ "$status" -ne 0 ]

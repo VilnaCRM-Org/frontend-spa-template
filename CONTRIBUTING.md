@@ -134,6 +134,10 @@ Don't forget to self-review to speed up the review process:zap:.
 
 Our commits are based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
+`.husky/pre-commit` formats the staged paths and restages them whole, so it refuses a commit
+while any path has both staged and unstaged changes. After `git add -p`, stage or stash the
+rest of each such file before committing.
+
 #### The commit contract is enforced in CI, not only by the local hook
 
 `.husky/commit-msg` still lints your commits locally, but it is opt-in (`make husky`), skipped
@@ -641,7 +645,9 @@ Every push to `main` runs `main verification`, which re-runs `make lint` and
 `make test-unit-all` against the merged tree. Pull-request checks run against the PR branch,
 so two individually green PRs can still compose into a broken `main`; this run catches that and
 attributes it to the merge that caused it. Runs are serialized
-(`concurrency: main-verification`, `cancel-in-progress: false`) so no merge is skipped.
+(`concurrency: main-verification`, `cancel-in-progress: false`): a run in progress is never
+cancelled, but GitHub keeps only the newest pending run, so pushes that land during a run are
+verified together by the next one.
 
 A failure opens — or comments on — a single tracking issue labelled `main-is-red`, and the next
 green run closes it, so the signal never outlives the breakage. Treat an open one as stop-the-line:

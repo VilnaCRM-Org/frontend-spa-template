@@ -63,8 +63,8 @@ export function findDuplicateKeys(text) {
     if (char === '"') {
       const { value, next } = readStringLiteral(text, index);
       const after = nextMeaningful(text, next);
-      if (text[after] === ':' && scopes.length > 0) {
-        const scope = scopes[scopes.length - 1];
+      const scope = scopes[scopes.length - 1];
+      if (text[after] === ':' && scope?.keys) {
         if (scope.keys.has(value)) duplicates.add(dottedPath(scopes, value));
         scope.keys.add(value);
         lastKey = value;
@@ -72,11 +72,14 @@ export function findDuplicateKeys(text) {
       index = next;
       continue;
     }
-    if (char === '{') {
-      scopes.push({ keys: new Set(), key: lastKey });
+    if (char === '{' || char === '[') {
+      scopes.push({ keys: char === '{' ? new Set() : null, key: lastKey });
       lastKey = '';
-    } else if (char === '}') {
+    } else if (char === '}' || char === ']') {
       scopes.pop();
+      lastKey = '';
+    } else if (char === ',') {
+      lastKey = '';
     }
     index += 1;
   }

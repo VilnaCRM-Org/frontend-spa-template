@@ -19,24 +19,34 @@ gh label create "$LABEL" \
   --description 'Post-merge verification of main failed' \
   --force >/dev/null
 
-existing="$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')"
+open_issues="$(gh issue list --label "$LABEL" --state open --limit 100 --json number --jq '.[].number // empty')"
 
 if [ "$resolve" = true ]; then
-  if [ -z "$existing" ]; then
+  if [ -z "$open_issues" ]; then
     printf 'main-verification: main is green and no main-is-red issue is open\n'
     exit 0
   fi
 
-  gh issue close "$existing" --comment "$(
-    cat <<EOF
+  for existing in $open_issues; do
+    gh issue close "$existing" --comment "$(
+      cat <<EOF
 Post-merge verification is green again.
 
 Passing run: $RUN_URL
 EOF
-  )"
-  printf 'main-verification: closed main-is-red issue #%s\n' "$existing"
+    )"
+    printf 'main-verification: closed main-is-red issue #%s\n' "$existing"
+  done
   exit 0
 fi
+
+count="$(printf '%s\n' "$open_issues" | grep -c '[0-9]' || true)"
+if [ "$count" -gt 1 ]; then
+  printf 'main-verification: found %s open main-is-red issues; close all but one so the monitor has a single tracker\n' \
+    "$count" >&2
+  exit 1
+fi
+existing="$open_issues"
 
 : "${FAILED_SHA:?FAILED_SHA is required}"
 

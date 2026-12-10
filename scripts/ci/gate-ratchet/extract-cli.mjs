@@ -3,7 +3,7 @@ import path from 'node:path';
 import { EXTRACTORS, installEnvOnlyStubs } from './extractors.mjs';
 
 const [, , treeRoot, relativePath, extractName, outFile] = process.argv;
-const extractor = EXTRACTORS[extractName];
+const extractor = Object.hasOwn(EXTRACTORS, extractName) ? EXTRACTORS[extractName] : undefined;
 
 if (!extractor) {
   process.stderr.write(`gate-ratchet: unknown extractor "${extractName}"\n`);

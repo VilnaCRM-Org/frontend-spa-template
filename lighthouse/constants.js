@@ -10,11 +10,16 @@ const baseUrl =
   process.env.REACT_APP_PROD_HOST_API_URL ||
   'http://localhost:3001';
 
-if (!/^https?:\/\/[^/]/.test(baseUrl)) {
-  throw new Error(`Lighthouse needs an absolute http(s) target URL, got "${baseUrl}"`);
+const target = /^https?:\/\/[^/]/.test(baseUrl) && URL.canParse(baseUrl) ? new URL(baseUrl) : null;
+
+if (!target || target.search || target.hash || target.username || target.password) {
+  throw new Error(
+    `Lighthouse needs an absolute http(s) target URL without a query, fragment or credentials, ` +
+      `got "${baseUrl}"`
+  );
 }
 
-const normalizedBaseUrl = baseUrl.replace(/\/+$/, '');
+const normalizedBaseUrl = `${target.origin}${target.pathname}`.replace(/\/+$/, '');
 
 const pages = ['', '/forbidden', '/server-error', '/definitely-not-a-route'].map(
   (route) => `${normalizedBaseUrl}${route}`

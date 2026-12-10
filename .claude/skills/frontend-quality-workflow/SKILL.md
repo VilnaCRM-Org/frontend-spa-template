@@ -20,16 +20,8 @@ qlty fmt --all --trigger agent --no-progress
 ```
 
 If `make fmt-qlty` fails because `qlty` is not installed, install the Qlty CLI
-first:
-
-```bash
-command -v qlty >/dev/null || {
-  installer="$(mktemp)" \
-    && curl -fsSL https://qlty.sh -o "$installer" \
-    && sh "$installer"
-  rm -f "$installer"
-}
-```
+first with the two-step download, inspect and run flow in
+[`reference/formatting-tools.md`](reference/formatting-tools.md#qlty-installation).
 
 Then ensure `qlty` is on `PATH` and rerun `make fmt-qlty`. Do not run
 `qlty init` or stage `.qlty/qlty.toml` unless the task explicitly asks for repo

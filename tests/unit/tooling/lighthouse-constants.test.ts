@@ -40,9 +40,30 @@ describe('lighthouse constants', () => {
     expect(pages[1]).toBe('http://localhost:3001/forbidden');
   });
 
+  it('keeps a base path in front of every audited route', () => {
+    process.env.LHCI_TARGET_URL = 'https://example.test/app/';
+    const { baseUrl, pages } = jest.requireActual<{ baseUrl: string; pages: string[] }>(
+      constantsModulePath
+    );
+
+    expect(baseUrl).toBe('https://example.test/app');
+    expect(pages[3]).toBe('https://example.test/app/definitely-not-a-route');
+  });
+
   it.each(['/', 'localhost:3001', 'ftp://prod'])('rejects the non-absolute target %s', (target) => {
     process.env.LHCI_TARGET_URL = target;
 
     expect(() => jest.requireActual(constantsModulePath)).toThrow('absolute http(s) target URL');
   });
+
+  it.each(['https://example.test/?q=1', 'https://example.test/#top', 'http://user:pw@prod:3001'])(
+    'rejects the target %s that a route suffix cannot extend',
+    (target) => {
+      process.env.LHCI_TARGET_URL = target;
+
+      expect(() => jest.requireActual(constantsModulePath)).toThrow(
+        'without a query, fragment or credentials'
+      );
+    }
+  );
 });

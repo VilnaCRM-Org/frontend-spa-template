@@ -49,7 +49,7 @@ Same reasoning as `@/config/env`, and measured on this codebase before choosing:
 Importing `zod` from the boot path was measured against a production build: the eager entrypoint
 grows from 373 kB to 436 kB raw (+62 kB) with `zod`, or to 418 kB (+45 kB) with `zod/mini`,
 against a hard 470 kB `raw.maxInitialEntrypointBytes` budget. Both fit the byte budget, but the
-extra parse and evaluation work lands on the critical path that the 0.84 mobile floor cannot
+extra parse and evaluation work lands on the critical path that the 0.85 mobile floor cannot
 absorb. So the split mirrors `raw-env.ts` / `env.ts` exactly.
 
 - **`appConfigSource`** (`@/config/runtime/app-config-source`) — dependency-free singleton and the

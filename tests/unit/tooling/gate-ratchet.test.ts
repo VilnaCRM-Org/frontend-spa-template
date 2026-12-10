@@ -860,6 +860,22 @@ describe('gate ratchet — manifest integrity', () => {
     );
   });
 
+  it.each(['toString', 'constructor', '__proto__'])(
+    'rejects the inherited property %s as an extractor name',
+    (name) => {
+      const root = fixture('config/gate-thresholds.manifest.json', '{"files":[]}');
+      const outFile = path.join(workspace, `snap-${process.hrtime.bigint()}.json`);
+      const run = (): Buffer =>
+        execFileSync(
+          process.execPath,
+          [EXTRACT_CLI, root, 'config/gate-thresholds.manifest.json', name, outFile],
+          { stdio: 'pipe' }
+        );
+      expect(run).toThrow(`gate-ratchet: unknown extractor "${name}"`);
+      expect(existsSync(outFile)).toBe(false);
+    }
+  );
+
   it('registers an implemented extractor for every manifest entry', () => {
     const registered = execFileSync(
       process.execPath,

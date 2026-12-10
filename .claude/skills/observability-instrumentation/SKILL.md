@@ -14,8 +14,7 @@ signals; do not copy backend AWS EMF patterns from user-service.
 
 - Sentry error boundaries and captured exceptions through `@sentry/react`.
 - Web Vitals through the `web-vitals` package.
-- Apollo or HTTP errors surfaced through existing service boundaries.
-- Structured server-side mock logs where Apollo local development needs them.
+- HTTP errors surfaced through existing service boundaries.
 
 ## Rules
 
@@ -27,19 +26,19 @@ signals; do not copy backend AWS EMF patterns from user-service.
 
 ## Paint-Path Constraints
 
-The auth page enforces a hard mobile Lighthouse budget. Observability wiring must keep
+The mobile Lighthouse budget is a hard gate. Observability wiring must keep
 SDKs and the DI container out of the render path:
 
 - Split observability into two layers: (a) a **container-free core** of module-singleton
   instances under `src/services/observability/` (no tsyringe, no `@injectable()`) that the
   render path imports; (b) a thin `@injectable() ObservabilityService` adapter (behind a DI
-  token) used only by the service layer (ErrorHandler, ApolloLinkFactory, AuthStoreActions).
+  token) used only by the service layer (ErrorHandler, ObservabilityErrorReporter).
 - Load `@sentry/react` and `web-vitals` **only** via dynamic `import()` gated on
   `REACT_APP_SENTRY_DSN` being non-empty. Rsbuild still emits them as separate async
   chunks, but an empty DSN (dev, CI, Lighthouse) is a verified no-op: those chunks are
   never fetched or executed at runtime, so no SDK code runs and no telemetry network
   requests are made.
-- Never static-import `@sentry/react` or `tsyringe` into anything the auth page renders.
+- Never static-import `@sentry/react` or `tsyringe` into anything on the paint path.
 
 ## Coverage Enforcement Model
 

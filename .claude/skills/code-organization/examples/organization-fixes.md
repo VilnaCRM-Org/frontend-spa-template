@@ -6,16 +6,16 @@ All module and feature folders are lowercase kebab-case
 
 ## Move Feature-Only UI Back To Its Feature
 
-Problem: a component in `src/components/` imports user auth translations and
+Problem: a component in `src/components/` imports example-list translations and
 repository types.
 
 Fix:
 
 ```text
-src/modules/user/features/auth/components/
+src/modules/example/features/example-list/components/
 ```
 
-Keep it feature-owned until at least two modules use it without auth-specific
+Keep it feature-owned until at least two modules use it without feature-specific
 props, copy, or state.
 
 ## Split Container Logic From Presentation
@@ -43,14 +43,14 @@ Module-shared utilities live in `src/modules/<module>/lib/` or
 Bad:
 
 ```text
-src/modules/user/features/auth/utils/utils.ts
+src/modules/example/features/example-list/utils/utils.ts
 ```
 
 Better:
 
 ```text
-src/modules/user/features/auth/utils/normalize-auth-error.ts
-src/modules/user/features/auth/utils/map-validation-errors.ts
+src/modules/example/features/example-list/utils/normalize-list-error.ts
+src/modules/example/features/example-list/utils/map-list-items.ts
 ```
 
 Name utilities by the transformation or decision they perform.

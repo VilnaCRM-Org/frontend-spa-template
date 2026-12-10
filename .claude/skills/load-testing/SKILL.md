@@ -20,7 +20,7 @@ directories, and run K6 through Docker Compose.
 - Keep scripts deterministic enough to compare runs.
 - Use realistic user journeys, not isolated implementation details.
 - Store result artifacts under `tests/load/results/`.
-- Prefer smoke or focused error-page scenarios before heavier load.
+- Prefer the focused error-page target when the change only touches error pages.
 
 ## Configuration
 
@@ -33,8 +33,12 @@ Use the existing K6 variables in the Makefile:
 
 ## Verification
 
-Run the smallest scenario that exercises the changed flow, then inspect the K6
-summary and generated HTML result.
+Run the target that exercises the changed flow — `make test-load` for the
+homepage, `make test-load-error-pages` for the 403, 5xx and 404 pages — then
+inspect the K6 summary and generated HTML result. Both targets always run all
+four profiles (smoke, average, stress and spike): the k6 compose service
+forwards none of the `run_*` skip variables, so no single profile can be
+selected (see `tests/load/usage.md`).
 
 ## Related Guides
 

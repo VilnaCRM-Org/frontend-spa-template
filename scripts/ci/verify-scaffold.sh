@@ -94,8 +94,10 @@ finish() {
   exit "$code"
 }
 
-# The trap covers `set -e` aborts and interrupts; the success path calls finish directly.
-trap 'finish "$?"' EXIT INT TERM
+# The traps cover `set -e` aborts and interrupts; the success path calls finish directly.
+trap 'finish "$?"' EXIT
+trap 'finish 130' INT
+trap 'finish 143' TERM
 
 printf '== verify-scaffold: make new-module name=%s feature=%s ==\n' "$MODULE" "$FEATURE"
 make new-module "name=$MODULE" "feature=$FEATURE"

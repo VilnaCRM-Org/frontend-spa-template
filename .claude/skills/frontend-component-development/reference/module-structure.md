@@ -10,11 +10,13 @@ Use this shape for feature-owned UI:
 src/modules/<module>/features/<feature>/
   assets/
   components/
+  data-providers/
   hooks/
   i18n/
   repositories/
   routes/
   stores/
+  transformers/
   types/
   utils/
   index.tsx

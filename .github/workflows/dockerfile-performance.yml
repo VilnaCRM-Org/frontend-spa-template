@@ -88,6 +88,19 @@ jobs:
           OUT_DIR: .docker-perf
         run: bash scripts/ci/docker_perf.sh run
 
+      - name: Record a failed measurement
+        if: failure()
+        env:
+          NAME: ${{ matrix.name }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          OUT_DIR: .docker-perf
+        run: |
+          mkdir -p "$OUT_DIR"
+          if [ ! -f "$OUT_DIR/row-${NAME}.md" ]; then
+            printf '| `%s` | `%s` | n/a | n/a | n/a | n/a | ❌ not measured — the build or measurement failed, see the job log |\n' \
+              "$NAME" "$DOCKERFILE" > "$OUT_DIR/row-${NAME}.md"
+          fi
+
       - name: Upload metrics
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,7 +1,9 @@
 # Runbook: `main-is-red`
 
 **Signal.** `.github/workflows/main-verification.yml` runs `make lint` and `make test-unit-all`
-against the merged tree on every push to `main`, serialized so no merge is skipped. A failure runs
+against the merged tree on every push to `main`. Runs are serialized: a run in progress is never
+cancelled, but GitHub keeps only the newest pending run, so pushes that land while a run is in
+flight are verified together by the next run rather than one by one. A failure runs
 `scripts/ci/report-main-verification-failure.sh`, which opens — or comments on — one issue
 labelled `main-is-red`; the next green run closes it.
 

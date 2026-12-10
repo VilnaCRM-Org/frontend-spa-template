@@ -19,5 +19,8 @@ Keep these locations distinct:
 Run:
 
 ```bash
+make format
 make lint-md
 ```
+
+Run `make lint` as well when the change also includes code.

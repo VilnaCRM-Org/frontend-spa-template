@@ -8,7 +8,7 @@ description: Use when writing or fixing Jest, Testing Library, Playwright, or vi
 ## Unit Tests
 
 - Client tests use Jest with jsdom and Testing Library.
-- Server tests cover Apollo local mock behavior in the node environment.
+- Integration tests use Jest with jsdom and the MSW node server for HTTP boundaries.
 - Mirror source ownership under `tests/unit/`.
 - Test behavior through the public UI or exported API.
 - Mock network and service boundaries intentionally; do not test mock internals.
@@ -16,8 +16,8 @@ description: Use when writing or fixing Jest, Testing Library, Playwright, or vi
 ## Console Gate (issue #192)
 
 - Every Jest setup file installs `jest-fail-on-console`; an unexpected `console.error` or
-  `console.warn` fails the emitting test. The apollo-server node suite gates `error` only, and
-  `log` / `info` / `debug` are never gated.
+  `console.warn` fails the emitting test (`jest.setup.ts`, `tests/integration/setup.ts`,
+  `tests/mutation/setup.ts`); `log` / `info` / `debug` are never gated.
 - When a test drives a path that logs on purpose, spy with `jest.spyOn(console, 'error')` **and
   assert the call**, scoped to that one test — a file-wide `beforeEach` spy swallows real defects.
 - An `act()` warning means the assertion ran against a settling tree: `await waitFor(...)` or
@@ -87,8 +87,8 @@ Treat this as disclosure, not failure, unless a project gate fails.
 - [examples/playwright-flow.md](examples/playwright-flow.md): E2E flow example.
 - [examples/visual-regression.md](examples/visual-regression.md): visual test
   example.
-- [reference/jest-environments.md](reference/jest-environments.md): client,
-  server, and integration test routing.
-- [reference/mockoon-apollo.md](reference/mockoon-apollo.md): mock behavior.
+- [reference/jest-environments.md](reference/jest-environments.md): client and
+  integration test routing.
+- [reference/mockoon-and-msw.md](reference/mockoon-and-msw.md): mock behavior.
 - [reference/selectors-and-a11y.md](reference/selectors-and-a11y.md):
   accessible selector guidance.

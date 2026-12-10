@@ -12,20 +12,25 @@ make format
 
 ## Qlty Installation
 
-The current Makefile expects `qlty` on `PATH`. If it is missing, install the CLI:
+The current Makefile expects `qlty` on `PATH`. If `command -v qlty` prints
+nothing, download the installer without running it:
 
 ```bash
-command -v qlty >/dev/null || {
-  installer="$(mktemp)"
-  curl -fsSL https://qlty.sh -o "$installer" && sh "$installer"
-  status=$?
-  rm -f "$installer"
-  [ "$status" -eq 0 ]
-}
+installer="$(mktemp)"
+curl -fsSL https://qlty.sh -o "$installer"
 ```
 
-Inspect `"$installer"` before the `sh` step if you have not run the
-installer recently. The installer places the CLI in `$HOME/.qlty/bin`
+Read `"$installer"` before running it, then run it and remove the copy while
+keeping the installer's exit status:
+
+```bash
+sh "$installer"
+status=$?
+rm -f "$installer"
+[ "$status" -eq 0 ]
+```
+
+The installer places the CLI in `$HOME/.qlty/bin`
 and updates your shell rc files. After installing, start a new shell
 or add `$HOME/.qlty/bin` to `PATH` in the current shell so
 `make fmt-qlty` can find `qlty`:

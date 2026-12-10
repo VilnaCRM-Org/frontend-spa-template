@@ -36,7 +36,11 @@ export default class UiToolkitTarballParser {
 
   hasEntry(archive, offset) {
     const header = archive.subarray(offset, offset + BLOCK_SIZE);
-    return header.length === BLOCK_SIZE && header.some((byte) => byte !== 0);
+    const filled = header.some((byte) => byte !== 0);
+    if (filled && header.length < BLOCK_SIZE) {
+      throw new Error(`the tar archive ends in a partial header at byte ${offset}`);
+    }
+    return filled;
   }
 
   readEntry(archive, cursor) {

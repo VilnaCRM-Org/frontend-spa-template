@@ -19,13 +19,13 @@ and the full lint gate.
 
 ## Comment Categories
 
-| Type                   | Response                                           |
-| ---------------------- | -------------------------------------------------- |
-| Committable suggestion | Apply if correct, then verify                      |
-| Bug or regression      | Reproduce and add or update a focused test         |
-| Architecture concern   | Use `code-organization` or `complexity-management` |
-| Test gap               | Add coverage at the smallest meaningful level      |
-| Question               | Answer directly or make the code clearer           |
+| Type                   | Response                                                           |
+| ---------------------- | ------------------------------------------------------------------ |
+| Committable suggestion | Apply if correct, then verify                                      |
+| Bug or regression      | Reproduce and add or update a focused test                         |
+| Architecture concern   | `architecture`; add `code-organization` or `complexity-management` |
+| Test gap               | Add coverage at the smallest meaningful level                      |
+| Question               | Answer directly or make the code clearer                           |
 
 ## Verification
 

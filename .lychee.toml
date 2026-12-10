@@ -20,7 +20,7 @@ user_agent = "Mozilla/5.0 (compatible; VilnaCRM-frontend-spa-template-link-audit
 
 # Anchors and relative paths are covered deterministically by `make lint-doc-links`; this run is
 # only about reachability of remote URLs.
-include_fragments = false
+include_fragments = "none"
 offline = false
 
 exclude_path = [
@@ -50,5 +50,5 @@ exclude = [
   "^https?://host\\.docker\\.internal",
   "^https?://(dev|prod|mockoon|playwright):",
   # Example and placeholder hosts that are documentation, not destinations.
-  "^https?://([a-z0-9-]+\\.)*example\\.(com|org|net)",
+  "^https?://([a-z0-9-]+\\.)*example\\.(com|org|net)([:/?#]|$)",
 ]

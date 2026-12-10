@@ -318,6 +318,12 @@ describe('isBaselineReport', () => {
   it('accepts a report whose files hold mutant arrays, with or without test files', () => {
     expect(isBaselineReport(shardA)).toBe(true);
     expect(isBaselineReport({ files: { 'src/a.ts': { mutants: [] } } })).toBe(true);
+    expect(
+      isBaselineReport({
+        files: {},
+        testFiles: { 't.test.ts': { tests: [{ id: '0', name: 'works' }] } },
+      })
+    ).toBe(true);
   });
 
   it.each([
@@ -330,6 +336,46 @@ describe('isBaselineReport', () => {
     ['test files that is not an object', { files: {}, testFiles: [] }],
     ['a test file without tests', { files: {}, testFiles: { 't.test.ts': { source: '' } } }],
     ['a test that is not an object', { files: {}, testFiles: { 't.test.ts': { tests: ['x'] } } }],
+    [
+      'a test without an id',
+      { files: {}, testFiles: { 't.test.ts': { tests: [{ name: 'works' }] } } },
+    ],
+    [
+      'a test whose id is not a string',
+      { files: {}, testFiles: { 't.test.ts': { tests: [{ id: 0, name: 'works' }] } } },
+    ],
+    ['a test without a name', { files: {}, testFiles: { 't.test.ts': { tests: [{ id: '0' }] } } }],
+    [
+      'a location without a start',
+      {
+        files: {},
+        testFiles: { 't.test.ts': { tests: [{ id: '0', name: 'works', location: {} }] } },
+      },
+    ],
+    [
+      'a start that is not a position',
+      {
+        files: {},
+        testFiles: {
+          't.test.ts': {
+            tests: [{ id: '0', name: 'works', location: { start: { line: '1', column: 2 } } }],
+          },
+        },
+      },
+    ],
+    [
+      'an end that is not a position',
+      {
+        files: {},
+        testFiles: {
+          't.test.ts': {
+            tests: [
+              { id: '0', name: 'works', location: { start: { line: 1, column: 2 }, end: null } },
+            ],
+          },
+        },
+      },
+    ],
   ])('rejects %s', (_label, value) => {
     expect(isBaselineReport(value)).toBe(false);
   });

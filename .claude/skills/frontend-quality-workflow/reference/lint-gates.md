@@ -21,8 +21,10 @@ consistent before linting.
 `make lint-i18n` is the locale-parity and undefined-key gate. It checks every
 `src/**/i18n/` catalog for both required locales (`en`, `uk`) with no stray
 extras, identical key sets across them, a `src/i18n/localization.json` that
-still matches the generated merge of those catalogs, and no `t()` key that is
-undefined in either locale. It runs inside `make lint` and the CI lint phase.
+still matches the generated merge of those catalogs, and no statically known
+`t()` key that is undefined in either locale. Dynamic call sites such as
+`t(variable)` cannot be resolved statically and are not checked. It runs
+inside `make lint` and the CI lint phase.
 
 Route a failure by cause:
 

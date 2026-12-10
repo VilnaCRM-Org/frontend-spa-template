@@ -98,9 +98,8 @@ is in [README.md](README.md#ci-checks).
 - **Secret scan** — [`supply-chain-security.yml`](.github/workflows/supply-chain-security.yml),
   pull requests and weekly; `make scan-secrets`. gitleaks over the full git history, followed by
   a positive control that seeds a synthetic AWS key id and fails unless the scanner detects it, so
-  a misconfigured scanner cannot pass vacuously. The two allowlists in `.gitleaks.toml` — the
-  upstream documentation examples inside the generated OpenAPI artifact and the sha256 checksum
-  line in `Mockoon.Dockerfile` — are pinned by `tests/unit/tooling/supply-chain-gates.test.ts`.
+  a misconfigured scanner cannot pass vacuously. The one allowlist in `.gitleaks.toml` — the sha256
+  checksum line in `Mockoon.Dockerfile` — is pinned by `tests/unit/tooling/supply-chain-gates.test.ts`.
 - **Dependency scan** — the same workflow; `make scan-dependencies`. Trivy over the production
   dependency closure of `bun.lock`; a fixable HIGH or CRITICAL advisory fails the build.
   `devDependencies` are excluded on purpose: they never reach the deployable artifact, and the

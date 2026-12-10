@@ -21,24 +21,23 @@ root.render(
 
 `boundaryErrorReporter` is a container-free singleton that emits the `error_boundary_catch`
 security event for the surface and then captures through `observabilityCore`, so the catch
-inherits the DSN gate, the PII scrubber, and both correlation ids:
+inherits the DSN gate, the PII scrubber, and the session `X-Correlation-Id`, plus the
+`X-Request-Id` once an HTTP request has assigned one:
 
 ```typescript
 // src/services/error-reporting/boundary-error-reporter.ts
 export class BoundaryErrorReporter implements ErrorReporter {
-  public report(error: Error, context?: Record<string, unknown>): void {
-    securityEventCore.boundaryCatch(String(context?.surface ?? 'app'));
+  public report(error: Error, context?: CaptureContext): void {
+    securityEventCore.boundaryCatch(context?.surface ?? 'app');
     observabilityCore.captureError(error, context);
   }
 }
 ```
 
-The auth feature composes the same boundary with `surface="auth"` and its `authErrorReporter`
-(which delegates to `boundaryErrorReporter`); route errors are reported once, at the
-`<RouterProvider onError>` seam built by `routeComposer.routeErrorHandler()`, with
-`surface: 'route'`. The boundary itself contains no `console.*` call — React 19 already logs
-every caught error through `onCaughtError`, and a test that renders a throwing child passes
-`onCaughtError` to `render` and asserts it.
+Route errors are reported once, at the `<RouterProvider onError>` seam built by
+`routeComposer.routeErrorHandler()`, with `surface: 'route'`. The boundary itself contains no
+`console.*` call — React 19 already logs every caught error through `onCaughtError`, and a test
+that renders a throwing child passes `onCaughtError` to `render` and asserts it.
 
 Avoid recording tokens, passwords, raw form values, or full API payloads; `componentStack` and
 the surface are the only context the boundaries add.

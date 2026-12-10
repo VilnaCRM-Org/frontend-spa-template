@@ -529,6 +529,24 @@ describe('UiToolkitTarballParser', () => {
     );
   });
 
+  it('rejects trailing bytes shorter than one header block', () => {
+    const entries = rawArchive({ 'build/index.mjs': 'export {};' }).subarray(0, 1024);
+    const archive = Buffer.concat([entries, Buffer.alloc(100, 'x')]);
+
+    expect(() => parser.packageDigests(gzipSync(archive))).toThrow(
+      'the tar archive ends in a partial header at byte 1024'
+    );
+  });
+
+  it('reads an archive whose trailing zero padding is shorter than one block', () => {
+    const entries = rawArchive({ 'build/index.mjs': 'export {};' }).subarray(0, 1024);
+    const archive = Buffer.concat([entries, Buffer.alloc(100)]);
+
+    expect(parser.packageDigests(gzipSync(archive))).toEqual([
+      { path: 'build/index.mjs', sha256: sha256('export {};') },
+    ]);
+  });
+
   it('rejects a header whose size field is not octal', () => {
     const archive = rawArchive({ 'build/index.mjs': 'export {};' });
     archive.write('9'.repeat(11), 124);

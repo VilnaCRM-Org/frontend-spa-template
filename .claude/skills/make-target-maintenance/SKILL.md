@@ -6,8 +6,12 @@ description: Keep the Bats make-target contract in sync when adding or renaming 
 ## When to Use
 
 Use this skill whenever you add or rename any non-dot `Makefile` target. The `bats` CI check
-enforces a hard contract that every target is accounted for; skipping the sync below fails CI
-(and the local pre-push hook).
+enforces a hard contract that every target is accounted for; skipping the sync below fails CI.
+No local Git hook runs this check, so run `make test-bats` yourself before pushing.
+
+The check recognizes target names made of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-` only (the
+`^[A-Za-z0-9_.-]+:` pattern in `tests/bats/issue_78_contract.bats`). Name every new target
+within that set; a target outside it is invisible to the contract and escapes the gate.
 
 ## The Contract
 

@@ -1,30 +1,16 @@
 import type { Preview } from '@storybook/react-webpack5';
 import type { ViewportMap } from 'storybook/viewport';
-import resources from '../src/i18n/localization.json';
-import { initReactI18next } from 'react-i18next';
-import i18next from 'i18next';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import i18next from '../src/i18n';
 import theme from '../src/styles/theme';
 import '../src/styles/fonts.css';
 
-const mainLanguage = process.env.REACT_APP_MAIN_LANGUAGE || 'uk';
-const fallbackLanguage = process.env.REACT_APP_FALLBACK_LANGUAGE || 'en';
-
 export const i18nInitPromise = i18next.isInitialized
   ? Promise.resolve()
-  : i18next
-      .use(initReactI18next)
-      .init({
-        resources,
-        lng: mainLanguage,
-        fallbackLng: fallbackLanguage,
-        interpolation: { escapeValue: false },
-      })
-      .catch((error) => {
-        console.error('Failed to initialize Storybook i18n', error);
-        throw error;
-      });
+  : new Promise<void>((resolve) => {
+      i18next.on('initialized', () => resolve());
+    });
 
 const customViewports: ViewportMap = {
   xs: {

@@ -8,16 +8,21 @@ import { shardMutateFiles } from './mutation-scope.mjs';
 /** Fixed path; never taken from argv so it stays path-injection safe. */
 const BASELINE = resolve(process.cwd(), 'reports', 'mutation-baseline.json');
 
-function shardSetting(name: string): number {
-  const value = Number.parseInt(process.env[name] ?? '', 10);
-  if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${name} must be a non-negative integer; got "${process.env[name] ?? ''}".`);
+function shardSetting(name: string, isValid: (value: number) => boolean, expected: string): number {
+  const raw = process.env[name] ?? '';
+  const value = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!Number.isSafeInteger(value) || !isValid(value)) {
+    throw new Error(`${name} must be ${expected}; got "${raw}".`);
   }
   return value;
 }
 
-const total = shardSetting('MUTATION_SHARD_TOTAL');
-const index = shardSetting('MUTATION_SHARD_INDEX');
+const total = shardSetting('MUTATION_SHARD_TOTAL', (value) => value > 0, 'a positive integer');
+const index = shardSetting(
+  'MUTATION_SHARD_INDEX',
+  (value) => value < total,
+  `an integer in [0, ${total})`
+);
 const incrementalFile = resolve(process.cwd(), 'reports', `stryker-incremental-${index}.json`);
 
 const baseline = restoredBaseline(BASELINE);
