@@ -5,9 +5,11 @@ description: Use when placing features, repositories, hooks, or fixing dependenc
 
 # Architecture
 
-VilnaCRM is a multi-frontend, microservice-backed CRM. This skill captures the
-**frontend** architecture: what modules exist, how a feature is layered, and
-which boundaries are enforced as `dependency-cruiser` errors.
+This repository is the VilnaCRM SPA template that every VilnaCRM frontend
+starts from. This skill captures the frontend architecture the template
+enforces: how a feature is layered and which boundaries are
+`dependency-cruiser` errors. The template ships one module,
+`src/modules/example`, wired end to end.
 
 ## Layered Architecture (the one diagram to internalize)
 
@@ -25,7 +27,7 @@ flowchart TD
   mutation["Mutation<br/>[GraphQL]"]
   stepper["Stepper<br/>[Component]"]
   content["Content<br/>[Component]"]
-  state["State<br/>[Redux]"]
+  state["State<br/>[Zustand]"]
   tariff["Tariff<br/>[Component]"]
   payment["Payment<br/>[Component]"]
 
@@ -56,7 +58,7 @@ Read the layers top to bottom:
    needs a behavioral collaborator, it resolves it through the DI bridge
    `useService(TOKENS.X)` from `@/providers/di` — never `new`-ing the class
    (issue #128; see "Component DI consumption" below).
-2. **Hooks** (`features/<feature>/hooks/use-*.ts`) — UI logic, Redux state
+2. **Hooks** (`features/<feature>/hooks/use-*.ts`) — UI logic, client state
    access, and the only place that calls repository APIs and dispatches
    mutations.
 3. **Data providers / transformers** — adapt repository output to the shape
@@ -202,182 +204,13 @@ When `make lint-deps` reports a violation, the fix is almost always to
 introduce or use the missing layer (a hook, a repository public re-export),
 never to silence the rule.
 
-## Frontend System Context
+## Product Context
 
-VilnaCRM ships three frontend products plus a shared library, all behind a
-backend-for-frontend (BFF):
-
-```mermaid
-flowchart TD
-  customer(["Customer<br/>[Person]"])
-
-  website["Website<br/>[Frontend]<br/>Public site with SSR"]
-  crm["CRM<br/>[Frontend]<br/>Protected workspace for customers"]
-  uiLibrary["UI library<br/>[Frontend]<br/>Shared UI primitives and 404 pages"]
-  bff["Backend for frontend<br/>[Backend]<br/>Load balancing, logging, tracing, rate limiting"]
-
-  customer -.-> website
-  customer -.-> crm
-  website -.-> uiLibrary
-  crm -.-> uiLibrary
-  website -.-> bff
-  crm -.-> bff
-```
-
-This repository is the **CRM frontend**. Shared UI lives in `src/components/`
-under the `ui-` prefix (`ui-button/index.tsx` exporting `UIButton`).
-
-## Frontend Module Catalog
-
-Every box below is — or will be — a directory under `src/modules/<kebab>/`.
-Names are lowercase kebab-case (enforced by `src-module-name-kebab-case`).
-
-```mermaid
-flowchart TD
-  uiLibrary["ui-library<br/>(src/components/ui-*)"]
-
-  uiLibrary -.-> user["user<br/>auth, registration, 2FA, profile"]
-  uiLibrary -.-> core["core<br/>sidebar, navbar, footer, user menu"]
-  uiLibrary -.-> notification["notification"]
-  uiLibrary -.-> orders["orders"]
-  uiLibrary -.-> integrations["integrations"]
-  uiLibrary -.-> ipTelephony["ip-telephony"]
-  uiLibrary -.-> userTask["user-task"]
-  uiLibrary -.-> search["search"]
-  uiLibrary -.-> crmImport["crm-import"]
-  uiLibrary -.-> project["project"]
-  uiLibrary -.-> payment["payment"]
-  uiLibrary -.-> analytics["analytics"]
-  uiLibrary -.-> webhook["webhook"]
-  uiLibrary -.-> configs["configs"]
-  uiLibrary -.-> employees["employees"]
-  uiLibrary -.-> dashboards["dashboards"]
-  uiLibrary -.-> tariff["tariff"]
-  uiLibrary -.-> userOnboarding["user-onboarding"]
-  uiLibrary -.-> employment["employment"]
-  uiLibrary -.-> product["product"]
-  uiLibrary -.-> featureToggle["feature-toggle"]
-
-  dashboards --> salesmanBoard["salesman-board"]
-  dashboards --> managementBoard["management-board"]
-  project --> crud["crud"]
-  product --> crud
-  crud --> order["order"]
-```
-
-Module composition (`dashboards → salesman-board`, `product → crud`,
-`crud → order`) is the only place sub-module imports are allowed. Everything
-else must go through `src/modules/<m>/lib/`, `store/`, `types/`, or `utils/`,
-or through the public exports of another module — never a deep import.
-
-## Backend Microservices (what repositories call)
-
-The frontend never talks to a microservice directly. It calls the BFF / API
-gateway, and the repository layer hides which service answered. The one exception is the
-notification broadcast subscription: the GraphQL subscription `events` over SSE on `/api/graphql`
-of the origin `notificationEventsUrl` names. It stays off while the setting is absent
-(`SECURITY.md`).
-
-- **user-service** (PHP, API Platform) — auth, registration, 2FA, OAuth,
-  profile, password reset.
-- **payment-service** (PHP, API Platform) — plans, invoices, payment
-  provider configs, payment page.
-- **core-service** (PHP, API Platform) — products, contacts, projects,
-  attributes, tasks, dashboards, search, IP telephony settings,
-  integrations.
-- **notification-service** (Rust) — real-time event delivery; the CRM reads it
-  through the GraphQL subscription `events` over SSE.
-- **webhook-service** (Golang) — inbound and outbound webhooks; webhook
-  settings per project.
-- **analytics-service** (Golang) — analytics collection, dashboards,
-  alerting workers.
-
-Each backend has its own database (MariaDB / MongoDB / MemoryDB / Vertica),
-cache, and file storage. Those are implementation details the frontend must
-not encode — call the BFF and let the service decide.
-
-## CRM Page Composition
-
-`/crm` is composed top-down from `core` module primitives plus feature
-modules mounted into `content`:
-
-```mermaid
-flowchart TD
-  crmPage["crm page<br/>[Component]"]
-
-  crmPage --> navbar["navbar"]
-  crmPage --> sidebar["sidebar"]
-  crmPage --> header["header"]
-  crmPage --> content["content"]
-
-  navbar --> notification["notification"]
-  notification --> userMenu["user-menu"]
-  userMenu --> userProfileModal["user-profile-modal"]
-
-  sidebar --> projectMod["project [module]"]
-
-  content --> modulesGroup["crm functional modules"]
-  modulesGroup --> tasks["tasks"]
-  modulesGroup --> validationDashboard["validation-service-dashboard"]
-  modulesGroup --> userTasks["user-tasks"]
-  modulesGroup --> integration["integration"]
-  modulesGroup --> customerProfile["customer-profile"]
-  modulesGroup --> ipTelephony["ip-telephony"]
-  modulesGroup --> billing["billing"]
-  modulesGroup --> smsMarketing["sms-marketing"]
-  modulesGroup --> payment["payment"]
-  modulesGroup --> product["product"]
-  modulesGroup --> userCommunication["user-communication"]
-  modulesGroup --> settings["settings"]
-  modulesGroup --> integrationApi["integration-with-api"]
-```
-
-The `core` module owns navbar, sidebar, header, footer, and user menu
-chrome. Feature modules mount under `content` via the router.
-
-## Onboarding Page Composition
-
-```mermaid
-flowchart TD
-  onboarding["onboarding"] --> stepper["stepper"]
-  onboarding --> content["content"]
-
-  content --> billing["billing / plan setup"]
-  billing --> tariff["tariff"]
-  billing --> payment["payment"]
-
-  content --> crmImport["crm-import"]
-  content --> dashboard["dashboard"]
-  content --> integrations["integrations"]
-  content --> ipTelephony["ip-telephony"]
-  content --> employees["employees"]
-```
-
-`user-onboarding` orchestrates the flow; each step is a feature module
-already documented in the catalog. The layered-architecture diagram at the
-top of this skill shows the internal data flow.
-
-## User Module — Auth and Profile Composition
-
-```mermaid
-flowchart TD
-  twoFA["2fa [component]"] --> twoFADto["2fa-dto [type]"]
-  signIn["sign-in [component]"] --> signInDto["sign-in-dto [type]"]
-  signUp["sign-up [component]"] --> signUpDto["sign-up-dto [type]"]
-
-  userProfile["user-profile [component]"] --> userEntity["user-entity [type]"]
-  userProfile --> basicInfo["basic-info [component]"]
-  userProfile --> twoFASection["2fa-section [component]"]
-  userProfile --> userPasswordChange["user-password-change [component]"]
-
-  basicInfo --> userBasicInfo["user-basic-info-entity [type]"]
-  twoFASection --> twoFAChange["2fa-otp-change-entity [type]"]
-  userPasswordChange --> restorePassword["restore-password [component]"]
-  restorePassword --> restoreDto["restore-password-dto [type]"]
-```
-
-Each component pairs with a typed DTO in `types/`. The DTO is the shape the
-repository returns; the component never sees the raw API response.
+The CRM product built from this template (system context, module catalog,
+backend services, page compositions) is described in
+[reference/vilnacrm-product-context.md](reference/vilnacrm-product-context.md).
+None of those modules exist in this repository; read it when a generated
+repository grows into that product.
 
 ## Placement Decision
 
@@ -388,7 +221,7 @@ digraph placement {
     "Belongs to one feature?" [shape=diamond];
     "Shared by 2+ features in the same module?" [shape=diamond];
     "Calls an external API?" [shape=diamond];
-    "Holds Redux state?" [shape=diamond];
+    "Holds client state?" [shape=diamond];
 
     "src/components/ui-*" [shape=box];
     "src/modules/<m>/features/<f>/components or hooks" [shape=box];
@@ -402,9 +235,9 @@ digraph placement {
 
     "Belongs to one feature?" -> "Calls an external API?" [label="yes"];
     "Calls an external API?" -> "features/<f>/repositories (new) or module-level lib" [label="yes"];
-    "Calls an external API?" -> "Holds Redux state?" [label="no"];
-    "Holds Redux state?" -> "src/modules/<m>/store" [label="yes"];
-    "Holds Redux state?" -> "src/modules/<m>/features/<f>/components or hooks" [label="no"];
+    "Calls an external API?" -> "Holds client state?" [label="no"];
+    "Holds client state?" -> "src/modules/<m>/store" [label="yes"];
+    "Holds client state?" -> "src/modules/<m>/features/<f>/components or hooks" [label="no"];
 
     "Belongs to one feature?" -> "Shared by 2+ features in the same module?" [label="no"];
     "Shared by 2+ features in the same module?" -> "src/modules/<m>/lib or hooks" [label="yes"];
@@ -466,7 +299,7 @@ make lint
   `https-client` itself. Move the call into a repository and consume it
   through a hook.
 - `no-components-to-store` fires on a `.tsx` — a component is importing
-  the slice directly. Expose state through a `use-*.ts` selector hook and
+  the store directly. Expose state through a `use-*.ts` selector hook and
   import that.
 - `injectable-classes-no-value-imports` fires — a logic class reached for a
   collaborator instead of receiving it. If the symbol is only an annotation,

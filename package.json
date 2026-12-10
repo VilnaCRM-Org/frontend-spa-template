@@ -116,11 +116,6 @@
     "webpack-bundle-analyzer": "^5.4.3",
     "yaml": "^2.9.1"
   },
-  "overrides": {
-    "adm-zip": "^0.6.1",
-    "koa": "^3.1.2",
-    "tmp": "^0.2.6"
-  },
   "engines": {
     "node": ">=24.11.0",
     "bun": ">=1.4.5"

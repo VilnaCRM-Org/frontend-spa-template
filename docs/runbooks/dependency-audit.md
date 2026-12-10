@@ -37,11 +37,11 @@ debt that the issue keeps visible in one place instead of letting it accumulate 
   package as a direct dependency — and do not delete the entry, which re-resolves the whole
   tree.
 - A fix outside a dependent's declared range goes in the top-level `overrides` map of
-  `package.json`, and only after reading how the dependent uses the package. Three are in
-  place (#272): `adm-zip@^0.6.1` and `koa@^3.1.2`, added for `@module-federation/dts-plugin`,
-  and `tmp@^0.2.6`, added for `@lhci/cli`. Delete an override once the dependent's own range
-  admits the fixed version: `@module-federation/dts-plugin` 2.9.7 already declares
-  `adm-zip@^0.6.1`, and neither `koa` nor `tmp` resolves in `bun.lock` any more.
+  `package.json`, and only after reading how the dependent uses the package. None is in place
+  today: the three added for #272 (`adm-zip`, `koa`, `tmp`) were removed once
+  `@module-federation/dts-plugin` 2.9.7 declared `adm-zip@^0.6.1` itself and neither `koa` nor
+  `tmp` resolved in `bun.lock` any more. Delete an override the same way once the dependent's
+  own range admits the fixed version, so later additions do not inherit a stale global pin.
 - A dependency that has no fixed release yet is not in the table (`--ignore-unfixed` is
   deliberate); it enters the week its fix ships.
 - Never add a `.trivyignore`, lower `TRIVY_SEVERITY`, or move a package to `devDependencies`

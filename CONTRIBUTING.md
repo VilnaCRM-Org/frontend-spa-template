@@ -134,9 +134,11 @@ Don't forget to self-review to speed up the review process:zap:.
 
 Our commits are based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
-`.husky/pre-commit` formats the staged paths and restages them whole, so it refuses a commit
-while any path has both staged and unstaged changes. After `git add -p`, stage or stash the
-rest of each such file before committing.
+`.husky/pre-commit` runs `make format` over the whole working tree, then restages only the
+paths that were staged, whole. Formatting can therefore also rewrite unrelated unstaged files,
+which stay unstaged. Because a staged path is restaged in full, the hook refuses a commit while
+any path has both staged and unstaged changes; after `git add -p`, stage or stash the rest of
+each such file before committing.
 
 #### The commit contract is enforced in CI, not only by the local hook
 
