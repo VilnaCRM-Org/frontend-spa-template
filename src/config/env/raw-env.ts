@@ -2,7 +2,7 @@ import type { RawEnvSnapshot } from './types/env';
 
 class RawEnv {
   public mainLanguage(): string {
-    return this.trimmed(process.env.REACT_APP_MAIN_LANGUAGE) ?? 'uk';
+    return this.trimmed(process.env.REACT_APP_MAIN_LANGUAGE) ?? 'en';
   }
 
   public nodeEnv(): string | undefined {

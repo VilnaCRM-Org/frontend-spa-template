@@ -24,18 +24,18 @@ describe('locale formatter service (integration)', () => {
 
   it('falls back to the environment main language while no language source is bound', () => {
     delete process.env.REACT_APP_MAIN_LANGUAGE;
-    expect(service.currency(1234.5)).toBe('1\u00A0234,50\u00A0₴');
+    expect(service.currency(1234.5)).toBe('₴1,234.50');
 
-    process.env.REACT_APP_MAIN_LANGUAGE = 'en';
-    expect(service.number(1234.5)).toBe('1,234.5');
+    process.env.REACT_APP_MAIN_LANGUAGE = 'uk';
+    expect(service.number(1234.5)).toBe('1\u00A0234,5');
   });
 
   it('prefers the bound i18n language over the environment main language', async () => {
     const { default: i18n } = await import('@/i18n');
-    await i18n.changeLanguage('en');
-    process.env.REACT_APP_MAIN_LANGUAGE = 'uk';
+    await i18n.changeLanguage('uk');
+    process.env.REACT_APP_MAIN_LANGUAGE = 'en';
 
-    expect(service.currency(1234.5)).toBe('₴1,234.50');
+    expect(service.currency(1234.5)).toBe('1\u00A0234,50\u00A0₴');
   });
 
   it('honors an explicit locale override across every formatter', () => {

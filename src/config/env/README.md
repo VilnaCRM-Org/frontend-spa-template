@@ -52,7 +52,7 @@ and `mainLanguage`/`fallbackLanguage` as the `['uk','en']` enum, so a typo throw
 startup error. `NODE_ENV` is the exception — it is a runtime/build flag that can vary by
 environment, so its enum uses `.catch(undefined)`: an unrecognised value degrades to "not
 production" (matching the previous `NODE_ENV === 'production'` compare) rather than crashing the
-app. Every field is `optional`, because each reader supplies its own default/fallback (`uk`/`en`
+app. Every field is `optional`, because each reader supplies its own default/fallback (`en`/`uk`
 languages, the request-timeout default), so absence is valid; only a _present but malformed_ value
 fails.
 

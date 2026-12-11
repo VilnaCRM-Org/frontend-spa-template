@@ -3,7 +3,7 @@ import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
 
 const BASE_TITLE = 'VilnaCRM';
-const MAIN_LANGUAGE = 'uk';
+const MAIN_LANGUAGE = 'en';
 
 const homeTitle: string = t('home.title');
 const homeHeading: string = t('home.heading');

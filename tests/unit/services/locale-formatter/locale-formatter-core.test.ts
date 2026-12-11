@@ -112,12 +112,12 @@ describe('LocaleFormatterCore', () => {
       expect(bound.number(1234.5)).toBe('1,234.5');
     });
 
-    it('defaults to uk when no language source defines a language', () => {
+    it('defaults to en when no language source defines a language', () => {
       const formatter = newFormatter();
 
       delete process.env.REACT_APP_MAIN_LANGUAGE;
 
-      expect(formatter.number(1234.5)).toBe('1\u00A0234,5');
+      expect(formatter.number(1234.5)).toBe('1,234.5');
     });
   });
 

@@ -950,7 +950,7 @@ How to format, by context:
 
 The core caches `Intl.DateTimeFormat`, `Intl.NumberFormat` (decimal, currency, percent),
 and `Intl.RelativeTimeFormat` instances keyed by locale + options, and resolves the locale
-as: explicit argument → active i18next language → `rawEnv.mainLanguage()` (default `uk`).
+as: explicit argument → active i18next language → `rawEnv.mainLanguage()` (default `en`).
 Presets: medium date style, short time style, `UAH` with a narrow symbol (`currency` takes
 an optional ISO 4217 code), `numeric: 'auto'` relative time. Extend the service with a new
 preset instead of passing one-off options at call sites.

@@ -23,10 +23,10 @@ const readRuntimeConfigJson = (indexHtml: string): string => {
 };
 
 describe('public index shell', () => {
-  it('declares Ukrainian, the main language, on the document root before the app boots', () => {
+  it('declares English, the main language, on the document root before the app boots', () => {
     const indexHtml = readPublicIndex();
 
-    expect(indexHtml).toContain('<html lang="uk">');
+    expect(indexHtml).toContain('<html lang="en">');
   });
 
   it('does not load the Inter font stylesheet from a third-party host', () => {

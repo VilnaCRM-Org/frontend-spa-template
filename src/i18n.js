@@ -6,7 +6,7 @@ import localization from './i18n/localization.json';
 import localeFormatter from './services/locale-formatter/locale-formatter-core';
 
 const MAIN_LANGUAGE = rawEnv.mainLanguage();
-const FALLBACK_LANGUAGE = (process.env.REACT_APP_FALLBACK_LANGUAGE || '').trim() || 'en';
+const FALLBACK_LANGUAGE = (process.env.REACT_APP_FALLBACK_LANGUAGE || '').trim() || 'uk';
 
 i18n.use(initReactI18next).init({
   resources: localization,

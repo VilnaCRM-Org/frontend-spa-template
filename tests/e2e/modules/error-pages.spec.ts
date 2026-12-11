@@ -306,7 +306,7 @@ test.describe('Error-page layout', () => {
   }
 
   for (const errorPage of longCopyPages) {
-    test(`wraps the uk ${errorPage.name} description inside a taller card at 320 x 640`, async ({
+    test(`wraps the long ${errorPage.name} description inside a taller card at 320 x 640`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 640 });
@@ -315,7 +315,7 @@ test.describe('Error-page layout', () => {
       expectWrappedDescription(await readLayout(page));
     });
 
-    test(`keeps the uk ${errorPage.name} description inset at 375 x 812`, async ({ page }) => {
+    test(`keeps the long ${errorPage.name} description inset at 375 x 812`, async ({ page }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await openErrorPage(page, errorPage);
       const layout = await readLayout(page);

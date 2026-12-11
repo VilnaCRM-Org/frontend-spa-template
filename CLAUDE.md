@@ -18,7 +18,7 @@ This template is used for all VilnaCRM microservices.
   `useConnectivityStore` (ADR-002, issue #110); see `docs/state-architecture.md`
 - **Routing**: React Router v8 (the `react-router` package)
 - **DI Container**: tsyringe with reflect-metadata decorators
-- **i18n**: i18next v27 + react-i18next v18 (main language: uk, fallback: en)
+- **i18n**: i18next v27 + react-i18next v18 (main language: en, fallback: uk)
 - **Build**: RSBuild (Rspack-based bundler, configured via `rsbuild.config.ts`)
 - **Backend Mock**: Mockoon serving the pinned user-service OpenAPI spec for local development
   and E2E
@@ -1833,7 +1833,7 @@ and commit the result for check 3. `make i18n-generate` re-verifies after writin
 fails on a real parity or undefined-key problem instead of papering over it, and it **refuses to
 write** when a catalog is unhealthy — an unparseable locale file merges as an absent locale, so
 writing first would strip a whole language from the committed catalog. Both locales are
-mandatory — `uk` is the main language and `en` the fallback, so neither may lag behind.
+mandatory — `en` is the main language and `uk` the fallback, so neither may lag behind.
 
 **No suppression:** satisfy the gate by adding the missing translation or fixing the key —
 never by narrowing the scan scope, dropping a locale from the required set, or adding an ignore
@@ -2549,8 +2549,8 @@ verified in CI.
 - **Verify**: `make lint-i18n`, part of `make lint` (which the `static testing` workflow runs on
   every pull request) and of the CI lint phase, so locale drift never lands.
 - **Runtime**: `src/i18n.js` feeds the merged catalog to react-i18next as `resources`, with
-  `REACT_APP_MAIN_LANGUAGE` (`uk`) as `lng` and `REACT_APP_FALLBACK_LANGUAGE` (`en`) as
-  `fallbackLng`. A key missing from `uk` silently renders the `en` string, which is exactly the
+  `REACT_APP_MAIN_LANGUAGE` (`en`) as `lng` and `REACT_APP_FALLBACK_LANGUAGE` (`uk`) as
+  `fallbackLng`. A key missing from `en` silently renders the `uk` string, which is exactly the
   drift the gate catches.
 
 See "Localization Parity (issue #151)" under Code Quality for what the gate checks and how to
@@ -2683,8 +2683,8 @@ Key variables in `.env.example`:
 - `DEV_PORT=3000` - Development server port
 - `PROD_PORT=3001` - Production server port
 - `MOCKOON_PORT=8080` - Mockoon API mock port
-- `REACT_APP_MAIN_LANGUAGE=uk` - Primary language
-- `REACT_APP_FALLBACK_LANGUAGE=en` - Fallback language
+- `REACT_APP_MAIN_LANGUAGE=en` - Primary language
+- `REACT_APP_FALLBACK_LANGUAGE=uk` - Fallback language
 - `OPENAPI_SPEC_VERSION` - Version of the user-service OpenAPI spec Mockoon serves
 - `REACT_APP_SENTRY_DSN` - Sentry DSN. **Empty by default**; when empty, observability
   init is a no-op and the `@sentry/react` SDK is never loaded (local dev, tests, and

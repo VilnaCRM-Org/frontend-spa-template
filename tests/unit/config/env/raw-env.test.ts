@@ -9,16 +9,16 @@ describe('rawEnv', () => {
 
   describe('mainLanguage', () => {
     it('trims the configured main language', () => {
-      process.env.REACT_APP_MAIN_LANGUAGE = '  en  ';
-      expect(rawEnv.mainLanguage()).toBe('en');
+      process.env.REACT_APP_MAIN_LANGUAGE = '  uk  ';
+      expect(rawEnv.mainLanguage()).toBe('uk');
     });
 
-    it('falls back to uk for a blank or missing main language', () => {
+    it('falls back to en for a blank or missing main language', () => {
       process.env.REACT_APP_MAIN_LANGUAGE = '   ';
-      expect(rawEnv.mainLanguage()).toBe('uk');
+      expect(rawEnv.mainLanguage()).toBe('en');
 
       delete process.env.REACT_APP_MAIN_LANGUAGE;
-      expect(rawEnv.mainLanguage()).toBe('uk');
+      expect(rawEnv.mainLanguage()).toBe('en');
     });
   });
 

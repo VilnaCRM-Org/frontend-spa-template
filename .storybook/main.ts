@@ -27,8 +27,8 @@ const config: StorybookConfig = {
   typescript: { check: false },
   env: (config) => ({
     ...config,
-    REACT_APP_MAIN_LANGUAGE: process.env.REACT_APP_MAIN_LANGUAGE ?? 'uk',
-    REACT_APP_FALLBACK_LANGUAGE: process.env.REACT_APP_FALLBACK_LANGUAGE ?? 'en',
+    REACT_APP_MAIN_LANGUAGE: process.env.REACT_APP_MAIN_LANGUAGE ?? 'en',
+    REACT_APP_FALLBACK_LANGUAGE: process.env.REACT_APP_FALLBACK_LANGUAGE ?? 'uk',
   }),
   webpackFinal: async (config) => {
     config.module = config.module || {};
