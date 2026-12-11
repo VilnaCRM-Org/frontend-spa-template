@@ -1,9 +1,370 @@
-# Security notices relating to this template
+# Security policy
 
-Please disclose any security issues or vulnerabilities found through
-[GitHub security system](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing/privately-reporting-a-security-vulnerability)
-or to the maintainers privately.
+This repository is the template every VilnaCRM microservice frontend is derived from, so a flaw
+here is a flaw in every service that copied it. Report it privately through the channel below and
+expect the response targets that follow.
 
-## Known vulnerabilities
+## Supported versions
 
-TBD
+| Version              | Supported                                                |
+| -------------------- | -------------------------------------------------------- |
+| `main`               | Yes — every fix lands here first                         |
+| The highest `v*` tag | Yes — the release `autorelease.yml` last cut from `main` |
+| Older tags           | No — move to the latest tag                              |
+| Downstream services  | Each tracks its own copy; a fix here does not reach it   |
+
+`main` is the only branch that receives fixes, and the release workflow tags it directly, so the
+highest `v*` tag is always a snapshot of `main` and nothing is ever backported. A microservice
+built from this template owns the copy it took: a fix landing here reaches it only when it is
+ported, and a flaw in service-specific code is reported to that service's repository. A flaw in
+the template itself — the shared shell, the workflows, the images — belongs here even when it was
+found downstream.
+
+## Reporting a vulnerability
+
+Use GitHub private vulnerability reporting:
+[open a draft advisory](https://github.com/VilnaCRM-Org/frontend-spa-template/security/advisories/new).
+It is the only reporting channel. There is no security mailing address and no bug bounty, and
+neither is promised here, so a report never waits on a mailbox nobody reads.
+
+Never open a public issue, pull request, or discussion for a suspected vulnerability, and never
+describe one in a commit message: the repository is public, and an exploit path on the issue
+tracker is disclosed before anyone can act on it. A private report that turns out not to be a
+vulnerability is moved to a public issue with the reporter's agreement.
+
+A useful report names the affected surface (a path under `src/`, a workflow, the Docker image, a
+generated artifact), the commit or tag it was observed on, the steps that reproduce it, and the
+impact the reporter believes it has. A proof of concept is welcome; a working exploit against a
+deployed VilnaCRM environment is not — stop at demonstrating the flaw.
+
+## Response targets
+
+| Stage               | Target                               |
+| ------------------- | ------------------------------------ |
+| Acknowledgement     | Within 3 business days of the report |
+| Triage and severity | Within 7 days of the report          |
+| Fix — critical      | Within 14 days of triage             |
+| Fix — high          | Within 30 days of triage             |
+| Fix — medium        | Within 90 days of triage             |
+| Fix — low           | In the next release                  |
+
+These are targets, not guarantees: the repository is maintained by a small team with no dedicated
+security function. Severity follows the CVSS base score the advisory form computes, adjusted for
+the exposure this codebase actually has — a finding in a development-only dependency that no
+production artifact ships is rated by that reduced exposure, and "Automated controls" below is
+how that is established. The reporter is kept informed in the advisory thread and credited in
+the published advisory unless they ask otherwise.
+
+## Scope
+
+In scope:
+
+- the source under `src/`, `scripts/`, `config/`, `docker/`, and the root configuration files
+- the workflows under `.github/workflows/`, including the actions, tokens, and permissions they use
+- the images built from `Dockerfile` and `Mockoon.Dockerfile`, and the compose files that run them
+- the generated artifacts — `src/i18n/localization.json`, the generated `serve.json` headers, the
+  SBOMs — and the generators that produce them
+
+Out of scope, with where to report instead:
+
+- the upstream `user-service` API, whose OpenAPI specification the Mockoon mock only serves for
+  tests — report to
+  [VilnaCRM-Org/user-service](https://github.com/VilnaCRM-Org/user-service)
+- the third-party services the pipeline uses (GitHub, Sentry, Codecov, Mockoon, OpenSSF) — report
+  to the vendor
+- downstream forks and the microservices derived from this template — report to that repository,
+  unless the flaw is in code it inherited unchanged
+- a vulnerability in a development-only dependency that no production artifact ships — it is
+  tracked by the weekly full-tree audit below, not disclosed as an advisory
+
+## Automated controls
+
+Every control below already runs, except the one entry marked **(pending)**; no other control
+is planned. Each one runs in CI and, unless noted, locally through the same `make` target, so a
+scanner result can be reproduced without opening a pull request. The complete workflow inventory
+is in [README.md](README.md#ci-checks).
+
+- **CodeQL, `security-extended` suite** —
+  [`security-testing.yml`](.github/workflows/security-testing.yml), on every pull request, on
+  push to `main` (the baseline the pull-request diff needs), and weekly. Findings block a merge
+  only through the code-scanning ruleset recorded in
+  [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md), which is still
+  a pending maintainer action.
+- **Browser security headers** — the same workflow, pull requests only;
+  `make check-security-headers`. Boots the deployable `production` image and asserts every
+  header of the baseline below on its responses; `make lint-security-headers`, part of
+  `make lint`, fails when `serve.json` drifts from the policy that generates it. See
+  [Browser security headers (issue #113)](#browser-security-headers-issue-113).
+- **Secret scan** — [`supply-chain-security.yml`](.github/workflows/supply-chain-security.yml),
+  pull requests and weekly; `make scan-secrets`. gitleaks over the full git history, followed by
+  a positive control that seeds a synthetic AWS key id and fails unless the scanner detects it, so
+  a misconfigured scanner cannot pass vacuously. The one allowlist in `.gitleaks.toml` — the sha256
+  checksum line in `Mockoon.Dockerfile` — is pinned by `tests/unit/tooling/supply-chain-gates.test.ts`.
+- **Dependency scan** — the same workflow; `make scan-dependencies`. Trivy over the production
+  dependency closure of `bun.lock`; a fixable HIGH or CRITICAL advisory fails the build.
+  `devDependencies` are excluded on purpose: they never reach the deployable artifact, and the
+  weekly audit covers them.
+- **Image scan** — the same workflow; `make scan-image`. Builds the deployable `production`
+  target and runs Trivy over it with the same policy. The runtime image is Alpine plus the `node`
+  binary and `serve`, with no npm, corepack, or yarn, so its attack surface is the two binaries it
+  runs rather than a package manager it never uses.
+- **Full-tree dependency audit** — the same workflow, scheduled and manual runs only;
+  `make report-dependency-audit`. Scans the whole lockfile, dev tooling included, and maintains
+  one `dependency-audit` tracking issue instead of failing a build, because an advisory in a test
+  runner is a maintenance item rather than a shipped exposure.
+- **SBOM** — [`sbom.yml`](.github/workflows/sbom.yml); `make sbom`. CycloneDX 1.7 JSON for the
+  production image and for the production dependency closure, uploaded as a workflow artifact on
+  every pull request and attached to a release after it is published. The attachment is best
+  effort: a failure files an `sbom-missing` tracking issue naming the retry command, so a release
+  without its inventory is visible rather than silent.
+- **Workflow security** — [`workflow-security.yml`](.github/workflows/workflow-security.yml);
+  `make lint-zizmor`. zizmor over the workflows themselves: mutable action refs, over-broad
+  permissions, restored credential persistence, script injection.
+- **Scorecard** — [`scorecard.yml`](.github/workflows/scorecard.yml), push to `main` and weekly.
+  OpenSSF Scorecard over the live repository state no pull-request diff can show; results land in
+  the Security tab beside the CodeQL findings.
+- **Gate ratchet** — [`gate-ratchet.yml`](.github/workflows/gate-ratchet.yml), every pull
+  request. No binding threshold in `config/gate-thresholds.manifest.json` can be weakened without
+  the `gate-relaxation` label turning the relaxation into a reviewed decision.
+- **Lockfile provenance** — `make lint-lockfile`, part of `make lint` and therefore of
+  `static testing`. Every package in `bun.lock` must resolve from the npm registry allowlist,
+  with one exception: `@vilnacrm/ui-toolkit` may resolve from the single release-tarball URL
+  pinned in `package.json` (a `github.com/VilnaCRM-Org/ui-toolkit/releases/download/` asset),
+  and only as that package's own resolution; the same URL under any other package name fails.
+  The bytes installed from that tarball are then checked offline by the `make lint-ui-toolkit`
+  digest gate below.
+- **UI toolkit digest** — `make lint-ui-toolkit`, part of `make lint` and therefore of
+  `static testing`. Installed build artifacts are verifiable offline: every installed toolkit
+  file must match the sha256 digest committed in `config/ui-toolkit-checksums.json`, and no
+  extra file may appear. `bun install --frozen-lockfile` itself fetches unverified bytes —
+  `bun.lock` pins the tarball's URL, not its bytes — so the gate detects a tampered, drifted or
+  stale install afterwards rather than preventing the download. See
+  [`docs/ui-toolkit.md`](docs/ui-toolkit.md).
+
+- **Build provenance** — [`autorelease.yml`](.github/workflows/autorelease.yml), every release
+  (issue #136). The release tarball and the GHCR image (by manifest digest) carry a SLSA build
+  provenance attestation signed through Sigstore; verify with
+  `gh attestation verify <tarball> --repo VilnaCRM-Org/frontend-spa-template` or
+  `gh attestation verify oci://ghcr.io/vilnacrm-org/frontend-spa-template:<version> --repo VilnaCRM-Org/frontend-spa-template`.
+- **Release signatures (pending)** — `autorelease.yml` and `sbom.yml`, intended for every release
+  once the release App bypass is configured (issue #136). The image (by digest), the tarball and
+  both SBOM documents will carry a keyless cosign signature for the workflow's GitHub OIDC
+  identity; verify with `cosign verify` / `cosign verify-blob --bundle` as `CONTRIBUTING.md`,
+  "Releases and the changelog", shows.
+
+Not yet in place: the SBOMs are signed but not attested to the artifact they describe, and no
+deployment enforces provenance or signature verification.
+
+## Published advisories
+
+Disclosed vulnerabilities are published as GitHub security advisories at
+[VilnaCRM-Org/frontend-spa-template/security/advisories](https://github.com/VilnaCRM-Org/frontend-spa-template/security/advisories),
+each naming the affected versions, the fixed tag, and a CVE where one applies. That page is the
+record and this file does not duplicate it, so the two can never disagree; an empty list there
+means nothing has been published, not that this file was forgotten. An advisory that reaches this
+repository only through a dependency is not republished: the dependency bump the scanners demand
+resolves it, and the Dependabot pull request or the `dependency-audit` issue is the record.
+
+## Changing security-relevant configuration
+
+Security-relevant configuration lives in paths that [`.github/CODEOWNERS`](.github/CODEOWNERS)
+assigns an explicit owner: the workflows, `.github/dependabot.yml`, the Dockerfiles and compose
+files, `scripts/`, `config/` (every gate threshold and policy), the `Makefile`, `.gitleaks.toml`,
+this file, `CODE_OF_CONDUCT.md`, and `docs/governance/`. Once branch protection requires a
+code-owner review — a maintainer action recorded in
+[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md) — a change to any
+of them cannot merge on the author's approval alone.
+
+The rules for those changes are the repository-wide ones, restated for the security surface:
+
+- A scanner is satisfied by fixing the finding — rotating and removing a secret, bumping the
+  vulnerable dependency, rebuilding the image — never by widening a `.gitleaks.toml` allowlist,
+  narrowing `TRIVY_SEVERITY`, or shrinking what is scanned. A new allowlist entry is a reviewed
+  change that arrives with a stated reason and updates the pin in
+  `tests/unit/tooling/supply-chain-gates.test.ts`.
+- A committed secret is compromised the moment it is pushed, whether or not the commit is later
+  rewritten: rotate the credential first, then remove it.
+- A threshold under `config/` moves only through the gate ratchet, which makes the relaxation
+  visible in review.
+- Scanner images and actions are pinned by digest or release commit; a bump is its own reviewed
+  change, never folded into unrelated work.
+
+## Browser security headers (issue #113)
+
+Every response of the production server carries the baseline below. The single source of truth is
+[`config/security-headers.json`](config/security-headers.json), validated by
+[`config/security-headers.schema.json`](config/security-headers.schema.json); the `headers` block
+of [`serve.json`](serve.json) is generated from it and never edited by hand, and the RSBuild dev
+server emits the same headers from the same file, so local and production cannot drift apart.
+
+| Header                         | Scope    | Value                                     |
+| ------------------------------ | -------- | ----------------------------------------- |
+| `Strict-Transport-Security`    | response | `max-age=31536000; includeSubDomains`     |
+| `X-Content-Type-Options`       | response | `nosniff`                                 |
+| `Cross-Origin-Resource-Policy` | response | `same-origin`                             |
+| `Content-Security-Policy`      | document | the directive set below                   |
+| `X-Frame-Options`              | document | `DENY`                                    |
+| `Referrer-Policy`              | document | `strict-origin`                           |
+| `Permissions-Policy`           | document | camera, microphone, geolocation, payment, |
+|                                |          | usb — all `()`                            |
+
+`response` headers ride every response, hashed assets included. `document` headers govern a
+document and ride the HTML shell only — every SPA route resolves to `/index.html` under `serve`,
+so every page gets them — because a CSP, a frame policy, a referrer policy or a permissions
+policy on a `.woff2` or a hashed chunk changes nothing in the browser and only adds bytes to
+each request on the mobile critical path, where the Lighthouse budget has no headroom.
+
+`Referrer-Policy` is `strict-origin`, not the browser default `strict-origin-when-cross-origin`:
+a request only ever names the origin, so a query string a derived service puts in a URL never
+reaches another server's access log through `Referer`.
+
+The Content-Security-Policy:
+
+| Directive         | Sources                  | Why                                              |
+| ----------------- | ------------------------ | ------------------------------------------------ |
+| `default-src`     | `'self'`                 | nothing foreign loads unless a directive says so |
+| `script-src`      | `'self'`                 | no `'unsafe-inline'`, `'unsafe-eval'`, or host   |
+| `style-src`       | `'self' 'unsafe-inline'` | the Emotion/MUI accommodation, see below         |
+| `img-src`         | `'self' data:` + API     | inlined icons, and API-served images, see below  |
+| `font-src`        | `'self'`                 | Golos and Inter are self-hosted woff2            |
+| `connect-src`     | `'self'` + API origins   | derived from the environment, see below          |
+| `manifest-src`    | `'self'`                 | `/site.webmanifest`                              |
+| `frame-ancestors` | `'none'`                 | never embedded; pairs with `X-Frame-Options`     |
+| `form-action`     | `'self'`                 | forms submit through JavaScript, never by URL    |
+| `base-uri`        | `'self'`                 | no `<base>` hijack                               |
+| `object-src`      | `'none'`                 | no plugins                                       |
+
+**Why there is no `Cross-Origin-Opener-Policy`.** Browsers honour COOP only on a potentially
+trustworthy origin (HTTPS or `localhost`) and otherwise ignore it with a console error on every
+document. The Playwright and Lighthouse suites reach the harness at `http://prod:3001`, where that
+error trips the zero-tolerance console gate, and the app opens no popup that needs opener
+isolation. Revisit it with any cross-origin-isolation work
+(`SharedArrayBuffer`, `Cross-Origin-Embedder-Policy`).
+
+**The `style-src` decision.** The app injects styles at runtime: Emotion and MUI write `<style>`
+elements into the document (`StyledEngineProvider injectFirst`, no custom cache), MUI sets inline
+`style` attributes on components such as `CircularProgress`, and the production build inlines the
+global stylesheet into the HTML shell (`output.inlineStyles`). A nonce would need a per-response
+value threaded through an Emotion cache, and `serve` is a static file server with no per-response
+rendering, so a nonce would be a constant and protect nothing. `'unsafe-inline'` is therefore
+granted to `style-src` only. `script-src` stays strict: the shell carries no inline script — the
+runtime configuration block is `type="application/json"`, data rather than code — so an injected
+script cannot execute, which is the property the CSP exists to protect.
+
+**How `connect-src` is derived.** It admits the origins RSBuild inlined at build time
+(`REACT_APP_MOCKOON_URL`, and the Sentry ingest host from `REACT_APP_SENTRY_DSN` when it is set),
+and the runtime override an operator sets at container start (`APP_CONFIG_API_BASE_URL`;
+issue #145). The browser talks to the REST API and Sentry origins. The generator reads the
+build-time values from the tracked `.env.example` — never from the untracked local `.env`
+(issue #142) — so the committed `serve.json` is identical on every machine; the container
+entrypoint renders the served `/app/serve.json` from the immutable baseline the image ships
+(`/app/config/serve.json`) plus the origin of the runtime override, after it renders the same
+value into the HTML shell, so a repointed API is reachable under the enforced policy and an
+override that is changed or cleared between restarts leaves no stale origin behind. The runtime
+override extends the list rather than replacing it, and the entrypoint refuses to start on a value
+that is not an absolute `http(s)` URL. Sentry is a build-time value: a DSN set at build time allows
+its ingest origin, an empty DSN allows nothing extra.
+
+**How `img-src` is derived.** `'self' data:` covers the bundle: RSBuild inlines icons under
+4 KiB as `data:`. Images served by the API are admitted through the same API origin: `img-src`
+admits the build-time `REACT_APP_MOCKOON_URL` origin and, at container start, the
+`APP_CONFIG_API_BASE_URL` origin (`imgSrcFromEnv` in `config/security-headers.json`).
+
+**The build-time origins are the template's.** The committed `serve.json` allows
+`http://localhost:8080` because the tracked `.env.example` points the app there, and the image build
+inlines exactly that file: `.dockerignore` keeps the untracked
+`.env` out of the build context and the `build` stages copy `.env.example` to `.env` before
+`rsbuild build` (issue #142), so the bundle and the CSP are generated from the same values and a
+machine-local `.env` can neither drift the policy nor leak into an image. A deployment that
+changes the `REACT_APP_*` URLs at build time changes them in the template and regenerates
+`serve.json` in the same change (the drift gate refuses anything else); a local `.env` that
+points elsewhere changes the dev server's bundle only. A deployment that repoints the API at
+container start gets its origin appended by the entrypoint.
+Removing the localhost fallbacks from the consumers themselves is a separate, runtime-behaviour
+change, not a header-policy change.
+
+**Enforcement.** Three checks, none of which relies on the Lighthouse `best-practices` score:
+
+- `make lint-security-headers` (in `make lint`, so in `static testing` on every pull request)
+  regenerates the `headers` block from the policy and fails when `serve.json` differs.
+- `make check-security-headers` (the `security headers` job of
+  [`security-testing.yml`](.github/workflows/security-testing.yml), every pull request) builds
+  the deployable `production` image, boots it, and asserts every header on the HTML shell, a deep
+  route, the manifest and a hashed static asset — then boots it again with the
+  `APP_CONFIG_API_BASE_URL` override and asserts its origin reached `connect-src` and `img-src`,
+  so the entrypoint's rendering step cannot go dead unnoticed. `connect-src` is an
+  exact-set comparison against the committed `serve.json`
+  plus the expected overrides, every other directive must equal the policy, and a repeated
+  directive fails the check because browsers enforce only the first occurrence. `/index.html`
+  itself is a `301` to `/` under `serve`'s clean URLs and is not probed.
+- `tests/unit/tooling/security-headers-contract.test.ts` and
+  `tests/unit/scripts/security-headers.test.ts` pin the policy: the loader refuses a policy that
+  drops `nosniff`, shortens HSTS below 180 days or without `includeSubDomains`, widens
+  `frame-ancestors`, `object-src`, `base-uri` or `default-src`, or puts `'unsafe-inline'`,
+  `'unsafe-eval'` or a wildcard on `script-src` — so a weakened baseline cannot be generated,
+  shipped, or pass the gate. The CI gate has its own must-fail fixtures in
+  `tests/unit/scripts/check-security-headers.test.ts`.
+
+**Changing a header.** Edit `config/security-headers.json`, run `make security-headers-generate`,
+commit the regenerated `serve.json`, and let the three checks above prove the change. A new
+foreign origin the app must reach is a new entry in `connectSrcFromEnv` (an environment variable
+the app reads) rather than a hard-coded host. The floors are deliberate: relaxing one is a policy
+decision that changes the loader and its tests in the same reviewed change, never a lone edit to
+`serve.json`, which the drift gate rejects.
+
+**Access logs.** The deployable image starts `serve` with `--no-request-logging`, so no request
+URL reaches the container log; a derived service that puts a credential in a query string inherits
+that protection. A reverse proxy or CDN placed in front of the container must not log query
+strings either.
+
+## Client security events (issue #159)
+
+The frontend emits structured security signals so rejected requests and client-side
+exploitation attempts are visible to monitoring instead of terminating silently in UI state.
+Every signal is produced by `src/services/security-events/` and leaves the process through the
+observability boundary (`src/services/observability/`), which means it inherits the correlation
+IDs, the PII scrubbing pass, and the DSN gate. With an empty `REACT_APP_SENTRY_DSN` the whole
+path is a verified no-op.
+
+### Emitted events
+
+| Event                   | Category    | Raised by                            |
+| ----------------------- | ----------- | ------------------------------------ |
+| `unauthorized_response` | `transport` | a `401` or `403` REST response       |
+| `error_boundary_catch`  | `render`    | a boundary or route catching a crash |
+
+Each event reaches Sentry as a `SecurityEventSignal` exception named `security.<event>`, with
+the structured payload in `extra`:
+
+```json
+{
+  "event": "unauthorized_response",
+  "category": "transport",
+  "reason": "http_401",
+  "severity": "warning",
+  "X-Correlation-Id": "5e0e…",
+  "X-Request-Id": "9c11…"
+}
+```
+
+### Credential discipline
+
+The payload is credential-free by construction, not by filtering. `reason` is a bounded code:
+`unauthorized_response` uses `http_401` or `http_403`, and `error_boundary_catch` uses the
+boundary surface — `app` for the shell's root `UIErrorBoundary` and `route` for a route error
+reported through the router's `onError` seam behind each route's `RouteError` (issue #116); both
+go through the container-free `boundaryErrorReporter`. No request body, token or user data is
+passed to the reporter.
+
+`piiScrubber` remains the second line of defence in Sentry's `beforeSend`: it drops any record
+key containing a credential-like fragment (`password`, `token`, `authorization`, `cookie`,
+`secret`, `apikey`, `email`, among others, matched case-insensitively), and rewrites any e-mail
+address, bearer token, JWT or `token=` value found inside a string, and the value of a serialized
+JSON member whose name contains `token`, `password` or `secret`.
+
+### Correlation
+
+A per-session `X-Correlation-Id` is generated once at bootstrap and attached to every outbound
+REST request and every captured event. The per-request `X-Request-Id`
+continues to identify the individual call. Responders join a client session to backend log lines
+through the session id, and a single request through the request id. Both are opaque v4 UUIDs.

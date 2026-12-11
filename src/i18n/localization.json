@@ -1,1 +1,228 @@
-{}
+{
+  "en": {
+    "translation": {
+      "error_boundary": {
+        "title": "Something went wrong",
+        "unexpected": "An unexpected error occurred. You can try again or go to the homepage.",
+        "retryable": "The last action did not complete. Try again.",
+        "unrecoverable": "This error can't be retried. Go to the homepage to continue.",
+        "chunk_load": "Part of the page failed to load. Reload the page to get the latest version.",
+        "route": "This page is not available. Go to the homepage.",
+        "bootstrap": "The application could not start. Reload the page.",
+        "try_again": "Try again",
+        "reload": "Reload the page",
+        "go_home": "Go to homepage",
+        "details": "Error details"
+      },
+      "root_element_missing": "Root element not found",
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "unauthorized": "Unauthorized",
+        "authentication": "Invalid credentials",
+        "forbidden": "Access forbidden",
+        "not_found": "Resource not found",
+        "validation": "Invalid data provided",
+        "conflict": "Resource already exists",
+        "server": "Internal server error",
+        "service_unavailable": "Service unavailable. Please try again later.",
+        "network": "Network error. Please check your connection.",
+        "timeout": "Request timed out",
+        "rate_limited": "Too many requests. Please slow down.",
+        "cancelled": "Request was cancelled",
+        "client": "JavaScript error occurred",
+        "unknown": "An unknown error occurred"
+      },
+      "error_page": {
+        "not_found": {
+          "title": "Error 404",
+          "description": "This page does not exist",
+          "code": "Error code: 404"
+        },
+        "forbidden": {
+          "title": "Access denied",
+          "description": "Unfortunately, you do not have permission to access this page",
+          "code": "Error code: 403"
+        },
+        "server_error": {
+          "title": "Server error",
+          "description": "The server is temporarily unavailable. Please try again later.",
+          "code": "Error code: 5xx"
+        },
+        "actions": {
+          "home": "Go to homepage",
+          "request_access": "Request access"
+        }
+      },
+      "legal_page": {
+        "privacy_policy": {
+          "body": "This page is a placeholder. A product built from this template replaces this text with its own privacy policy."
+        },
+        "terms_of_use": {
+          "body": "This page is a placeholder. A product built from this template replaces this text with its own terms of use."
+        },
+        "back_home": "Back to the home page"
+      },
+      "route_fallback": {
+        "loading": "Loading page"
+      },
+      "buttons": {
+        "back_to_main": "Back to homepage"
+      },
+      "footer": {
+        "privacy": "Privacy Policy",
+        "usage_policy": "Terms of Use",
+        "nav_label": "Legal"
+      },
+      "offline_notice": {
+        "offline": "You are offline. Submitting is unavailable until your connection is restored.",
+        "restored": "Connection restored."
+      },
+      "home": {
+        "title": "Home",
+        "heading": "Welcome to the VilnaCRM SPA template",
+        "description": "Generate a module with make new-module to add your first page.",
+        "getting_started": {
+          "heading": "Getting started",
+          "start": "Run the dev server on port 3000:",
+          "module": "Scaffold a module and its first feature:",
+          "verify": "Check your change before you push:"
+        },
+        "example": {
+          "heading": "See it in action",
+          "description": "The template ships one example module, wired end to end.",
+          "link": "Open the example list"
+        },
+        "docs": {
+          "heading": "Documentation",
+          "contributing": "Contributing guide",
+          "adr": "Architecture decision records",
+          "storybook": "Storybook component catalogue"
+        }
+      },
+      "example_list": {
+        "title": "Examples",
+        "loading": "Loading…",
+        "loaded": "Examples loaded",
+        "empty": "Nothing to show yet",
+        "error": "Something went wrong. Please try again later."
+      },
+      "formatting": {
+        "updated_at": "Last updated {{value, datetime}}",
+        "price": "Price: {{value, currency}}"
+      }
+    }
+  },
+  "uk": {
+    "translation": {
+      "error_boundary": {
+        "title": "Щось пішло не так",
+        "unexpected": "Сталася неочікувана помилка. Спробуйте ще раз або перейдіть на головну сторінку.",
+        "retryable": "Останню дію не вдалося завершити. Спробуйте ще раз.",
+        "unrecoverable": "Цю помилку не можна повторити. Перейдіть на головну сторінку, щоб продовжити.",
+        "chunk_load": "Частина сторінки не завантажилася. Перезавантажте сторінку, щоб отримати актуальну версію.",
+        "route": "Ця сторінка недоступна. Перейдіть на головну сторінку.",
+        "bootstrap": "Не вдалося запустити застосунок. Перезавантажте сторінку.",
+        "try_again": "Спробувати ще раз",
+        "reload": "Перезавантажити сторінку",
+        "go_home": "На головну сторінку",
+        "details": "Деталі помилки"
+      },
+      "root_element_missing": "Кореневий елемент не знайдено",
+      "errors": {
+        "generic": "Щось пішло не так. Спробуйте ще раз.",
+        "unauthorized": "Потрібна авторизація",
+        "authentication": "Неправильні облікові дані",
+        "forbidden": "Доступ заборонено",
+        "not_found": "Ресурс не знайдено",
+        "validation": "Надано некоректні дані",
+        "conflict": "Ресурс уже існує",
+        "server": "Внутрішня помилка сервера",
+        "service_unavailable": "Сервіс недоступний. Спробуйте пізніше.",
+        "network": "Помилка мережі. Перевірте під’єднання.",
+        "timeout": "Час очікування запиту минув",
+        "rate_limited": "Забагато запитів. Зачекайте трохи.",
+        "cancelled": "Запит скасовано",
+        "client": "Сталася помилка JavaScript",
+        "unknown": "Сталася невідома помилка"
+      },
+      "error_page": {
+        "not_found": {
+          "title": "Помилка 404",
+          "description": "Сторінки не існує",
+          "code": "Код помилки: 404"
+        },
+        "forbidden": {
+          "title": "В доступі відмовлено",
+          "description": "На жаль, у вас немає прав доступу до цієї сторінки",
+          "code": "Код помилки: 403"
+        },
+        "server_error": {
+          "title": "Помилка сервера",
+          "description": "Сервер тимчасово недоступний. Спробуйте пізніше.",
+          "code": "Код помилки: 5xx"
+        },
+        "actions": {
+          "home": "На головну",
+          "request_access": "Запросити доступ"
+        }
+      },
+      "legal_page": {
+        "privacy_policy": {
+          "body": "Ця сторінка — заповнювач. Продукт, створений на основі цього шаблону, замінює цей текст власною політикою конфіденційності."
+        },
+        "terms_of_use": {
+          "body": "Ця сторінка — заповнювач. Продукт, створений на основі цього шаблону, замінює цей текст власними умовами користування."
+        },
+        "back_home": "Повернутися на головну сторінку"
+      },
+      "route_fallback": {
+        "loading": "Завантаження сторінки"
+      },
+      "buttons": {
+        "back_to_main": "На головну сторінку"
+      },
+      "footer": {
+        "privacy": "Політика конфіденційності",
+        "usage_policy": "Умови користування",
+        "nav_label": "Правова інформація"
+      },
+      "offline_notice": {
+        "offline": "Ви офлайн. Надсилання недоступне, доки з'єднання не відновиться.",
+        "restored": "З'єднання відновлено."
+      },
+      "home": {
+        "title": "Головна",
+        "heading": "Ласкаво просимо до шаблону VilnaCRM SPA",
+        "description": "Створіть модуль командою make new-module, щоб додати першу сторінку.",
+        "getting_started": {
+          "heading": "Як почати",
+          "start": "Запустіть сервер розробки на порту 3000:",
+          "module": "Створіть модуль і його першу функцію:",
+          "verify": "Перевірте зміни перед публікацією:"
+        },
+        "example": {
+          "heading": "Подивіться в дії",
+          "description": "Шаблон містить один приклад модуля, під’єднаний від початку до кінця.",
+          "link": "Відкрити список прикладів"
+        },
+        "docs": {
+          "heading": "Документація",
+          "contributing": "Посібник для учасників",
+          "adr": "Архітектурні рішення (ADR)",
+          "storybook": "Каталог компонентів Storybook"
+        }
+      },
+      "example_list": {
+        "title": "Приклади",
+        "loading": "Завантаження…",
+        "loaded": "Дані завантажено",
+        "empty": "Поки що немає чого показати",
+        "error": "Щось пішло не так. Спробуйте пізніше."
+      },
+      "formatting": {
+        "updated_at": "Оновлено {{value, datetime}}",
+        "price": "Ціна: {{value, currency}}"
+      }
+    }
+  }
+}

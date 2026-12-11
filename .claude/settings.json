@@ -1,0 +1,52 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bmalph:*)",
+      "Bash(make:*)",
+      "Bash(bun:*)",
+      "Bash(docker compose exec dev:*)",
+      "Bash(git:*)",
+      "Bash(gh pr view:*)",
+      "Bash(gh pr list:*)",
+      "Bash(gh pr diff:*)",
+      "Bash(gh pr checks:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh run view:*)",
+      "Bash(gh run list:*)",
+      "Bash(gh repo view:*)"
+    ],
+    "deny": [
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(scp:*)",
+      "Bash(docker compose exec dev curl:*)",
+      "Bash(docker compose exec dev wget:*)",
+      "Bash(docker compose exec dev nc:*)",
+      "Bash(docker compose exec dev scp:*)"
+    ],
+    "ask": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f*)",
+      "Bash(git push*--delete*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git reset*--hard*)",
+      "Bash(git clean:*)",
+      "Bash(git checkout*--force*)",
+      "Bash(git checkout* -f*)",
+      "Bash(git branch*-D*)",
+      "Bash(make clean:*)",
+      "Bash(docker compose exec dev rm:*)",
+      "Bash(docker compose exec dev sh:*)",
+      "Bash(docker compose exec dev bash:*)",
+      "Bash(docker compose exec dev git:*)",
+      "Bash(git push* +*)",
+      "Bash(git push* :*)",
+      "Bash(git push*--mirror*)",
+      "Bash(git push*--prune*)"
+    ]
+  }
+}

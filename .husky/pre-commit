@@ -1,7 +1,16 @@
 #!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+set -e
 
-pnpm lint:eslint && git diff --name-only main | grep -E "(.js$|.ts$|.tsx$)"
-pnpm lint:tsc --noEmit $(git diff --cached --name-only | grep '\.ts$')
-pnpm lint:markdown && git diff --name-only main | grep -E "(.md$)"
-pnpm test:unit $(git diff --cached --name-only | grep '.ts$')
+partial="$({ git diff --cached --name-only --diff-filter=ACMR; git diff --name-only; } | sort | uniq -d)"
+if [ -n "$partial" ]; then
+  printf 'pre-commit: these paths have both staged and unstaged changes:\n%s\n' "$partial" >&2
+  printf 'pre-commit: the formatter restages whole files, so stage or stash the rest first.\n' >&2
+  exit 1
+fi
+
+make ensure-dev format
+git diff --cached --name-only -z --diff-filter=ACMR \
+  | git -c advice.addEmptyPathspec=false add --pathspec-from-file=- --pathspec-file-nul
+make lint
+
+make test-unit-all

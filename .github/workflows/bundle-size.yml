@@ -1,0 +1,150 @@
+name: bundle size
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'rsbuild.config.ts'
+      # Build inputs rsbuild.config.ts reads: the chunk groups, the SPA fallback document and the
+      # browser-support polyfill policy decide what is emitted, so editing them alone must re-run
+      # the gate.
+      - 'scripts/auth-forms-chunk-group.ts'
+      - 'scripts/spa-fallback-document-plugin.ts'
+      - 'config/browser-support.json'
+      - 'config/browser-support.schema.json'
+      - 'package.json'
+      - 'bun.lock'
+      # REACT_APP_* values are inlined into the bundle via loadEnv from the .env that `make`
+      # bootstraps out of the tracked template (issue #142), so template changes can change
+      # emitted bytes and must re-run the gate.
+      - '.env.example'
+      - 'config/performance-budget.json'
+      - 'scripts/bundle-size-report.mjs'
+      - '.github/workflows/bundle-size.yml'
+      # The image, its compose service, and the make target define HOW the bundle is built
+      # (toolchain versions, build command), so they can move bytes without touching src/.
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'docker-compose.yml'
+      - 'Makefile'
+
+permissions: {}
+
+# Only the latest run per PR proceeds: a new push cancels any in-flight run so the
+# sticky comment cannot be overwritten with stale sizes from a superseded commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: measure and gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Start container
+        run: make start
+
+      # The base checkout has no .env either (issue #142): give it ITS OWN template's values, so
+      # the base bundle inlines the REACT_APP_* values main would build with, not the PR's.
+      - name: Bootstrap the base checkout's .env from its template
+        run: test -f base/.env || cp base/.env.example base/.env
+
+      # Non-login shell (sh -c, not sh -lc): a login shell re-sources /etc/profile, which
+      # overwrites PATH and drops /root/.bun/bin, so `bun` would not be found.
+      - name: Build PR bundle
+        run: docker compose exec -T dev sh -c 'bun x rsbuild build && rm -rf dist-head && mv dist dist-head'
+
+      # Install the BASE lockfile's dependencies before building it, so a PR that changes
+      # dependencies still produces an honest base-vs-head diff. If this fails for any
+      # reason the step is non-fatal and the report degrades to head-only.
+      - name: Build base bundle
+        continue-on-error: true
+        run: docker compose exec -T dev sh -c 'cd /app/base && bun install --frozen-lockfile && bun x rsbuild build && rm -rf /app/dist-base && mv dist /app/dist-base'
+
+      - name: Generate bundle-size report and enforce gzip budgets
+        id: report
+        continue-on-error: true
+        run: |
+          base_arg=""
+          if [ -d dist-base ]; then base_arg="--base-dir dist-base"; fi
+          node scripts/bundle-size-report.mjs --dir dist-head $base_arg --out bundle-size-report.md
+
+      # Guarantee the artifact exists whenever no report was written — an earlier step failed,
+      # or the report script itself threw — so the comment job's download never errors and the
+      # failure is still surfaced on the PR. The message stays neutral because this step cannot
+      # tell which of those happened.
+      - name: Ensure a report file exists
+        if: always()
+        run: |
+          if [ ! -f bundle-size-report.md ]; then
+            {
+              echo '<!-- bundle-size-report -->'
+              echo '## 📦 Bundle size report'
+              echo
+              echo '> [!CAUTION]'
+              echo '> A bundle-size report could not be generated.'
+              echo '> See the **measure and gate** job logs for the underlying failure.'
+            } > bundle-size-report.md
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-size-report
+          path: bundle-size-report.md
+          retention-days: 14
+
+      - name: Fail when the size report errors or a gzip budget is breached
+        if: steps.report.outcome == 'failure'
+        run: |
+          echo "bundle-size-report.mjs exited non-zero: either a gzip budget in"
+          echo "config/performance-budget.json was breached, or report generation itself failed."
+          echo "See the step logs above and the sticky PR comment for details."
+          exit 1
+
+  comment:
+    name: PR report
+    needs: build
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Download report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle-size-report
+          path: .
+
+      - name: Post or update PR comment
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: bundle-size
+          path: bundle-size-report.md
