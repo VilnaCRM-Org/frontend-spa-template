@@ -924,12 +924,12 @@ Flags default **off**, and the full lifecycle (introduce → roll out → remove
 
 ### Locale-aware Intl formatting (issue #155)
 
-The template is bilingual (uk primary, en fallback), so every user-facing date, number,
+The template is bilingual (en primary, uk fallback), so every user-facing date, number,
 currency amount, percentage, and relative time renders through one locale-aware boundary —
 `src/services/locale-formatter/` — never through raw `toLocaleString()` /
 `toLocaleDateString()` / `toLocaleTimeString()` calls or ad-hoc `new Intl.*Format(...)`
 construction at call sites. Scattered call-site construction drifts locales (en-US defaults
-under a uk primary locale), defeats formatter caching, and makes output impossible to pin in
+under a uk locale), defeats formatter caching, and makes output impossible to pin in
 tests.
 
 How to format, by context:
@@ -962,7 +962,7 @@ Intl selectors — and lifted only inside `src/services/locale-formatter/`), run
 `make lint-eslint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.
-`1234.5` → `1 234,50 ₴` (uk, U+00A0 separators) vs `₴1,234.50` (en)). Fix violations by
+`1234.5` → `₴1,234.50` (en) vs `1 234,50 ₴` (uk, U+00A0 separators)). Fix violations by
 routing through the formatter — never with `eslint-disable`.
 
 ### Collaborators arrive through DI, never through a value import (issue #130)
@@ -1229,7 +1229,7 @@ Walk this checklist and add coverage for every item the change can reach:
 - [ ] Loading, timeout, retry, and error handling
 - [ ] Permission / auth / role-sensitive flows
 - [ ] Boundary values and off-by-one behavior
-- [ ] Locale / i18n-sensitive behavior (uk primary, en fallback)
+- [ ] Locale / i18n-sensitive behavior (en primary, uk fallback)
 - [ ] Touch / mobile-device behavior for UI changes — `tap()` interaction, tap-target size,
       and a keyboard-shrunk viewport (`tests/e2e/mobile/`, issue #154)
 - [ ] Visual regressions for UI changes (`make test-visual`)

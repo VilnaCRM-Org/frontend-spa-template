@@ -18,8 +18,9 @@ description: Use when writing or fixing Jest, Testing Library, Playwright, or vi
 - Every Jest setup file installs `jest-fail-on-console`; an unexpected `console.error` or
   `console.warn` fails the emitting test (`jest.setup.ts`, `tests/integration/setup.ts`,
   `tests/mutation/setup.ts`); `log` / `info` / `debug` are never gated.
-- When a test drives a path that logs on purpose, spy with `jest.spyOn(console, 'error')` **and
-  assert the call**, scoped to that one test — a file-wide `beforeEach` spy swallows real defects.
+- When a test drives a path that logs on purpose, spy on the emitted level
+  (`jest.spyOn(console, 'error')` or `'warn'`) **and assert the call**, scoped to
+  that one test — a file-wide `beforeEach` spy swallows real defects.
 - An `act()` warning means the assertion ran against a settling tree: `await waitFor(...)` or
   `await screen.findBy…` instead of spying it away.
 - `tests/console-gate/allowlist.ts` is the only escape hatch; see

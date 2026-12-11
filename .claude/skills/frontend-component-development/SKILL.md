@@ -36,8 +36,9 @@ Follow [`docs/state-architecture.md`](../../../docs/state-architecture.md) (ADR-
 - **Server state** lives behind an `@injectable()` repository in the feature's
   `repositories/` folder that receives `HttpsClient` through
   `@inject(HTTP_TOKENS.HttpsClient)`. A feature hook reaches it through `useService` or a
-  `stores/` loader (`src/modules/example/features/example-list/stores/index.ts`) and
-  `useAsyncList`; components never import the HTTP client or a repository.
+  `stores/` loader (`src/modules/example/features/example-list/stores/index.ts`); list-shaped
+  reads wrap it in `useAsyncList`, while detail or mutation features use operation-specific
+  hooks. Components never import the HTTP client or a repository.
 - **Client/UI state** lives in a Zustand store created with `create<State>()(…)` in a
   `use-*-store.ts` hook file and is read through a selector hook, so a consumer re-renders
   only when its slice changes.

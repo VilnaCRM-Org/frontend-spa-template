@@ -40,7 +40,7 @@ enforcing — no positive `tabindex` — is asserted explicitly by the route spe
 
 **The Jest lane cannot judge colour or size.** jsdom performs no layout and has no canvas, so
 `color-contrast`, `link-in-text-block` and `target-size` are disabled there
-([`JSDOM_INCAPABLE_RULES`][config]). For the two colour rules axe-core 4.13 would otherwise
+([`JSDOM_INCAPABLE_RULES`][config]). For the two colour rules axe-core would otherwise
 report the gap through `console.error`, which the console gate turns into a failure;
 `target-size` would measure every box as zero-sized and pass it unmeasured. WCAG 1.4.3 and 2.5.8
 are owned by the Playwright lane, which runs in real browsers. A green component test is

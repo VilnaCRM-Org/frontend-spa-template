@@ -28,8 +28,6 @@
 
 ## Screenshots or recordings (if appropriate)
 
-## Types of changes
-
 ## What type of change does this PR introduce?
 
 <!--- Put an `x` in all the boxes that apply: -->

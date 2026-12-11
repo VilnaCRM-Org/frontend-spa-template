@@ -95,7 +95,8 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   file other than its route contract barrel `features/<f>/routes/index`
   (issue #105).
 - `no-routes-import-module-internals` — `src/routes/` deep-importing any other
-  module internal (module `store`, `lib`, `hooks`, `utils`, `config`, `types`).
+  module internal (anything outside the module `index` barrel and `features/`, e.g. module
+  `store`, `lib`, `hooks`, `utils`, `config`, `types`, `transformers`).
 - `no-feature-internal-imports` — module-level `store` / `types` / `lib` /
   `hooks` / `utils` / `config` reaching a feature's internals instead of its
   `index` barrel (e.g. `@/modules/example/features/example-list`). Sibling
@@ -115,7 +116,8 @@ These come from `.dependency-cruiser.js`. They run on every PR via
 - `no-shared-ui-to-http-client` — `src/components/`, `src/hooks/`,
   `src/providers/`, `src/routes/`, or `src/lib/` value-importing
   `src/services/https-client/` (ADR-002, issue #110). Server data enters React
-  through a repository resolved via `useService`; the thrown `HttpError` class
+  through a repository resolved through DI (`useService`, or a feature `stores/` loader such as
+  `ExampleListRepositoryLoader`); the thrown `HttpError` class
   stays importable for `instanceof`.
 
 **UI layering:**
@@ -203,8 +205,10 @@ These come from `.dependency-cruiser.js`. They run on every PR via
 
 **Folder shape:**
 
-- `no-circular` — no import cycles. `no-orphans` — every source file
-  participates in a dependency edge.
+- `no-circular` — no import cycles. `no-orphans` — no unapproved orphan
+  modules; dot-files, `.d.ts` declarations, `tsconfig.json`, build and tooling configs,
+  `__mocks__`, `src/index.tsx`, console-gate fixtures and generated output
+  (`storybook-static/`, `coverage/`) are excluded.
 - `module-allowed-folders` — module root may only contain `config`,
   `features`, `hooks`, `lib`, `store`, `transformers`, `types`, `utils`.
 - `feature-allowed-folders` — feature root may only contain `assets`,
@@ -232,10 +236,10 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   `tests-feature-name-lowercase` — no uppercase letters in any source or
   test path.
 
-**Dependency hygiene** (dependency-cruiser's stock rules, all at `error`):
-`no-deprecated-core`, `not-to-deprecated`, `no-non-package-json`,
-`not-to-unresolvable`, `no-duplicate-dep-types`, `not-to-test`, `not-to-spec`,
-`not-to-dev-dep`, `optional-deps-used`, `peer-deps-used`.
+**Dependency hygiene** (dependency-cruiser's stock rules): `no-deprecated-core`,
+`not-to-deprecated`, `no-non-package-json`, `not-to-unresolvable`, `no-duplicate-dep-types`,
+`not-to-test`, `not-to-spec`, `not-to-dev-dep` and `peer-deps-used` are errors;
+`optional-deps-used` is informational (`info`) and does not fail the gate.
 
 When `make lint-deps` reports a violation, the fix is almost always to
 introduce or use the missing layer (a hook, a repository public re-export),
