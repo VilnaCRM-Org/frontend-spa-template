@@ -17,7 +17,7 @@ export default function UIFooterContent(): React.ReactElement {
     <Box sx={styles.footerDesktopWrapper}>
       <SvgIcon component={VilnaLogo} inheritViewBox sx={styles.footerLogo} />
 
-      <Box sx={styles.uiInfoWrapper}>
+      <Box component="nav" aria-label={t('footer.nav_label')} sx={styles.uiInfoWrapper}>
         <UILink href={ROUTE_PATHS.privacyPolicy} sx={styles.uiLinkTypography}>
           <UITypography>{t('footer.privacy')}</UITypography>
         </UILink>

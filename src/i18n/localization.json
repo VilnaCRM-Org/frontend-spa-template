@@ -70,7 +70,8 @@
       },
       "footer": {
         "privacy": "Privacy Policy",
-        "usage_policy": "Terms of Use"
+        "usage_policy": "Terms of Use",
+        "nav_label": "Legal"
       },
       "offline_notice": {
         "offline": "You are offline. Submitting is unavailable until your connection is restored.",
@@ -182,7 +183,8 @@
       },
       "footer": {
         "privacy": "Політика конфіденційності",
-        "usage_policy": "Умови користування"
+        "usage_policy": "Умови користування",
+        "nav_label": "Правова інформація"
       },
       "offline_notice": {
         "offline": "Ви офлайн. Надсилання недоступне, доки з'єднання не відновиться.",
