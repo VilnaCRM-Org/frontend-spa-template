@@ -19,6 +19,7 @@ export default {
   },
   description: {
     margin: 0,
+    fontFamily: 'Golos, sans-serif',
   },
   section: {
     display: 'flex',
@@ -36,6 +37,7 @@ export default {
   list: {
     margin: 0,
     paddingLeft: '1.5rem',
+    fontFamily: 'Golos, sans-serif',
     display: 'flex',
     flexDirection: 'column',
     gap: '0.5rem',

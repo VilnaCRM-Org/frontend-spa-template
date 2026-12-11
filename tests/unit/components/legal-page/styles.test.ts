@@ -30,6 +30,7 @@ describe('legal page styles', () => {
       body: {
         margin: 0,
         color: '#1A1C1E',
+        fontFamily: 'Golos, sans-serif',
         overflowWrap: 'anywhere',
       },
     });

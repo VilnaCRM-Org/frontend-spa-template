@@ -21,6 +21,7 @@ export default {
   body: {
     margin: 0,
     color: customColors.text.dark,
+    fontFamily: 'Golos, sans-serif',
     overflowWrap: 'anywhere',
   },
 } as const;
