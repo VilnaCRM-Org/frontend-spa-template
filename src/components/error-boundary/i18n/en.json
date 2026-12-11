@@ -12,5 +12,22 @@
     "go_home": "Go to homepage",
     "details": "Error details"
   },
-  "root_element_missing": "Root element not found"
+  "root_element_missing": "Root element not found",
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "unauthorized": "Unauthorized",
+    "authentication": "Invalid credentials",
+    "forbidden": "Access forbidden",
+    "not_found": "Resource not found",
+    "validation": "Invalid data provided",
+    "conflict": "Resource already exists",
+    "server": "Internal server error",
+    "service_unavailable": "Service unavailable. Please try again later.",
+    "network": "Network error. Please check your connection.",
+    "timeout": "Request timed out",
+    "rate_limited": "Too many requests. Please slow down.",
+    "cancelled": "Request was cancelled",
+    "client": "JavaScript error occurred",
+    "unknown": "An unknown error occurred"
+  }
 }

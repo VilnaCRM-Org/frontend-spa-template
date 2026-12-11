@@ -117,9 +117,9 @@ gate, since the Makefile marks every command-line goal phony.
 The generated route path is `/<module>/<feature>` (or just `/<module>` when the feature name matches
 the module). Feature names are only unique within a module and `RouteValidator` does not check for
 duplicate paths, so an unqualified `/<feature>` would let one module's page shadow another's. The
-app shell owns `/`, `/forbidden` and `/server-error` (`src/routes/route-paths.ts`), and a module
-named after one of them generates a path nothing rejects, so pick a module name that does not
-collide with them.
+app shell owns `/`, `/forbidden`, `/server-error`, `/privacy-policy` and `/terms-of-use`
+(`src/routes/route-paths.ts`), and a module named after one of them generates a path nothing
+rejects, so pick a module name that does not collide with them.
 
 ## Changing the templates
 

@@ -89,12 +89,31 @@ describe('RootLayout', () => {
     expect(off).toHaveBeenCalledWith('languageChanged', expect.any(Function));
   });
 
-  it('does not set document.documentElement.lang (AC2)', async () => {
+  it('sets document.documentElement.lang to the active language (WCAG 3.1.1)', async () => {
     mockI18n = { language: 'uk', dir: (): 'ltr' => 'ltr' };
 
     render(<RootLayout />);
 
-    await waitFor(() => expect(document.documentElement.dir).toBe('ltr'));
-    expect(document.documentElement.lang).toBe('');
+    await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
+    expect(document.documentElement.dir).toBe('ltr');
+  });
+
+  it('re-applies lang on languageChanged event (WCAG 3.1.1)', async () => {
+    let handler: (() => void) | undefined;
+    mockI18n = {
+      language: 'uk',
+      on: (event: string, cb: () => void): void => {
+        if (event === 'languageChanged') handler = cb;
+      },
+      off: jest.fn(),
+    };
+
+    render(<RootLayout />);
+
+    await waitFor(() => expect(document.documentElement.lang).toBe('uk'));
+    mockI18n.language = 'en';
+    handler?.();
+
+    await waitFor(() => expect(document.documentElement.lang).toBe('en'));
   });
 });

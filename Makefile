@@ -529,7 +529,6 @@ lint-compose: ## Validate every compose file combination the repo starts (issue 
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) $(DOCKER_COMPOSE_TEST_FILE) \
 		$(COMMON_HEALTHCHECKS_FILE) config -q
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_MEMLEAK_FILE) config -q
-	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_LOCAL_STACK_FILE) config -q
 
 lint-lockfile: ## Fail if bun.lock resolves any package outside the npm registry allowlist (issue #176)
 	sh scripts/ci/check-lockfile-registries.sh
@@ -800,7 +799,7 @@ test-unit-all: test-unit-client ## Run every unit test suite
 test-unit-client: ## Run all client-side unit tests using Jest (TEST_ENV=client)
 	$(UNIT_TESTS) TEST_ENV=client $(JEST_CMD) $(JEST_FLAGS)
 
-test-a11y: test-a11y-unit test-a11y-e2e ## Run the WCAG 2.1 AA accessibility gate: jest-axe over the UI components, then the Playwright route scans and keyboard contract (issue #118)
+test-a11y: test-a11y-unit test-a11y-e2e ## Run the WCAG 2.2 AA accessibility gate: jest-axe over the UI components, then the Playwright route scans and keyboard contract (issue #118)
 
 test-a11y-unit: ## Run the jest-axe component gate and the allowlist contract in the dev container (issue #118)
 	$(UNIT_TESTS) TEST_ENV=client $(JEST_CMD) $(JEST_FLAGS) --coverage=false $(TEST_DIR_A11Y_UNIT)

@@ -8,6 +8,9 @@ const EXPECTED_ROUTE_PATHS: ReadonlyArray<readonly [string, string]> = [
   ['home', '/'],
   ['forbidden', '/forbidden'],
   ['serverError', '/server-error'],
+  ['exampleList', '/example/example-list'],
+  ['privacyPolicy', '/privacy-policy'],
+  ['termsOfUse', '/terms-of-use'],
   ['notFound', '*'],
 ];
 

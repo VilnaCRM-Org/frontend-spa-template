@@ -13,7 +13,8 @@ signals; do not copy backend AWS EMF patterns from user-service.
 ## Supported Signals
 
 - Sentry error boundaries and captured exceptions through `@sentry/react`.
-- Web Vitals through the `web-vitals` package.
+- Web Vitals through the `web-vitals` package: `webVitalsReporter` subscribes to LCP,
+  INP, CLS, FCP, and TTFB.
 - HTTP errors surfaced through existing service boundaries.
 
 ## Rules
@@ -31,8 +32,9 @@ SDKs and the DI container out of the render path:
 
 - Split observability into two layers: (a) a **container-free core** of module-singleton
   instances under `src/services/observability/` (no tsyringe, no `@injectable()`) that the
-  render path imports; (b) a thin `@injectable() ObservabilityService` adapter (behind a DI
-  token) used only by the service layer (ErrorHandler, ObservabilityErrorReporter).
+  render path imports; (b) a thin `@injectable() ObservabilityService` adapter (behind
+  `OBSERVABILITY_TOKENS.ObservabilityService`) used only by the service layer (`ErrorHandler`,
+  `ObservabilityErrorReporter` behind `ERROR_REPORTING_TOKENS.ErrorReporter`).
 - Load `@sentry/react` and `web-vitals` **only** via dynamic `import()` gated on
   `REACT_APP_SENTRY_DSN` being non-empty. Rsbuild still emits them as separate async
   chunks, but an empty DSN (dev, CI, Lighthouse) is a verified no-op: those chunks are
@@ -76,8 +78,10 @@ to a separate file or drop a closure — never skip or suppress.
 dependency-cruiser enforces `no-feature-ui-to-services`:
 
 - `src/modules/*/features/*/components|hooks|routes` must **not** import `src/services/*`.
-- Route observability calls through a feature `utils/` bridge module (utils may import
-  services), not directly from a component, hook, or route.
+- Report from a feature class in `repositories/`, `stores/`, `data-providers/`, or `utils/`
+  that receives the reporter through `@inject(ERROR_REPORTING_TOKENS.ErrorReporter)`. A value
+  import of the reporter there fails `injectable-classes-no-value-imports` (issue #130); only
+  the token module is an allowed value import.
 
 ## Verification
 

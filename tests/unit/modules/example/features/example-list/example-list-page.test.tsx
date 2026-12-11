@@ -44,4 +44,33 @@ describe('ExampleList page', () => {
     expect(await screen.findAllByText(copy.empty)).not.toHaveLength(0);
     expect(document.title).toBe(`${copy.title} - VilnaCRM`);
   });
+
+  it('shows the localized error and no examples when the loader rejects', async () => {
+    loader.load.mockRejectedValue(new Error(buildToken()));
+
+    render(
+      <I18nextProvider i18n={createLocaleI18n('en')}>
+        <ExampleList />
+      </I18nextProvider>
+    );
+
+    expect(await screen.findAllByText(copy.error)).not.toHaveLength(0);
+    expect(screen.queryByText(copy.loading)).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('focuses its level-1 heading on arrival', async () => {
+    loader.load.mockResolvedValue({ list: () => Promise.resolve({ items: [] }) });
+
+    render(
+      <I18nextProvider i18n={createLocaleI18n('en')}>
+        <ExampleList />
+      </I18nextProvider>
+    );
+
+    expect(await screen.findAllByText(copy.empty)).not.toHaveLength(0);
+    const heading = screen.getByRole('heading', { level: 1, name: copy.title });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
 });

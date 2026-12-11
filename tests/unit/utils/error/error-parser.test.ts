@@ -2,7 +2,7 @@ import ApiError from '@/lib/api-errors/api-error';
 import ErrorParser from '@/utils/error/error-parser';
 import ParsedError from '@/utils/error/types';
 
-import MockResponse from './MockResponse';
+import MockResponse from './mock-response';
 
 const errorParser = new ErrorParser();
 

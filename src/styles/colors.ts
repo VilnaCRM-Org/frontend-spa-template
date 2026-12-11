@@ -53,12 +53,6 @@ export const customColors = {
     yellow: '#FFC01E',
     darkPrimary: '#1B2327',
   },
-  status: {
-    online: '#4CAF50',
-    offline: '#9E9E9E',
-    busy: '#F44336',
-    away: '#FF9800',
-  },
   decorative: {
     divider: '#57595B',
     curve: '#00A3FF',
@@ -84,17 +78,5 @@ export const customColors = {
   },
   shadow: {
     card: 'rgba(55, 64, 78, 0.07)',
-  },
-  checkbox: {
-    main: '#D0D4D8',
-  },
-  shell: {
-    currentTint: 'rgba(30, 174, 255, 0.1)',
-    cardShadow: '0 8px 27px rgba(49, 59, 67, 0.05)',
-    popoverShadow: '0 8px 27px rgba(49, 59, 67, 0.14)',
-    handleShadow: '0 4px 5px rgba(33, 39, 46, 0.12)',
-    tooltipShadow: '0 6px 17px rgba(37, 42, 49, 0.07)',
-    tooltipText: '#191B1E',
-    scrim: 'rgba(54, 79, 93, 0.05)',
   },
 } as const;

@@ -6,9 +6,12 @@ Single, typed, validated source of truth for the environment-derived configurati
 This is the **build-time** layer: `REACT_APP_*` values are inlined into the bundle, so changing one
 requires a rebuild. Configuration an administrator can change **without** a rebuild lives in the
 sibling **runtime** layer, `@/config/runtime` (issue #145), which reuses the two-layer split below
-for the same paint-path reason. Where both define a setting, the runtime value wins and the
-build-time value is the default: `APP_CONFIG_API_BASE_URL` overrides `REACT_APP_MOCKOON_URL` and
-widens the CSP `connect-src` and `img-src`. See [`../runtime/README.md`](../runtime/README.md).
+for the same paint-path reason. The runtime readers return only the runtime value (or
+`undefined` when it is absent); a consumer that wants the build-time value as its default applies
+it itself, for example `appConfigSource.url('apiBaseUrl') ?? rawEnv.snapshot().mockoonUrl`. The
+container entrypoint adds the `APP_CONFIG_API_BASE_URL` origin to the CSP `connect-src` and
+`img-src` beside the build-time `REACT_APP_MOCKOON_URL` origin. See
+[`../runtime/README.md`](../runtime/README.md).
 
 ## Why a two-layer module
 

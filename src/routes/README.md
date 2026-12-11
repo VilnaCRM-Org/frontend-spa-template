@@ -47,17 +47,19 @@ miss in the same session reaches the route `errorElement` and its **Reload the p
 
 ## Registered routes
 
-| Key           | Path            | Contract        | Page                                     |
-| ------------- | --------------- | --------------- | ---------------------------------------- |
-| `home`        | `/` (index)     | `app-routes.ts` | `@/features/home`                        |
-| `forbidden`   | `/forbidden`    | `app-routes.ts` | `@/components/forbidden/forbidden`       |
-| `serverError` | `/server-error` | `app-routes.ts` | `@/components/server-error/server-error` |
-| `notFound`    | `*` (catch-all) | `app-routes.ts` | `@/components/not-found/not-found`       |
+| Key             | Path              | Contract        | Page                                     |
+| --------------- | ----------------- | --------------- | ---------------------------------------- |
+| `home`          | `/` (index)       | `app-routes.ts` | `@/features/home`                        |
+| `privacyPolicy` | `/privacy-policy` | `app-routes.ts` | `@/features/privacy-policy`              |
+| `termsOfUse`    | `/terms-of-use`   | `app-routes.ts` | `@/features/terms-of-use`                |
+| `forbidden`     | `/forbidden`      | `app-routes.ts` | `@/components/forbidden/forbidden`       |
+| `serverError`   | `/server-error`   | `app-routes.ts` | `@/components/server-error/server-error` |
+| `notFound`      | `*` (catch-all)   | `app-routes.ts` | `@/components/not-found/not-found`       |
 
-The scaffolded example module registers one more route, `/example/example-list`, from
-`src/modules/example/features/example-list/routes/index.ts` (contract id
-`example.example-list`). Its path is a literal in the contract rather than a `ROUTE_PATHS` key,
-so it is outside the route coverage inventory below.
+The scaffolded example module registers one more key, `exampleList` (`/example/example-list`),
+from `src/modules/example/features/example-list/routes/index.ts` (contract id
+`example.example-list`). The contract binds `path: ROUTE_PATHS.exampleList`, so the route sits
+in the route coverage inventory below like every app-shell route.
 
 ## The tree
 
@@ -76,6 +78,11 @@ A shell page sits inside the `<main>` that `AppLayout` renders, so its error fal
 `region`. A standalone page has no `<main>` around it, so it renders its own and its fallback
 is a `main` landmark. The 403, 5xx and 404 pages in `app-routes.ts` are standalone: they draw
 the full error layout, footer included, without the application shell.
+
+The `/privacy-policy` and `/terms-of-use` pages the footer links to are shell pages: one shared
+`LegalPage` (`@/components/legal-page`) renders a focused heading named like the footer link, a
+placeholder paragraph a product replaces with its own text, and a link back home. The two thin
+route pages share the `webpackChunkName: "legal-page"` chunk.
 
 `RootLayout` (`src/components/layouts/root-layout.tsx`) keeps the document `dir` in step with
 the active i18next language and owns the route-level `Suspense` boundary with the deferred

@@ -121,6 +121,62 @@ describe('scripts/lint-metrics.sh', () => {
     );
   });
 
+  it('exits non-zero and names the metric in a FAIL row when a hard threshold is breached', () => {
+    const policy = JSON.parse(readFileSync(metricsPolicy, 'utf8')) as {
+      hard: { cyclomatic_max: number };
+    };
+    const cyclomaticMax = policy.hard.cyclomatic_max;
+    const breachingCyclomatic = cyclomaticMax + 1;
+    const breachingOutput = {
+      ...fakeRcaOutput,
+      spaces: fakeRcaOutput.spaces.map((space) => ({
+        ...space,
+        metrics: {
+          ...space.metrics,
+          cyclomatic: { ...space.metrics.cyclomatic, sum: breachingCyclomatic },
+        },
+      })),
+    };
+    const summaryPath = path.join(tempDir, 'step-summary.md');
+    writeFileSync(summaryPath, '');
+
+    let thrownError: unknown;
+
+    try {
+      execFileSync('/bin/sh', [lintMetricsScript], {
+        cwd: repoRoot,
+        env: {
+          ...process.env,
+          ...baseEnv,
+          GITHUB_STEP_SUMMARY: summaryPath,
+          RCA_BIN: createFakeRcaBinary(tempDir, breachingOutput),
+        },
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch (error) {
+      thrownError = error;
+    }
+
+    expect(thrownError).toMatchObject({ status: 1 });
+
+    const { stdout, stderr } = thrownError as { stdout: string; stderr: string };
+    const failRow = new RegExp(
+      String.raw`^FAIL\s+src/example\.ts\s+function\s+example\s+1\s+cyclomatic\s+` +
+        String.raw`${breachingCyclomatic}\s+<=${cyclomaticMax}\s*$`,
+      'm'
+    );
+
+    expect(stdout).toContain('rust-code-analysis: 1 hard violation(s) found');
+    expect(stdout).toMatch(failRow);
+    expect(stdout).not.toContain('rust-code-analysis: all hard checks pass');
+    expect(stderr).toContain('lint-metrics FAILED: 1 hard violation(s)');
+    expect(readFileSync(summaryPath, 'utf8')).toContain(
+      `| FAIL | \`src/example.ts\` | function | \`example\` | 1 | cyclomatic | ` +
+        `${breachingCyclomatic} | \`<=${cyclomaticMax}\` |`
+    );
+  });
+
   it('fails early with a jq-specific error before validating the policy JSON', () => {
     let thrownError: unknown;
 

@@ -22,9 +22,9 @@ describe('ErrorHandler Coverage Tests', () => {
       cause: new Error('test'),
     };
 
-    const result = errorHandler.handleAuthError(unknownError);
+    const result = errorHandler.toUiError(unknownError);
 
-    expect(result.displayMessage).toBe('Something went wrong. Please try again.');
+    expect(result.messageKey).toBe('errors.generic');
     expect(result.retryable).toBe(false);
   });
 
@@ -35,9 +35,9 @@ describe('ErrorHandler Coverage Tests', () => {
       cause: null,
     };
 
-    const result = errorHandler.handleAuthError(invalidError);
+    const result = errorHandler.toUiError(invalidError);
 
-    expect(result.displayMessage).toBe('Something went wrong. Please try again.');
+    expect(result.messageKey).toBe('errors.generic');
     expect(result.retryable).toBe(false);
   });
 
@@ -48,9 +48,9 @@ describe('ErrorHandler Coverage Tests', () => {
       cause: {},
     };
 
-    const result = errorHandler.handleAuthError(specialError);
+    const result = errorHandler.toUiError(specialError);
 
-    expect(result.displayMessage).toBe('Something went wrong. Please try again.');
+    expect(result.messageKey).toBe('errors.generic');
     expect(result.retryable).toBe(false);
   });
 
@@ -61,10 +61,9 @@ describe('ErrorHandler Coverage Tests', () => {
       cause: new Error('net'),
     };
 
-    const result = errorHandler.handleAuthError(networkError);
+    const result = errorHandler.toUiError(networkError);
 
-    expect(result.displayMessage).toBeTruthy();
-    expect(result.retryable).toBeDefined();
+    expect(result).toEqual({ messageKey: 'errors.network', retryable: true });
   });
 
   afterEach(() => {
@@ -106,7 +105,7 @@ describe('ErrorHandler Coverage Tests', () => {
     }
   });
 
-  it('exposes instance methods for auth-error mapping and error handling', () => {
+  it('exposes instance methods for UI-error mapping and error handling', () => {
     const injected = createObservability();
     const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
     try {
@@ -117,10 +116,10 @@ describe('ErrorHandler Coverage Tests', () => {
       };
       const handledError = new Error('instance handle');
 
-      const result = handler.handleAuthError(parsedError);
+      const result = handler.toUiError(parsedError);
       handler.handle(handledError);
 
-      expect(result.displayMessage).toBeTruthy();
+      expect(result).toEqual({ messageKey: 'errors.network', retryable: true });
       expect(consoleSpy).toHaveBeenCalledWith('[ErrorHandler]', handledError);
       expect(injected.captureError).toHaveBeenCalledWith(handledError);
       expect(observability.captureError).not.toHaveBeenCalled();

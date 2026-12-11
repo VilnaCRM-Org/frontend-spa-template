@@ -9,6 +9,14 @@ const appRoutes: RouteModule = {
       load: () => import(/* webpackChunkName: "home" */ '@/features/home'),
     },
     {
+      path: ROUTE_PATHS.privacyPolicy,
+      load: () => import(/* webpackChunkName: "legal-page" */ '@/features/privacy-policy'),
+    },
+    {
+      path: ROUTE_PATHS.termsOfUse,
+      load: () => import(/* webpackChunkName: "legal-page" */ '@/features/terms-of-use'),
+    },
+    {
       path: ROUTE_PATHS.forbidden,
       layout: 'standalone',
       load: () => import(/* webpackChunkName: "error-page" */ '@/components/forbidden/forbidden'),

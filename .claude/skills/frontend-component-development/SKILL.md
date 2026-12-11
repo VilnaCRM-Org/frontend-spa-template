@@ -29,6 +29,22 @@ only when a feature first needs form state.
 - Keep button labels and form errors translated.
 - Keep data fetching and mutation side effects out of presentational components.
 
+## Data and State
+
+Follow [`docs/state-architecture.md`](../../../docs/state-architecture.md) (ADR-002):
+
+- **Server state** lives behind an `@injectable()` repository in the feature's
+  `repositories/` folder that receives `HttpsClient` through
+  `@inject(HTTP_TOKENS.HttpsClient)`. A feature hook reaches it through `useService` or a
+  `stores/` loader (`src/modules/example/features/example-list/stores/index.ts`) and
+  `useAsyncList`; components never import the HTTP client or a repository.
+- **Client/UI state** lives in a Zustand store created with `create<State>()(…)` in a
+  `use-*-store.ts` hook file and is read through a selector hook, so a consumer re-renders
+  only when its slice changes.
+- **DI**: a `.tsx` component resolves a behavioral collaborator only through
+  `useService(TOKENS.X)` from `@/providers/di` (issue #128); register the class and its
+  token in the owning area's `di.ts` / `tokens.ts` first.
+
 ## Verification
 
 ```bash

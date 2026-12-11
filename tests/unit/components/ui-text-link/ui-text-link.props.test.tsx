@@ -10,15 +10,50 @@ jest.mock('@vilnacrm/ui-toolkit/ui-link', () => ({
 }));
 
 describe('UITextLink seam', () => {
-  it('renders the ui-toolkit link as a brand text link with the given href and text', () => {
+  beforeEach(() => {
+    mockToolkitLink.mockClear();
+  });
+
+  it('renders the ui-toolkit link as a standalone brand text link by default', () => {
     render(<UITextLink href="/password-recovery">Forgot password?</UITextLink>);
 
     expect(mockToolkitLink).toHaveBeenCalledWith({
       href: '/password-recovery',
       appearance: 'text',
       tone: 'brand',
+      underline: 'none',
+      responsiveSize: true,
+      onClick: undefined,
       sx: { '&:visited:not(:hover):not(:active)': { color: '#1EAEFF' } },
       children: 'Forgot password?',
+    });
+  });
+
+  it('renders the inline variant in the accessible tone, underlined, in the body type', () => {
+    const onClick = jest.fn();
+
+    render(
+      <UITextLink href="/docs" variant="inline" onClick={onClick}>
+        Documentation
+      </UITextLink>
+    );
+
+    expect(mockToolkitLink).toHaveBeenCalledWith({
+      href: '/docs',
+      appearance: 'text',
+      tone: 'accessible',
+      underline: 'always',
+      responsiveSize: false,
+      onClick,
+      sx: {
+        fontFamily: 'inherit',
+        fontSize: 'inherit',
+        fontWeight: 'inherit',
+        lineHeight: 'inherit',
+        textUnderlineOffset: '0.2em',
+        '&:visited:not(:hover):not(:active)': { color: '#0074B5' },
+      },
+      children: 'Documentation',
     });
   });
 });

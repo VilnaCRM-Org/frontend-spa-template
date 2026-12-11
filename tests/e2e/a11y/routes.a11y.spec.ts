@@ -16,6 +16,9 @@ const routeScans: readonly RouteScan[] = [
   { key: 'home', path: ROUTE_PATHS.home },
   { key: 'forbidden', path: ROUTE_PATHS.forbidden },
   { key: 'serverError', path: ROUTE_PATHS.serverError },
+  { key: 'exampleList', path: ROUTE_PATHS.exampleList },
+  { key: 'privacyPolicy', path: ROUTE_PATHS.privacyPolicy },
+  { key: 'termsOfUse', path: ROUTE_PATHS.termsOfUse },
   { key: 'notFound', path: UNKNOWN_PATH },
 ];
 
@@ -25,7 +28,7 @@ async function openRoute(page: Page, scan: RouteScan): Promise<void> {
   await expect(page.getByRole('contentinfo')).toBeVisible();
 }
 
-test.describe('WCAG 2.1 AA route scans', () => {
+test.describe('WCAG 2.2 AA route scans', () => {
   for (const scan of routeScans) {
     test(`${scan.key} (${scan.path}) has no axe violations outside the allowlist`, async ({
       page,

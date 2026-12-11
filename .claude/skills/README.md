@@ -123,7 +123,7 @@ signal, schema, or user-facing change), execute **every** skill in
 
 - Choosing between unit, E2E, visual, memory-leak, mutation, load.
 - Triaging unfamiliar suite failures.
-- Switching between client and server Jest environments.
+- Switching between the client (unit) and integration Jest environments.
 
 **What it does**:
 
@@ -146,13 +146,14 @@ signal, schema, or user-facing change), execute **every** skill in
 - Adding or modifying a React component, hook, or feature module.
 - Wiring MUI v9 + Emotion styles.
 - Adding i18n (`en.json`, `uk.json`).
-- Connecting Redux Toolkit / RTK Query data flow.
+- Connecting server state (a repository over `HttpsClient`, resolved through
+  `useService`) or client state (a Zustand store read through a selector hook).
 
 **What it does**:
 
 - Enforces UI component prefix, typed props, accessibility expectations,
   and translation coverage.
-- Documents store, slice, RTK Query, and DI patterns.
+- Documents repository, Zustand store, and DI patterns.
 - Routes to testing, organization, and quality skills.
 
 **Key commands**: `make format`, `make lint`,
@@ -175,7 +176,7 @@ tests.
 
 - Documents test placement (`tests/unit/...` mirrors `src/`,
   `tests/e2e/...`, `tests/visual/...`).
-- Covers `TEST_ENV=client` vs `server` selection.
+- Covers `TEST_ENV=client` (unit) vs `TEST_ENV=integration` selection.
 - Describes Mockoon-driven E2E behavior and snapshot policy.
 
 **Key commands**: `make test-unit-client`, `make test-integration`,
@@ -214,7 +215,7 @@ metrics.
 **When activated**:
 
 - Lighthouse regression on desktop or mobile.
-- Web-vitals (LCP, CLS, INP, FID) regression.
+- Web-vitals (LCP, CLS, INP) regression.
 - Accessibility audit findings.
 
 **What it does**:
@@ -271,22 +272,20 @@ exceeds rust-code-analysis hard-fail gates documented in `CLAUDE.md`.
 
 ### 10. Architecture (`architecture/`)
 
-**Purpose**: Document the layered Component → Hook → Repository → API flow,
-list the frontend modules, and surface the import boundaries enforced by
-`dependency-cruiser`.
+**Purpose**: Document the layered Component → Hook → Repository → API flow
+and surface the import boundaries enforced by `dependency-cruiser`.
 
 **When activated**:
 
 - Placing a new feature in the `src/modules/<m>/features/<f>/` tree.
 - Wiring data through hooks, repositories, and the API.
-- Deciding which microservice (user, payment, core, notification, webhook,
-  analytics) a repository should call.
 - `make lint-deps` reports a boundary violation.
 
 **What it does**:
 
-- Embeds the layered-architecture, system-context, module-catalog, CRM
-  page, onboarding, and user-module composition diagrams.
+- Embeds the layered-architecture diagram, drawn around the scaffolded
+  `src/modules/example` feature; the VilnaCRM product context (microservices,
+  module catalog, page compositions) lives in its `reference/` folder.
 - Lists every `dependency-cruiser` rule and what it forbids.
 - Provides a placement decision tree and common-mistake table.
 

@@ -1,11 +1,17 @@
-export const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
+export const WCAG_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] as const;
 
 /**
- * Rules the jsdom (Jest) lane cannot evaluate: both need layout and a canvas, which jsdom lacks,
- * and axe-core 4.13 reports the gap through `console.error`, which the console gate turns into a
- * failure. WCAG 1.4.3 is owned by the Playwright lane, which runs in real browsers.
+ * Rules the jsdom (Jest) lane cannot evaluate, because jsdom performs no layout. The two colour
+ * rules also need a canvas, and axe-core 4.13 reports that gap through `console.error`, which the
+ * console gate turns into a failure. `target-size` measures zero-sized boxes and passes every
+ * target without measuring it. WCAG 1.4.3 and 2.5.8 are owned by the Playwright lane, which runs
+ * in real browsers.
  */
-export const JSDOM_INCAPABLE_RULES = ['color-contrast', 'link-in-text-block'] as const;
+export const JSDOM_INCAPABLE_RULES = [
+  'color-contrast',
+  'link-in-text-block',
+  'target-size',
+] as const;
 
 export interface A11yException {
   /** axe rule id, e.g. `color-contrast`. */

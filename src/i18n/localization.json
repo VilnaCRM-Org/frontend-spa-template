@@ -15,6 +15,23 @@
         "details": "Error details"
       },
       "root_element_missing": "Root element not found",
+      "errors": {
+        "generic": "Something went wrong. Please try again.",
+        "unauthorized": "Unauthorized",
+        "authentication": "Invalid credentials",
+        "forbidden": "Access forbidden",
+        "not_found": "Resource not found",
+        "validation": "Invalid data provided",
+        "conflict": "Resource already exists",
+        "server": "Internal server error",
+        "service_unavailable": "Service unavailable. Please try again later.",
+        "network": "Network error. Please check your connection.",
+        "timeout": "Request timed out",
+        "rate_limited": "Too many requests. Please slow down.",
+        "cancelled": "Request was cancelled",
+        "client": "JavaScript error occurred",
+        "unknown": "An unknown error occurred"
+      },
       "error_page": {
         "not_found": {
           "title": "Error 404",
@@ -35,6 +52,15 @@
           "home": "Go to homepage",
           "request_access": "Request access"
         }
+      },
+      "legal_page": {
+        "privacy_policy": {
+          "body": "This page is a placeholder. A product built from this template replaces this text with its own privacy policy."
+        },
+        "terms_of_use": {
+          "body": "This page is a placeholder. A product built from this template replaces this text with its own terms of use."
+        },
+        "back_home": "Back to the home page"
       },
       "route_fallback": {
         "loading": "Loading page"
@@ -101,6 +127,23 @@
         "details": "Деталі помилки"
       },
       "root_element_missing": "Кореневий елемент не знайдено",
+      "errors": {
+        "generic": "Щось пішло не так. Спробуйте ще раз.",
+        "unauthorized": "Потрібна авторизація",
+        "authentication": "Неправильні облікові дані",
+        "forbidden": "Доступ заборонено",
+        "not_found": "Ресурс не знайдено",
+        "validation": "Надано некоректні дані",
+        "conflict": "Ресурс уже існує",
+        "server": "Внутрішня помилка сервера",
+        "service_unavailable": "Сервіс недоступний. Спробуйте пізніше.",
+        "network": "Помилка мережі. Перевірте під’єднання.",
+        "timeout": "Час очікування запиту минув",
+        "rate_limited": "Забагато запитів. Зачекайте трохи.",
+        "cancelled": "Запит скасовано",
+        "client": "Сталася помилка JavaScript",
+        "unknown": "Сталася невідома помилка"
+      },
       "error_page": {
         "not_found": {
           "title": "Помилка 404",
@@ -121,6 +164,15 @@
           "home": "На головну",
           "request_access": "Запросити доступ"
         }
+      },
+      "legal_page": {
+        "privacy_policy": {
+          "body": "Ця сторінка — заповнювач. Продукт, створений на основі цього шаблону, замінює цей текст власною політикою конфіденційності."
+        },
+        "terms_of_use": {
+          "body": "Ця сторінка — заповнювач. Продукт, створений на основі цього шаблону, замінює цей текст власними умовами користування."
+        },
+        "back_home": "Повернутися на головну сторінку"
       },
       "route_fallback": {
         "loading": "Завантаження сторінки"

@@ -3,9 +3,11 @@
 import '../../utils/setup-bun-dom';
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
+import { createRef } from 'react';
 
 import UIAsyncSection from '@/components/ui-async-section';
 
+import { styleRuleFor } from '../../utils/emotion-style-rules';
 import renderWithProviders from '../../utils/render-with-providers';
 
 const NAMESPACE = 'scaffold_probe';
@@ -87,5 +89,39 @@ describe('UIAsyncSection', () => {
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(`${NAMESPACE}.title`);
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it('keeps the heading out of focus management without a heading ref', () => {
+    renderSection();
+
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveAttribute('tabindex');
+  });
+
+  it('makes the heading a programmatic focus target through the heading ref', () => {
+    const headingRef = createRef<HTMLElement>();
+
+    renderWithProviders(
+      <UIAsyncSection
+        namespace={NAMESPACE}
+        isLoading={false}
+        hasError={false}
+        count={1}
+        headingRef={headingRef}
+      >
+        <ul>
+          <li>loaded child</li>
+        </ul>
+      </UIAsyncSection>
+    );
+
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(headingRef.current).toBe(heading);
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('draws no focus outline on the heading', () => {
+    renderSection();
+
+    expect(styleRuleFor(screen.getByRole('heading', { level: 1 }), ':focus')?.outline).toBe('none');
   });
 });

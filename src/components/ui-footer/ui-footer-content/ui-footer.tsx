@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import UILink from '@/components/ui-link';
 import UITypography from '@/components/ui-typography';
+import ROUTE_PATHS from '@/routes/route-paths';
 
 import { ReactComponent as VilnaLogo } from '../../../assets/icons/logo/vilna-logo.svg';
 
@@ -17,19 +18,11 @@ export default function UIFooterContent(): React.ReactElement {
       <SvgIcon component={VilnaLogo} inheritViewBox sx={styles.footerLogo} />
 
       <Box sx={styles.uiInfoWrapper}>
-        <UILink
-          href="/privacy-policy"
-          sx={styles.uiLinkTypography}
-          aria-label={t('footer.privacy')}
-        >
+        <UILink href={ROUTE_PATHS.privacyPolicy} sx={styles.uiLinkTypography}>
           <UITypography>{t('footer.privacy')}</UITypography>
         </UILink>
 
-        <UILink
-          href="/terms-of-use"
-          sx={styles.uiLinkTypography}
-          aria-label={t('footer.usage_policy')}
-        >
+        <UILink href={ROUTE_PATHS.termsOfUse} sx={styles.uiLinkTypography}>
           <UITypography>{t('footer.usage_policy')}</UITypography>
         </UILink>
       </Box>

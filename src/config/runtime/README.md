@@ -84,20 +84,23 @@ Fail-fast happens at the earliest point that can act on it, not only in the brow
 
 ## Settings
 
-| Key            | Environment variable                 | Falls back to           |
-| -------------- | ------------------------------------ | ----------------------- |
-| `apiBaseUrl`   | `APP_CONFIG_API_BASE_URL`            | `REACT_APP_MOCKOON_URL` |
-| `flags.<name>` | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default    |
+| Key            | Environment variable                 | When absent                    |
+| -------------- | ------------------------------------ | ------------------------------ |
+| `apiBaseUrl`   | `APP_CONFIG_API_BASE_URL`            | `undefined`; consumer defaults |
+| `flags.<name>` | `APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>` | the declared default           |
 
 `apiBaseUrl` is the base of the REST API: paint-path code reads it through
-`appConfigSource.url('apiBaseUrl')`, container-resolved code through `appConfig.apiBaseUrl()`, and
-both fall back to the build-time `REACT_APP_MOCKOON_URL` when it is absent, so existing
-deployments behave exactly as before until an `APP_CONFIG_*` value is supplied. The container
+`appConfigSource.url('apiBaseUrl')`, container-resolved code through `appConfig.apiBaseUrl()`.
+Both return only the runtime value and `undefined` when it is absent; neither reads the
+build-time environment. Nothing in `src/` consumes `apiBaseUrl` yet, so the first consumer
+supplies its own default, for example
+`appConfigSource.url('apiBaseUrl') ?? rawEnv.snapshot().mockoonUrl`, which keeps a deployment
+without an `APP_CONFIG_*` value on the build-time `REACT_APP_MOCKOON_URL`. The container
 entrypoint adds its origin to the CSP `connect-src` and `img-src`. Flags are read through
 `featureFlagService`.
 
 A runtime URL that is not an absolute `http(s)` URL is treated as absent by the paint-path reader,
-so a malformed value falls back to the build-time default instead of reaching `fetch`. The zod
+so a malformed value reaches the consumer as `undefined` instead of reaching `fetch`. The zod
 layer rejects it outright (`z.url({ protocol: /^https?$/ })`), matching what the container
 entrypoint enforces. All three validators accept the same set, including single-label Docker
 hostnames such as `http://prod:3001` — note `z.httpUrl()` would **not**, because it additionally

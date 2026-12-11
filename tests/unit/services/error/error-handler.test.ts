@@ -16,509 +16,84 @@ const observability = createObservability();
 const errorHandler = new ErrorHandler(observability);
 
 describe('ErrorHandler', () => {
-  describe('handleAuthError', () => {
+  describe('toUiError', () => {
     describe('recognized error codes', () => {
-      it('should handle AUTH_INVALID error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Authentication failed',
-        };
+      it.each([
+        [ERROR_CODES.HTTP_401, 'errors.unauthorized', false],
+        [ERROR_CODES.HTTP_500, 'errors.server', false],
+        [ERROR_CODES.JS_ERROR, 'errors.client', false],
+        [ERROR_CODES.UNKNOWN_ERROR, 'errors.unknown', false],
+        [ERROR_CODES.SERVICE_UNAVAILABLE_ERROR, 'errors.service_unavailable', true],
+      ])('maps %s to the %s message key', (code, messageKey, retryable) => {
+        const error: ParsedError = { code, message: code };
 
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Invalid credentials',
-          retryable: false,
-        });
-      });
-
-      it('should handle HTTP_401 error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_401,
-          message: 'Unauthorized',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Unauthorized',
-          retryable: false,
-        });
-      });
-
-      it('should handle HTTP_500 error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_500,
-          message: 'Internal server error',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Internal server error',
-          retryable: false,
-        });
-      });
-
-      it('should handle JS_ERROR', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.JS_ERROR,
-          message: 'JavaScript error occurred',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'JavaScript error occurred',
-          retryable: false,
-        });
-      });
-
-      it('should handle UNKNOWN_ERROR', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.UNKNOWN_ERROR,
-          message: 'Unknown error',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'An unknown error occurred',
-          retryable: false,
-        });
-      });
-
-      it('should handle SERVICE_UNAVAILABLE_ERROR as retryable', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.SERVICE_UNAVAILABLE_ERROR,
-          message: 'Service unavailable',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Service unavailable. Please try again later.',
-          retryable: true,
-        });
+        expect(errorHandler.toUiError(error)).toEqual({ messageKey, retryable });
       });
     });
 
     describe('unrecognized error codes', () => {
-      it('should return default error for unrecognized code', () => {
-        const error: ParsedError = {
-          code: 'SOME_RANDOM_CODE',
-          message: 'Some error',
-        };
+      it.each(['SOME_RANDOM_CODE', '', 'HTTP_404', 'HTTP_400', 'ERROR@#$%', 'http_401'])(
+        'maps %p to the generic retryless message key',
+        (code) => {
+          const error: ParsedError = { code, message: 'Some error' };
 
-        const result = errorHandler.handleAuthError(error);
+          expect(errorHandler.toUiError(error)).toEqual({
+            messageKey: 'errors.generic',
+            retryable: false,
+          });
+        }
+      );
 
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
-          retryable: false,
-        });
-      });
+      it('no longer recognizes the removed AUTH_INVALID code', () => {
+        const error: ParsedError = { code: 'AUTH_INVALID', message: 'Authentication failed' };
 
-      it('should return default error for empty code', () => {
-        const error: ParsedError = {
-          code: '',
-          message: 'Error message',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
-          retryable: false,
-        });
-      });
-
-      it('should return default error for HTTP_404', () => {
-        const error: ParsedError = {
-          code: 'HTTP_404',
-          message: 'Not found',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
-          retryable: false,
-        });
-      });
-
-      it('should return default error for HTTP_400', () => {
-        const error: ParsedError = {
-          code: 'HTTP_400',
-          message: 'Bad request',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
-          retryable: false,
-        });
-      });
-
-      it('should return default error for custom code', () => {
-        const error: ParsedError = {
-          code: 'CUSTOM_ERROR_CODE',
-          message: 'Custom error message',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
+        expect(errorHandler.toUiError(error)).toEqual({
+          messageKey: 'errors.generic',
           retryable: false,
         });
       });
     });
 
-    describe('error properties', () => {
-      it('should return UiError with displayMessage property', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
+    describe('message independence', () => {
+      it.each(['A'.repeat(10000), '', 'Помилка сервера'])(
+        'ignores the parsed message %#',
+        (message) => {
+          const error: ParsedError = { code: ERROR_CODES.HTTP_500, message };
 
-        const result = errorHandler.handleAuthError(error);
+          expect(errorHandler.toUiError(error).messageKey).toBe('errors.server');
+        }
+      );
 
-        expect(result).toHaveProperty('displayMessage');
-        expect(typeof result.displayMessage).toBe('string');
-      });
+      it.each([new Error('Original error'), { status: 401 }, 'string cause'])(
+        'ignores the cause %#',
+        (cause) => {
+          const error: ParsedError = { code: ERROR_CODES.HTTP_401, message: 'x', cause };
 
-      it('should return UiError with retryable property', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toHaveProperty('retryable');
-        expect(typeof result.retryable).toBe('boolean');
-      });
-
-      it('should always return retryable as false for auth errors', () => {
-        const errorCodes = [
-          ERROR_CODES.AUTH_INVALID,
-          ERROR_CODES.HTTP_401,
-          ERROR_CODES.HTTP_500,
-          ERROR_CODES.JS_ERROR,
-          ERROR_CODES.UNKNOWN_ERROR,
-        ];
-
-        errorCodes.forEach((code) => {
-          const error: ParsedError = { code, message: 'Test' };
-          const result = errorHandler.handleAuthError(error);
-          expect(result.retryable).toBe(false);
-        });
-      });
-    });
-
-    describe('error with cause property', () => {
-      it('should handle error with cause Error object', () => {
-        const originalError = new Error('Original error');
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Auth failed',
-          cause: originalError,
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Invalid credentials',
-          retryable: false,
-        });
-      });
-
-      it('should handle error with cause as object', () => {
-        const cause = { status: 401, message: 'Unauthorized' };
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_401,
-          message: 'Unauthorized',
-          cause,
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Unauthorized',
-          retryable: false,
-        });
-      });
-
-      it('should handle error with cause as string', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.JS_ERROR,
-          message: 'JS error',
-          cause: 'string error',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'JavaScript error occurred',
-          retryable: false,
-        });
-      });
-
-      it('should handle error with cause as server error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_500,
-          message: 'Server error',
-          cause: { status: 500, data: 'error' },
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Internal server error',
-          retryable: false,
-        });
-      });
-    });
-
-    describe('edge cases', () => {
-      it('should handle error with very long message', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'A'.repeat(10000),
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result.displayMessage).toBe('Invalid credentials');
-      });
-
-      it('should handle error with empty message', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: '',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result.displayMessage).toBe('Invalid credentials');
-      });
-
-      it('should handle error with Unicode characters in message', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Помилка автентифікації',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result.displayMessage).toBe('Invalid credentials');
-      });
-
-      it('should handle error with special characters in code', () => {
-        const error: ParsedError = {
-          code: 'ERROR@#$%',
-          message: 'Error',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result.displayMessage).toBe('Something went wrong. Please try again.');
-      });
-
-      it('should handle error code with different casing', () => {
-        const error: ParsedError = {
-          code: 'auth_invalid',
-          message: 'Auth failed',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        // Should not match due to case sensitivity
-        expect(result.displayMessage).toBe('Something went wrong. Please try again.');
-      });
+          expect(errorHandler.toUiError(error)).toEqual({
+            messageKey: 'errors.unauthorized',
+            retryable: false,
+          });
+        }
+      );
     });
 
     describe('consistency', () => {
-      it('should return same result for same error code', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
+      it('returns the same result for the same error code', () => {
+        const error: ParsedError = { code: ERROR_CODES.HTTP_401, message: 'Unauthorized' };
 
-        const result1 = errorHandler.handleAuthError(error);
-        const result2 = errorHandler.handleAuthError(error);
+        const results = Array.from({ length: 10 }, () => errorHandler.toUiError(error));
 
-        expect(result1).toEqual(result2);
-      });
-
-      it('should be deterministic', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_401,
-          message: 'Unauthorized',
-        };
-
-        const results = Array.from({ length: 10 }, () => errorHandler.handleAuthError(error));
-        const [firstResult] = results;
-        if (!firstResult) {
-          throw new Error('error handler produced no results');
-        }
-        const allSame = results.every(
-          (result) =>
-            result.displayMessage === firstResult.displayMessage &&
-            result.retryable === firstResult.retryable
-        );
-
-        expect(allSame).toBe(true);
-      });
-    });
-
-    describe('real-world scenarios', () => {
-      it('should handle login failure error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Invalid email or password',
-          cause: new Error('Login failed'),
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Invalid credentials',
-          retryable: false,
+        results.forEach((result) => {
+          expect(result).toEqual({ messageKey: 'errors.unauthorized', retryable: false });
         });
       });
 
-      it('should handle session timeout error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_401,
-          message: 'Session expired',
-          cause: { status: 401, message: 'Token expired' },
-        };
+      it('returns a UiError carrying a message key rather than display copy', () => {
+        const error: ParsedError = { code: ERROR_CODES.HTTP_401, message: 'Unauthorized' };
 
-        const result = errorHandler.handleAuthError(error);
+        const result: UiError = errorHandler.toUiError(error);
 
-        expect(result).toEqual({
-          displayMessage: 'Unauthorized',
-          retryable: false,
-        });
-      });
-
-      it('should handle server error during authentication', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_500,
-          message: 'Database connection failed',
-          cause: new Error('Connection timeout'),
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Internal server error',
-          retryable: false,
-        });
-      });
-
-      it('should handle network error', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.JS_ERROR,
-          message: 'Network request failed',
-          cause: new TypeError('Failed to fetch'),
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'JavaScript error occurred',
-          retryable: false,
-        });
-      });
-
-      it('should handle unexpected error format', () => {
-        const error: ParsedError = {
-          code: 'WEIRD_ERROR_FORMAT',
-          message: 'Something unexpected happened',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toEqual({
-          displayMessage: 'Something went wrong. Please try again.',
-          retryable: false,
-        });
-      });
-    });
-
-    describe('type safety', () => {
-      it('should return UiError type', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
-
-        const result: UiError = errorHandler.handleAuthError(error);
-
-        expect(result).toBeDefined();
-        expect(result.displayMessage).toBeDefined();
-        expect(result.retryable).toBeDefined();
-      });
-
-      it('should have properties defined in UiError interface', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        // TypeScript enforces readonly at compile-time, not runtime
-        expect(result.displayMessage).toBe('Invalid credentials');
-        expect(result.retryable).toBe(false);
-        expect(typeof result.displayMessage).toBe('string');
-        expect(typeof result.retryable).toBe('boolean');
-      });
-    });
-
-    describe('instance method behavior', () => {
-      it('handles auth errors when called on the instance', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.AUTH_INVALID,
-          message: 'Test',
-        };
-
-        const result = errorHandler.handleAuthError(error);
-
-        expect(result).toBeDefined();
-      });
-
-      it('does not throw when handling a known error code on the instance', () => {
-        const error: ParsedError = {
-          code: ERROR_CODES.HTTP_401,
-          message: 'Test',
-        };
-
-        expect(() => {
-          errorHandler.handleAuthError(error);
-        }).not.toThrow();
-      });
-    });
-
-    describe('all error codes coverage', () => {
-      it('should handle all defined error codes', () => {
-        const testCases: Array<[string, string]> = [
-          [ERROR_CODES.AUTH_INVALID, 'Invalid credentials'],
-          [ERROR_CODES.HTTP_401, 'Unauthorized'],
-          [ERROR_CODES.HTTP_500, 'Internal server error'],
-          [ERROR_CODES.JS_ERROR, 'JavaScript error occurred'],
-          [ERROR_CODES.UNKNOWN_ERROR, 'An unknown error occurred'],
-        ];
-
-        testCases.forEach(([code, expectedMessage]) => {
-          const error: ParsedError = { code, message: 'Test' };
-          const result = errorHandler.handleAuthError(error);
-          expect(result.displayMessage).toBe(expectedMessage);
-          expect(result.retryable).toBe(false);
-        });
+        expect(Object.keys(result).sort()).toEqual(['messageKey', 'retryable']);
       });
     });
   });
@@ -656,15 +231,15 @@ describe('ErrorHandler', () => {
   });
 
   describe('instance methods', () => {
-    it('should delegate handleAuthError to static implementation', () => {
+    it('maps on the instance it is called on', () => {
       const handler = new ErrorHandler(createObservability());
       const error: ParsedError = {
-        code: ERROR_CODES.AUTH_INVALID,
-        message: 'Auth failed',
+        code: ERROR_CODES.FORBIDDEN,
+        message: 'Forbidden',
       };
 
-      expect(handler.handleAuthError(error)).toEqual({
-        displayMessage: 'Invalid credentials',
+      expect(handler.toUiError(error)).toEqual({
+        messageKey: 'errors.forbidden',
         retryable: false,
       });
     });

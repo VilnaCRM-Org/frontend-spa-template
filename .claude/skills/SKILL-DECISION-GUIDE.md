@@ -206,7 +206,7 @@ Covers `make test-unit-client`, `make test-integration`, `make test-e2e`,
 **Use**: [testing-workflow](testing-workflow/SKILL.md).
 
 Routes to unit, E2E, visual, memory-leak, mutation, or load suites and
-explains environment selection (`TEST_ENV=client` vs `server`).
+explains environment selection (`TEST_ENV=client` for unit vs `TEST_ENV=integration`).
 
 ---
 
@@ -221,7 +221,10 @@ before writing or editing the UI code; ask for the Figma reference if none is kn
 **Use**: [frontend-component-development](frontend-component-development/SKILL.md).
 
 Enforces UI prefix, MUI + Emotion patterns, i18n (`en.json`, `uk.json`),
-RTK / RTK Query interactions, and route registration.
+server state through a repository over `HttpsClient` resolved with `useService`,
+client state in a Zustand store read through a selector hook
+([`docs/state-architecture.md`](../../docs/state-architecture.md)), and route
+registration.
 
 **ALSO**: [code-organization](code-organization/SKILL.md) for placement,
 [frontend-testing-workflow](frontend-testing-workflow/SKILL.md) for tests.
@@ -230,11 +233,11 @@ RTK / RTK Query interactions, and route registration.
 through `useService(TOKENS.X)` from `@/providers/di` — never `new MyService()`, never a
 value-import of an injectable service/repository/mapper/factory/handler (`import type` is
 fine). Register the class in the owning area's `di.ts` first. In tests, swap it by
-registering a mock against the token or jest-mocking `@/providers/di/use-service`. The auth
-render path, the route shell, and `src/index.tsx` are the container-free carve-outs — leave
-their module singletons alone; the root `UIErrorBoundary` needs none, because it takes its
-reporter by prop and imports only `src/lib/**` (issue #116). Hooks (`use-*.ts`) are outside
-the static gate but held to the same intent in review. See
+registering a mock against the token or jest-mocking `@/providers/di/use-service`. The
+`route-composer` / `route-mapper` singletons and `src/index.tsx` are the container-free
+carve-outs — leave their module singletons alone; the root `UIErrorBoundary` needs none,
+because it takes its reporter by prop and imports only `src/lib/**` (issue #116). Hooks
+(`use-*.ts`) are outside the static gate but held to the same intent in review. See
 [architecture](architecture/SKILL.md) for the enforcing rules.
 
 ---
@@ -252,8 +255,9 @@ Confirms `src/modules`, `src/features`, `src/components`, `src/services`,
 
 **Use**: [architecture](architecture/SKILL.md).
 
-Embeds the layered Component → Hook → Repository → API diagram, the
-module catalog, and every `dependency-cruiser` boundary rule. Use this when
+Embeds the layered Component → Hook → Repository → API diagram of the
+scaffolded `src/modules/example` feature and every `dependency-cruiser`
+boundary rule. Use this when
 `make lint-deps` fails or when a data flow crosses modules/services.
 
 **ALSO**: [code-organization](code-organization/SKILL.md) for the kebab-case
@@ -267,22 +271,24 @@ for the component/hook implementation.
 **Use**: [architecture](architecture/SKILL.md).
 
 Inside a logic directory (`src/services/**`, `src/utils/**`,
-`src/modules/*/store/**`, `src/modules/*/features/*/{repositories,stores,utils}/**`)
+`src/modules/*/{store,transformers}/**`,
+`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`)
 a class must **receive** its behavioral collaborators, never value-import and
 call them (issue #130). Decide in this order:
 
 1. Is the symbol used **only** as a type annotation? → `import type` (issue #88).
    Done — no token needed.
 2. Is it a **contract or data** module (tokens, `@/config/env`,
-   `@/routes/route-paths`, a domain/transport error class, a
-   constant map, a `response-schemas` zod contract, a `*-mutation` or `*-query` document, a
-   module/feature public barrel)? → value import is allowed as-is.
+   `@/routes/route-paths`, a domain/transport error class (`@/lib/api-errors`,
+   `http-error`), a constant map (`response-messages`, `error-codes`), a
+   type-only file, a module/feature public barrel)? → value import is allowed
+   as-is.
 3. Is it the **base class** you `extend`? → allowed, but keep the base a thin
    template and prefer composition for behavior.
-4. Is it a **behavioral third-party library** (Apollo, Sentry, `web-vitals`,
-   zod)? → wrap it behind an `@injectable()` adapter plus a token; only
-   `tsyringe`, `reflect-metadata`, and pure leaf utilities (`uuid`) are imported
-   directly.
+4. Is it a **behavioral third-party library** (Sentry, `web-vitals`)? → wrap
+   it behind an `@injectable()` adapter plus a token, as the observability
+   boundary does; zod schemas are passed to collaborators as data. Only
+   `tsyringe`, `reflect-metadata`, and `uuid` are imported directly.
 5. Otherwise it is a **behavioral collaborator** → add a token to the owning
    area's `tokens.ts`, register it in that area's `di.ts` (issue #109), and
    `@inject(TOKENS.X)` it.

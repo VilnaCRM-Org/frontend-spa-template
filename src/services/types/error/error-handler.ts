@@ -1,6 +1,6 @@
 export type ErrorLogger = Pick<Console, 'error'>;
 
 export interface UiError {
-  readonly displayMessage: string;
+  readonly messageKey: string;
   readonly retryable: boolean;
 }

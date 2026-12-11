@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import UITextLink from '@/components/ui-text-link';
 
@@ -58,5 +58,58 @@ describe('UITextLink', () => {
     );
 
     expect(visitedStyle?.getPropertyValue('color')).toBe('#1EAEFF');
+  });
+
+  describe('inline variant', () => {
+    const inlineLabel: string = 'Contributing guide';
+
+    it('draws the accessible link colour, underlined, in the surrounding type', () => {
+      render(
+        <UITextLink href="/docs" variant="inline">
+          {inlineLabel}
+        </UITextLink>
+      );
+
+      const link = screen.getByRole('link', { name: inlineLabel });
+      const style = getComputedStyle(link);
+      const baseRule = ruleFor(link, '');
+
+      expect(style.color).toBe('rgb(0, 116, 181)');
+      expect(style.textDecoration).toBe('underline');
+      expect(baseRule?.getPropertyValue('font-family')).toBe('inherit');
+      expect(baseRule?.getPropertyValue('font-size')).toBe('inherit');
+      expect(baseRule?.getPropertyValue('font-weight')).toBe('inherit');
+      expect(baseRule?.getPropertyValue('line-height')).toBe('inherit');
+    });
+
+    it('keeps the accessible colour once the link is visited', () => {
+      render(
+        <UITextLink href="/docs" variant="inline">
+          {inlineLabel}
+        </UITextLink>
+      );
+
+      const visitedStyle = ruleFor(
+        screen.getByRole('link', { name: inlineLabel }),
+        ':visited:not(:hover):not(:active)'
+      );
+
+      expect(visitedStyle?.getPropertyValue('color')).toBe('#0074B5');
+    });
+
+    it('hands a click to the given handler', () => {
+      const onClick = jest.fn((event: { preventDefault: () => void }) => {
+        event.preventDefault();
+      });
+
+      render(
+        <UITextLink href="/docs" variant="inline" onClick={onClick}>
+          {inlineLabel}
+        </UITextLink>
+      );
+      fireEvent.click(screen.getByRole('link', { name: inlineLabel }));
+
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -3,10 +3,10 @@ import { Outlet } from 'react-router';
 
 import RouteFallback from '@/components/route-fallback';
 
-import useRootLayoutDir from './use-root-layout-dir';
+import useDocumentLocale from './use-document-locale';
 
 export default function RootLayout(): JSX.Element {
-  useRootLayoutDir();
+  useDocumentLocale();
   return (
     <Suspense fallback={<RouteFallback />}>
       <Outlet />

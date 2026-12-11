@@ -21,7 +21,7 @@ const pageElementMatcher =
     );
 
 /**
- * Route-level WCAG 2.1 AA gate for the Playwright suites: scans the current document with the
+ * Route-level WCAG 2.2 AA gate for the Playwright suites: scans the current document with the
  * shared tag set and fails on any violation not covered by the allowlist.
  */
 export default async function expectNoAxeViolations(page: Page): Promise<void> {
@@ -38,6 +38,6 @@ export default async function expectNoAxeViolations(page: Page): Promise<void> {
       help: violation.helpUrl,
       targets: violation.nodes.map((node) => node.target),
     })),
-    'WCAG 2.1 AA axe violations'
+    'WCAG 2.2 AA axe violations'
   ).toEqual([]);
 }

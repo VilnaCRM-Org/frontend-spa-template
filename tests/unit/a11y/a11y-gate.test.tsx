@@ -43,12 +43,16 @@ describe('the component-level axe gate really fails (issue #118)', () => {
 });
 
 describe('the WCAG tag set and the jsdom carve-out', () => {
-  it('binds the gate to WCAG 2.1 A + AA and nothing advisory', () => {
-    expect([...WCAG_AA_TAGS]).toEqual(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']);
+  it('binds the gate to WCAG 2.2 A + AA and nothing advisory', () => {
+    expect([...WCAG_AA_TAGS]).toEqual(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
   });
 
-  it('carves out only the two rules jsdom cannot evaluate', () => {
-    expect([...JSDOM_INCAPABLE_RULES]).toEqual(['color-contrast', 'link-in-text-block']);
+  it('carves out only the three layout rules jsdom cannot evaluate', () => {
+    expect([...JSDOM_INCAPABLE_RULES]).toEqual([
+      'color-contrast',
+      'link-in-text-block',
+      'target-size',
+    ]);
   });
 });
 

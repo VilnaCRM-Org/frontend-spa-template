@@ -3,6 +3,7 @@ import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
 
 const BASE_TITLE = 'VilnaCRM';
+const MAIN_LANGUAGE = 'uk';
 
 const homeTitle: string = t('home.title');
 const homeHeading: string = t('home.heading');
@@ -32,6 +33,10 @@ test.describe('Home page E2E Tests', () => {
     await expect(main.getByText(homeDescription, { exact: true })).toBeVisible();
   });
 
+  test('marks the document with the language it renders', async ({ page }) => {
+    await expect(page.locator('html')).toHaveAttribute('lang', MAIN_LANGUAGE);
+  });
+
   test('holds only the example and documentation links inside main', async ({ page }) => {
     const main = page.getByRole('main');
 
@@ -42,7 +47,7 @@ test.describe('Home page E2E Tests', () => {
   test('opens the example module from its link', async ({ page }) => {
     await page.getByRole('main').getByRole('link', { name: exampleLinkLabel }).click();
 
-    await expect(page).toHaveURL((url) => url.pathname === '/example/example-list');
+    await expect(page).toHaveURL((url) => url.pathname === ROUTE_PATHS.exampleList);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 

@@ -7,11 +7,12 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import Home from '@/features/home';
 import localization from '@/i18n/localization.json';
 import exampleListRoutes from '@/modules/example/features/example-list/routes';
+import ROUTE_PATHS from '@/routes/route-paths';
 import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 
 const en = localization.en.translation.home;
 const uk = localization.uk.translation.home;
-const exampleListPath = '/example/example-list';
+const exampleListPath: string = ROUTE_PATHS.exampleList;
 const repository = 'https://github.com/VilnaCRM-Org/frontend-spa-template';
 
 function renderHome(locale: 'en' | 'uk' = 'en'): void {
@@ -80,6 +81,7 @@ describe('Home getting-started section', () => {
 
 describe('Home example-module section', () => {
   it('points at the route the example module registers', () => {
+    expect(exampleListPath).toBe('/example/example-list');
     expect(exampleListRoutes.routes.map((route) => route.path)).toContain(exampleListPath);
   });
 
@@ -132,7 +134,10 @@ describe('Home documentation section', () => {
   it('draws the documentation links in the accessible link colour', () => {
     renderHome();
 
-    expect(screen.getByRole('link', { name: en.docs.adr })).toHaveStyle({ color: '#0074B5' });
+    expect(screen.getByRole('link', { name: en.docs.adr })).toHaveStyle({
+      color: '#0074B5',
+      textDecoration: 'underline',
+    });
   });
 
   it('renders the Ukrainian documentation labels', () => {

@@ -6,7 +6,6 @@ const HTTP_TOKENS = Object.freeze({
   HttpClientFactory: Symbol('HttpClientFactory'),
   HttpErrorGuard: Symbol('HttpErrorGuard'),
   RequestDeadlineFactory: Symbol('RequestDeadlineFactory'),
-  DeadlineFetchAdapter: Symbol('DeadlineFetchAdapter'),
   HttpsClientDeps: Symbol('HttpsClientDeps'),
 } as const);
 

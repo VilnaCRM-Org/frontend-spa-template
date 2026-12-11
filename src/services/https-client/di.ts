@@ -7,7 +7,6 @@ import type RequestRetryService from '@/services/resilience/request-retry-servic
 import RESILIENCE_TOKENS from '@/services/resilience/tokens';
 import type { HttpsClientDeps } from '@/services/types/https-client/https-client-deps';
 
-import DeadlineFetchAdapter from './deadline-fetch-adapter';
 import FetchHttpsClient from './fetch-https-client';
 import HttpErrorGuard from './http-error-guard';
 import HttpErrorResponseParser from './http-error-response-parser';
@@ -32,7 +31,6 @@ class HttpClientRegistrar implements ModuleRegistrar {
     container.register(HTTP_TOKENS.RequestDeadlineFactory, {
       useValue: new RequestDeadlineFactory(env.get().requestTimeoutMs),
     });
-    container.registerSingleton(HTTP_TOKENS.DeadlineFetchAdapter, DeadlineFetchAdapter);
     container.register<HttpsClientDeps>(HTTP_TOKENS.HttpsClientDeps, {
       useFactory: (c) => ({
         requestConfigBuilder: c.resolve<HttpRequestConfigBuilder>(

@@ -9,7 +9,6 @@ import boundaryErrorReporter from '@/services/error-reporting/boundary-error-rep
 import errorReportingRegistrar from '@/services/error-reporting/di';
 import ObservabilityErrorReporter from '@/services/error-reporting/observability-error-reporter';
 import ERROR_REPORTING_TOKENS from '@/services/error-reporting/tokens';
-import DeadlineFetchAdapter from '@/services/https-client/deadline-fetch-adapter';
 import httpClientRegistrar from '@/services/https-client/di';
 import FetchHttpsClient from '@/services/https-client/fetch-https-client';
 import HttpErrorGuard from '@/services/https-client/http-error-guard';
@@ -130,7 +129,6 @@ describe('https client composition root', () => {
     HTTP_TOKENS.HttpResponseProcessor,
     HTTP_TOKENS.HttpClientFactory,
     HTTP_TOKENS.RequestDeadlineFactory,
-    HTTP_TOKENS.DeadlineFetchAdapter,
     HTTP_TOKENS.HttpsClientDeps,
     HTTP_TOKENS.HttpsClient,
   ];
@@ -163,7 +161,6 @@ describe('https client composition root', () => {
     expect(child.resolve(HTTP_TOKENS.RequestDeadlineFactory)).toBeInstanceOf(
       RequestDeadlineFactory
     );
-    expect(child.resolve(HTTP_TOKENS.DeadlineFetchAdapter)).toBeInstanceOf(DeadlineFetchAdapter);
     expect(child.resolve(HTTP_TOKENS.HttpsClient)).toBeInstanceOf(FetchHttpsClient);
   });
 

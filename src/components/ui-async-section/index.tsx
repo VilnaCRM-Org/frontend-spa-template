@@ -22,11 +22,13 @@ export default function UIAsyncSection({
   count,
   children,
   headingLevel = 'h1',
+  headingRef,
 }: UIAsyncSectionProps): JSX.Element {
   const { t } = useTranslation();
   const [announce, setAnnounce] = useState(false);
   const status = t(`${namespace}.${statusSuffix(isLoading, hasError, count)}`);
   const isReady = !isLoading && !hasError && count > 0;
+  const headingSx = { '&:focus': { outline: 'none' } };
 
   useEffect(
     () => {
@@ -38,7 +40,13 @@ export default function UIAsyncSection({
 
   return (
     <section>
-      <UITypography component={headingLevel} variant="h4">
+      <UITypography
+        component={headingLevel}
+        variant="h4"
+        ref={headingRef}
+        tabIndex={headingRef === undefined ? undefined : -1}
+        sx={headingSx}
+      >
         {t(`${namespace}.title`)}
       </UITypography>
       {isReady ? children : <UITypography>{status}</UITypography>}

@@ -21,30 +21,36 @@ by the generator and `.dependency-cruiser.js`. See `docs/scaffolding.md`.
 ```text
 src/
   modules/
-    user/
+    example/
       config/
       features/
-        auth/
+        example-list/
           assets/
           components/
+          data-providers/
           hooks/
           i18n/
           repositories/
           routes/
           stores/
+          transformers/
           types/
           utils/
       hooks/
       lib/
       store/
+      transformers/
       types/
       utils/
   components/
-  services/
-  stores/
   config/
-  routes/
+  features/
+  hooks/
+  lib/
   providers/
+  routes/
+  services/
+  styles/
   utils/
 ```
 
@@ -71,26 +77,26 @@ All rules below are enforced by `dependency-cruiser` (see
 
 - All source paths are lowercase. No uppercase letters in file or folder
   names anywhere under `src/` or `tests/` (rule: `no-uppercase-paths`).
-- Module names under `src/modules/` are lowercase kebab-case — `user`,
-  `back-to-main` — not `User` or `BackToMain` (`src-module-name-kebab-case`).
+- Module names under `src/modules/` are lowercase kebab-case — `example`,
+  `back-to-main` — not `Example` or `BackToMain` (`src-module-name-kebab-case`).
 - Feature names under `src/modules/*/features/` are lowercase kebab-case —
-  `auth`, not `Auth` (`src-feature-name-kebab-case`).
+  `example-list`, not `ExampleList` (`src-feature-name-kebab-case`).
 - Files and folders inside a feature are kebab-case
-  (`components/form-section/inert-box.tsx`,
-  `repositories/login-repository.ts`).
+  (`components/example-list-panel/index.tsx`,
+  `repositories/example-list-repository-impl.ts`).
 - A logic file is named after the class it exports, kebab-cased
   (`ApiErrorGuard` → `api-error-guard.ts`); the class itself follows the
   role → pattern-suffix table in `config/class-naming-policy.js` (issue #129).
   Unlike the path rules above, this one is enforced by ESLint
   (`no-restricted-syntax`, `make lint-eslint`), not by dependency-cruiser.
 - Feature hook files must be `index.*` or `use-<kebab>.*`
-  (`use-login-switcher.ts`) — enforced by `feature-hooks-file-convention`.
+  (`use-example-list.ts`) — enforced by `feature-hooks-file-convention`.
 - Module root may only contain: `config`, `features`, `hooks`, `lib`,
-  `store`, `types`, `utils` (`module-allowed-folders`). Use `lib/` or
-  `utils/` instead of `helpers/`.
-- Feature root may only contain: `assets`, `components`, `hooks`, `i18n`,
-  `repositories`, `routes`, `stores`, `types`, `utils`
-  (`feature-allowed-folders`). Do not add `api/` or `helpers/` — data access
+  `store`, `transformers`, `types`, `utils` (`module-allowed-folders`). Use
+  `lib/` or `utils/` instead of `helpers/`.
+- Feature root may only contain: `assets`, `components`, `data-providers`,
+  `hooks`, `i18n`, `repositories`, `routes`, `stores`, `transformers`, `types`,
+  `utils` (`feature-allowed-folders`). Do not add `api/` or `helpers/` — data access
   is `repositories/`. Feature-scoped state is `stores/` (plural); the
   module-wide store is `store/` (singular) at the module root.
 - Test module and feature folder names under `tests/{e2e,integration,unit}/
@@ -101,7 +107,9 @@ modules/` are lowercase kebab-case (`tests-module-name-lowercase`,
   but their files and folders stay kebab-case (`ui-button/index.tsx`).
 - Hook identifiers are `useSomething`; hook files are `use-something.ts`.
 - Helpers: specific names, not `helper`, `misc`, or `utils` catch-alls.
-- Redux slices and thunks: name by the module action they represent.
+- Zustand stores: one store per `use-<noun>-store.ts` hook file, created with
+  `create<State>()(…)` and read through a selector hook
+  (`docs/state-architecture.md`).
 - Test files: match the subject and environment.
 
 ## Avoid

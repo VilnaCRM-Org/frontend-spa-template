@@ -1,6 +1,5 @@
 export const ERROR_CODES = {
   // Core / backend
-  AUTH_INVALID: 'AUTH_INVALID',
   HTTP_401: 'HTTP_401',
   HTTP_500: 'HTTP_500',
   JS_ERROR: 'JS_ERROR',

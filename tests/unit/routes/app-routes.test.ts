@@ -8,6 +8,20 @@ jest.mock('@/features/home', () => ({
   },
 }));
 
+jest.mock('@/features/privacy-policy', () => ({
+  __esModule: true,
+  default: function MockPrivacyPolicy(): null {
+    return null;
+  },
+}));
+
+jest.mock('@/features/terms-of-use', () => ({
+  __esModule: true,
+  default: function MockTermsOfUse(): null {
+    return null;
+  },
+}));
+
 jest.mock('@/components/forbidden/forbidden', () => ({
   __esModule: true,
   default: function MockForbidden(): null {
@@ -39,21 +53,25 @@ describe('app shell route contract', () => {
     expect(contract.id).toBe('app.shell');
   });
 
-  it('declares home first, then the error pages, with the catch-all last', async () => {
+  it('declares home, the legal pages, then the error pages, with the catch-all last', async () => {
     const { routes } = await loadContract();
 
     expect(routes.map(({ path, index }) => (index === true ? 'index' : path))).toEqual([
       'index',
+      '/privacy-policy',
+      '/terms-of-use',
       '/forbidden',
       '/server-error',
       '*',
     ]);
   });
 
-  it('renders home in the app shell and every error page standalone', async () => {
+  it('renders home and the legal pages in the app shell, every error page standalone', async () => {
     const { routes } = await loadContract();
 
     expect(routes.map(({ layout }) => layout ?? 'shell')).toEqual([
+      'shell',
+      'shell',
       'shell',
       'standalone',
       'standalone',
@@ -63,6 +81,8 @@ describe('app shell route contract', () => {
 
   it.each([
     ['index', 'MockHome'],
+    ['/privacy-policy', 'MockPrivacyPolicy'],
+    ['/terms-of-use', 'MockTermsOfUse'],
     ['/forbidden', 'MockForbidden'],
     ['/server-error', 'MockServerError'],
     ['*', 'MockNotFound'],

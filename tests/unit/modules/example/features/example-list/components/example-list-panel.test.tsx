@@ -9,12 +9,15 @@ import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 
 const copy = localization.en.translation.example_list;
 
-async function renderPanel(items: readonly ExampleListItem[], isLoading = false): Promise<void> {
+async function renderPanel(
+  items: readonly ExampleListItem[],
+  { isLoading = false, hasError = false }: { isLoading?: boolean; hasError?: boolean } = {}
+): Promise<void> {
   const { default: ExampleListPanel } =
     await import('@/modules/example/features/example-list/components/example-list-panel');
   render(
     <I18nextProvider i18n={createLocaleI18n('en')}>
-      <ExampleListPanel items={items} isLoading={isLoading} hasError={false} />
+      <ExampleListPanel items={items} isLoading={isLoading} hasError={hasError} />
     </I18nextProvider>
   );
 }
@@ -39,10 +42,18 @@ describe('ExampleListPanel', () => {
   });
 
   it('announces the loading status and renders no list item while the examples load', async () => {
-    await renderPanel([], true);
+    await renderPanel([], { isLoading: true });
 
     expect(screen.getAllByText(copy.loading).length).toBeGreaterThan(0);
     expect(screen.queryByText(copy.empty)).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+
+  it('shows the localized error and renders no list item when loading failed', async () => {
+    await renderPanel([{ id: buildToken(), title: buildToken() }], { hasError: true });
+
+    expect(screen.getAllByText(copy.error).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
   });
 });

@@ -1,12 +1,13 @@
 # Accessibility acceptance standard
 
-**Conformance target: WCAG 2.1 Level AA.** Every page and component this repository ships must
+**Conformance target: WCAG 2.2 Level AA.** Every page and component this repository ships must
 meet it, and the gates below (issue #118) make that a merge condition rather than a review
 opinion. The palette exceptions tracked in #276 (the `A11Y_EXCEPTIONS` entries below) are known
-non-conformances kept by owner decision, not passes. WCAG 2.2 AA (`wcag22aa`, in practice the
-`target-size` rule) is the next ratchet; the
-touch-target check on the footer links in `tests/e2e/mobile/` already covers part of it, and the
-remaining under-sized controls are tracked as design work.
+non-conformances kept by owner decision, not passes. The one WCAG 2.2 criterion axe tests
+automatically, 2.5.8 Target Size (Minimum), is its `target-size` rule, which the route lane runs;
+the touch-target checks on the footer links and the 404 home link in `tests/e2e/mobile/` hold
+the same 24 px floor on emulated touch devices. The other 2.2 additions cannot be detected
+automatically and are part of the definition of done below.
 
 ## What is enforced
 
@@ -30,17 +31,21 @@ accessibility scores on `/`, `/forbidden`, `/server-error` and the catch-all 404
 (`/definitely-not-a-route`) as a second signal, not the primary gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
-`wcag21aa`; both axe layers import it and no test re-declares it. `best-practice` rules are
+`wcag21aa`, `wcag22aa`; both axe layers import it and no test re-declares it. axe-core tags no
+rule `wcag22a` (the 2.2 Level A additions are not machine-testable), so the set carries no such
+tag. `best-practice` rules are
 advisory and are not part of the gate: in jsdom they false-fail every rendered fragment
 (`region`, `landmark-one-main`, `page-has-heading-one`), and at route level the one worth
 enforcing — no positive `tabindex` — is asserted explicitly by the route spec instead.
 
-**The Jest lane cannot judge colour.** jsdom performs no layout and has no canvas, so
-`color-contrast` and `link-in-text-block` are disabled there ([`JSDOM_INCAPABLE_RULES`][config]);
-axe-core 4.13 would otherwise report the gap through `console.error`, which the console gate
-turns into a failure. WCAG 1.4.3 is owned by the Playwright lane, which runs in real browsers. A
-green component test is therefore evidence of names, roles, states, labels and structure — never
-of contrast.
+**The Jest lane cannot judge colour or size.** jsdom performs no layout and has no canvas, so
+`color-contrast`, `link-in-text-block` and `target-size` are disabled there
+([`JSDOM_INCAPABLE_RULES`][config]). For the two colour rules axe-core 4.13 would otherwise
+report the gap through `console.error`, which the console gate turns into a failure;
+`target-size` would measure every box as zero-sized and pass it unmeasured. WCAG 1.4.3 and 2.5.8
+are owned by the Playwright lane, which runs in real browsers. A green component test is
+therefore evidence of names, roles, states, labels and structure — never of contrast or target
+size.
 
 ## Definition of done for a page or component
 
@@ -59,6 +64,12 @@ A change is accessibility-done when all of the following hold, in addition to th
   the accessibility tree (1.1.1).
 - Text contrast is at least 4.5:1, large text and UI component boundaries at least 3:1 (1.4.3,
   1.4.11). Colour is never the only carrier of meaning (1.4.1).
+- Every pointer target is at least 24 by 24 CSS px, or spaced so a 24 px circle centred on it
+  meets no other target (2.5.8). A focused control is never wholly hidden by sticky content
+  (2.4.11). A drag has a single-pointer alternative (2.5.7). A multi-step flow never asks again
+  for what the user already entered (3.3.7), and authentication needs no cognitive function test
+  such as recalling or transcribing a code (3.3.8). Help offered on several pages sits in the
+  same relative place on each (3.2.6).
 - Content that changes without a page load is announced through a live region when it matters
   (`UILiveStatus`), and never through two competing mechanisms (4.1.3).
 - New routes are added to the route-coverage manifest, so the route scan reaches them, and to

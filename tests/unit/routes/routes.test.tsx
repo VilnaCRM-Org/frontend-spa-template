@@ -78,6 +78,16 @@ jest.mock('@/components/server-error/server-error', () => ({
   default: (): ReactElement => <div>server error page</div>,
 }));
 
+jest.mock('@/features/privacy-policy', () => ({
+  __esModule: true,
+  default: (): ReactElement => <div>privacy policy page</div>,
+}));
+
+jest.mock('@/features/terms-of-use', () => ({
+  __esModule: true,
+  default: (): ReactElement => <div>terms of use page</div>,
+}));
+
 jest.mock('@/features/home', () => ({
   __esModule: true,
   default: (): ReactElement => {
@@ -132,6 +142,16 @@ describe('routes', () => {
     expect(await screen.findByText('home page')).toBeInTheDocument();
     expect(screen.getByRole('main')).toContainElement(screen.getByText('home page'));
     void RouterProvider;
+  });
+
+  it.each([
+    ['/privacy-policy', 'privacy policy page'],
+    ['/terms-of-use', 'terms of use page'],
+  ])('renders the legal page at %s through AppLayout', async (path, text) => {
+    renderAt(path);
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('main')).toContainElement(screen.getByText(text));
   });
 
   it('renders the route error boundary inside AppLayout when a page throws (#116)', async () => {

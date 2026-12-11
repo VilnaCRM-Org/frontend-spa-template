@@ -29,7 +29,7 @@ description: Use when writing or fixing Jest, Testing Library, Playwright, or vi
 
 - Use accessible locators first: role, label, text, and test IDs where needed.
 - Keep setup state explicit.
-- Use Mockoon-backed responses from `docker-compose.test.yml`.
+- Use Mockoon-backed responses from the `mockoon` service in `docker-compose.yml`.
 - Prefer page helpers only when they remove real duplication.
 
 ## Mobile Device & Touch Lane

@@ -57,12 +57,12 @@ import {
   | `ui-back-to-main`               | `src/components/ui-back-to-main/index.tsx` |
   | `ui-link` (`appearance="text"`) | `src/components/ui-text-link/index.tsx`    |
 
-  The `ui-link` subpath is adopted for the standalone text link only: its seam is
-  `ui-text-link`, never the local `src/components/ui-link`, which stays local (R2 R5 R17). A
-  seam passes its props through `React.createElement` or by name, never as a JSX spread, which
-  `react/jsx-props-no-spreading` rejects. The back-to-main and text-link seams ship with stories
-  and tests but no page of the template renders them yet; they are kept for the modules a service
-  adds.
+  The `ui-link` subpath is adopted for the text link only: its seam is `ui-text-link`, never
+  the local `src/components/ui-link`, which stays local (R2 R5 R17). A seam passes its props
+  through `React.createElement` or by name, never as a JSX spread, which
+  `react/jsx-props-no-spreading` rejects. The home page renders the text link (its inline
+  variant, and through `UIRouterTextLink` for the in-app example route); the back-to-main seam
+  ships with stories and tests but no page of the template renders it yet.
 
 - **Theme subpath:** `ui-breakpoints` is read by named export only: `crmBreakpointsTheme` and
   `heightBreakpoints`, in `src/components/ui-breakpoints/index.ts`.
@@ -250,24 +250,24 @@ revision listed `ui-back-to-main` under R3; that was wrong: it and its container
 `lg` and `xl`, which are 768, 1024 and 1440 in both breakpoint sets, and its text-variant button
 has no `sm` rule.
 
-| Primitive or theme                                      | Status  | Reason        |
-| ------------------------------------------------------- | ------- | ------------- |
-| `ui-breakpoints`                                        | adopted | named exports |
-| `ui-container`                                          | adopted | -             |
-| `ui-typography`                                         | adopted | -             |
-| `ui-back-to-main`                                       | adopted | -             |
-| `ui-text-link` (toolkit `ui-link`, `appearance="text"`) | adopted | -             |
-| `ui-button`, `ui-link-button`                           | local   | R2 R3 R13 R14 |
-| `ui-footer`                                             | local   | R16           |
-| `ui-link`                                               | local   | R2 R5 R17     |
-| `ui-color-theme`                                        | local   | R9            |
-| `error-boundary`                                        | local   | R7            |
-| `ui-live-status`                                        | local   | R8            |
-| `ui-offline-notice`                                     | local   | R8            |
-| `ui-async-section`, `route-fallback`                    | local   | R8            |
-| layouts, not-found, forbidden, server-error, error-page | local   | R8            |
-| `render-with-theme`                                     | local   | R8            |
-| `src/styles/theme.ts` (app theme)                       | local   | R8            |
+| Primitive or theme                                                  | Status  | Reason        |
+| ------------------------------------------------------------------- | ------- | ------------- |
+| `ui-breakpoints`                                                    | adopted | named exports |
+| `ui-container`                                                      | adopted | -             |
+| `ui-typography`                                                     | adopted | -             |
+| `ui-back-to-main`                                                   | adopted | -             |
+| `ui-text-link` (toolkit `ui-link`, `appearance="text"`)             | adopted | -             |
+| `ui-button`, `ui-link-button`                                       | local   | R2 R3 R13 R14 |
+| `ui-footer`                                                         | local   | R16           |
+| `ui-link`                                                           | local   | R2 R5 R17     |
+| `ui-color-theme`                                                    | local   | R9            |
+| `error-boundary`                                                    | local   | R7            |
+| `ui-live-status`                                                    | local   | R8            |
+| `ui-offline-notice`                                                 | local   | R8            |
+| `ui-async-section`, `route-fallback`                                | local   | R8            |
+| layouts, not-found, forbidden, server-error, error-page, legal-page | local   | R8            |
+| `render-with-theme`                                                 | local   | R8            |
+| `src/styles/theme.ts` (app theme)                                   | local   | R8            |
 
 `ui-color-theme` stays local until a consumer reads a toolkit-only palette key, or upstream
 ships a distinct palette; either one reverses R9.
@@ -365,17 +365,24 @@ the two tags and held by each seam's unit test:
 1439.95 px, `#1EAEFF`, no underline in any state, and a 2 px `#404142` focus outline on
 `:focus-visible`. `appearance="text"` drops the fixed 1130 px font-size rule (R17) and the `sm`
 rule, so neither applies to it. It is adopted behind a narrow seam, `src/components/ui-text-link`
-(`UITextLink`, `href` and `children` only). The local `ui-link` keeps its own seam and stays on
-the register. One local delta sits on the seam: `src/index.css` paints every `a:visited` with
+(`UITextLink`: `href`, `children`, `variant` and `onClick`). The local `ui-link` keeps its own
+seam and stays on the register. `UIRouterTextLink` (`src/components/ui-router-text-link`) wraps
+the seam for an in-app route: it resolves `to` with the router's `useHref` and hands
+`useLinkClickHandler` to `onClick`, so a plain click navigates client-side and a modified click
+still opens a new tab. One local delta sits on the seam: `src/index.css` paints every `a:visited` with
 `--mui-palette-deep-blue`, which outranks the toolkit's class-only colour, so the seam passes `sx`
 that keeps `#1EAEFF` on `:visited:not(:hover):not(:active)` (the toolkit hover and active colours
 still apply), as the error-page home link already does.
 
 **Accessibility conflict.** The brand tone is 2.45:1 on white, and its toolkit hover `#297FFF`
 3.77:1, both under the 4.5:1 of SC 1.4.3. This is the product owner's choice (toolkit DEV-67).
-No route renders the text link today, so `A11Y_EXCEPTIONS` carries no entry for it; a page that
-renders it either takes the accessible alternative, `tone="accessible"` (`#0074B5`, 5.04:1), or
-adds a scoped entry tracked under CRM issue #276 through the
+The default `standalone` variant draws that brand link. The `inline` variant is the accessible
+alternative: `tone="accessible"` (`#0074B5`, 5.04:1, hover `#00588A`), always underlined so it
+is told apart from body text by more than colour (SC 1.4.1), in the surrounding type
+(`responsiveSize={false}` and `inherit` font properties), and it keeps `#0074B5` on `:visited`.
+The home page renders only the inline variant, so `A11Y_EXCEPTIONS` carries no entry for the
+text link; a page that renders the standalone variant either switches to `inline` or adds a
+scoped entry tracked under CRM issue #276 through the
 [exception process](accessibility/acceptance-standard.md#exception-process) — never a rule-wide
 exception.
 

@@ -8,62 +8,58 @@ import type { ObservabilityService } from '@/services/types/observability/observ
 import type ParsedError from '@/utils/error/types';
 
 const errorMap: Record<ErrorCode, UiError> = {
-  [ERROR_CODES.AUTH_INVALID]: {
-    displayMessage: 'Invalid credentials',
-    retryable: false,
-  },
   [ERROR_CODES.HTTP_401]: {
-    displayMessage: 'Unauthorized',
+    messageKey: 'errors.unauthorized',
     retryable: false,
   },
   [ERROR_CODES.HTTP_500]: {
-    displayMessage: 'Internal server error',
+    messageKey: 'errors.server',
     retryable: false,
   },
-  [ERROR_CODES.JS_ERROR]: { displayMessage: 'JavaScript error occurred', retryable: false },
-  [ERROR_CODES.UNKNOWN_ERROR]: { displayMessage: 'An unknown error occurred', retryable: false },
+  [ERROR_CODES.JS_ERROR]: { messageKey: 'errors.client', retryable: false },
+  [ERROR_CODES.UNKNOWN_ERROR]: { messageKey: 'errors.unknown', retryable: false },
   AUTHENTICATION_ERROR: {
-    displayMessage: 'Invalid credentials',
+    messageKey: 'errors.authentication',
     retryable: false,
   },
   VALIDATION_ERROR: {
-    displayMessage: 'Invalid data provided',
+    messageKey: 'errors.validation',
     retryable: false,
   },
   CONFLICT_ERROR: {
-    displayMessage: 'Resource already exists',
+    messageKey: 'errors.conflict',
     retryable: false,
   },
   SERVER_ERROR: {
-    displayMessage: 'Internal server error',
+    messageKey: 'errors.server',
     retryable: true,
   },
   SERVICE_UNAVAILABLE_ERROR: {
-    displayMessage: 'Service unavailable. Please try again later.',
+    messageKey: 'errors.service_unavailable',
     retryable: true,
   },
   NETWORK_ERROR: {
-    displayMessage: 'Network error. Please check your connection.',
+    messageKey: 'errors.network',
     retryable: true,
   },
   FORBIDDEN: {
-    displayMessage: 'Access forbidden',
+    messageKey: 'errors.forbidden',
     retryable: false,
   },
   NOT_FOUND: {
-    displayMessage: 'Resource not found',
+    messageKey: 'errors.not_found',
     retryable: false,
   },
   TIMEOUT: {
-    displayMessage: 'Request timed out',
+    messageKey: 'errors.timeout',
     retryable: true,
   },
   RATE_LIMITED: {
-    displayMessage: 'Too many requests. Please slow down.',
+    messageKey: 'errors.rate_limited',
     retryable: true,
   },
   CANCELLED: {
-    displayMessage: 'Request was cancelled',
+    messageKey: 'errors.cancelled',
     retryable: false,
   },
 };
@@ -81,10 +77,10 @@ export class ErrorHandler {
     this.logger = logger ?? console;
   }
 
-  public handleAuthError(error: ParsedError): UiError {
+  public toUiError(error: ParsedError): UiError {
     return (
       errorMap[error.code as ErrorCode] ?? {
-        displayMessage: 'Something went wrong. Please try again.',
+        messageKey: 'errors.generic',
         retryable: false,
       }
     );

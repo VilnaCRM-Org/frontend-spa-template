@@ -14,41 +14,38 @@ enforces: how a feature is layered and which boundaries are
 ## Layered Architecture (the one diagram to internalize)
 
 Every feature follows the same Component → Hook → Repository → API flow,
-illustrated by the onboarding feature:
+illustrated by the scaffolded `example-list` feature of `src/modules/example`:
 
 ```mermaid
 flowchart TD
   api["API<br/>[Software System]"]
-  graphQLRepository["GraphQLRepository<br/>[Repository]"]
-  stepProvider["StepProvider<br/>[Data provider]"]
-  graphQLStepperInformer["GraphQLStepperInformer<br/>[Transformer]"]
-  onboarding["Onboarding<br/>[Component]"]
-  reactHook["React hook"]
-  mutation["Mutation<br/>[GraphQL]"]
-  stepper["Stepper<br/>[Component]"]
-  content["Content<br/>[Component]"]
-  state["State<br/>[Zustand]"]
-  tariff["Tariff<br/>[Component]"]
-  payment["Payment<br/>[Component]"]
+  page["ExampleList<br/>[Component]"]
+  panel["ExampleListPanel<br/>[Component]"]
+  section["UIAsyncSection<br/>[Shared component]"]
+  hook["useExampleList<br/>[React hook]"]
+  asyncList["useAsyncList<br/>[Shared hook]"]
+  loader["ExampleListRepositoryLoader<br/>[Loader]"]
+  container["DI container<br/>[tsyringe]"]
+  repository["ExampleListRepositoryImpl<br/>[Repository]"]
+  httpsClient["HttpsClient<br/>[Client]"]
+  state["Client/UI state<br/>[Zustand store, when needed]"]
 
-  onboarding --> reactHook
-  reactHook --> mutation
-  mutation --> api
-  onboarding --> stepProvider
-  reactHook --> stepProvider
-  stepProvider --> graphQLRepository
-  graphQLRepository --> api
-  stepProvider <--> graphQLStepperInformer
-
-  onboarding --> stepper
-  onboarding --> content
-  stepper --> state
-  content --> state
-  content --> tariff
-  content --> payment
-  tariff --> state
-  payment --> state
+  page --> hook
+  page --> panel
+  panel --> section
+  hook --> asyncList
+  hook --> loader
+  loader -->|"dynamic import()"| container
+  container --> repository
+  repository -.->|"@inject(HTTP_TOKENS.HttpsClient)"| httpsClient
+  httpsClient --> api
+  page -.->|"selector hook"| state
 ```
+
+The generated repository resolves a static empty list; a real repository
+receives `HttpsClient` through `@inject(HTTP_TOKENS.HttpsClient)`. Client/UI
+state lives in a Zustand store read through a selector hook, never in the
+repository (see `docs/state-architecture.md`).
 
 Read the layers top to bottom:
 
@@ -59,8 +56,8 @@ Read the layers top to bottom:
    `useService(TOKENS.X)` from `@/providers/di` — never `new`-ing the class
    (issue #128; see "Component DI consumption" below).
 2. **Hooks** (`features/<feature>/hooks/use-*.ts`) — UI logic, client state
-   access, and the only place that calls repository APIs and dispatches
-   mutations.
+   access through Zustand selector hooks, and the only place that calls
+   repository methods.
 3. **Data providers / transformers** — adapt repository output to the shape
    the UI needs. Live next to the repository they wrap.
 4. **Repositories** (`features/<feature>/repositories/`) — the only layer
@@ -82,17 +79,28 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   `store/`, `types/`, or `utils/`.
 - `no-components-import-modules` — `src/components/*` depending on any
   `src/modules/*`.
+- `no-components-import-feature-internals` / `no-providers-import-feature-internals`
+  — `src/components/` or `src/providers/` importing anything under
+  `src/modules/*/features/`.
+- `no-lib-to-features` — module `lib/` depending on its own `features/`.
 
 **Public API contract (issue #107):**
 
 - `no-module-internal-imports` — code outside a module reaching a
   `src/modules/<m>/*` file other than the module `index` barrel. Enter
-  through `@/modules/<m>`. Exceptions: the DI composition root and the
-  app-shell router's code-split route/guard entries.
+  through `@/modules/<m>`. Exempt: the DI aggregator
+  `src/config/dependency-injection-config.ts` and the app-shell router
+  (`src/routes/`), which the next two rules scope instead.
+- `no-routes-import-feature-internals` — `src/routes/` importing a feature
+  file other than its route contract barrel `features/<f>/routes/index`
+  (issue #105).
+- `no-routes-import-module-internals` — `src/routes/` deep-importing any other
+  module internal (module `store`, `lib`, `hooks`, `utils`, `config`, `types`).
 - `no-feature-internal-imports` — module-level `store` / `types` / `lib` /
   `hooks` / `utils` / `config` reaching a feature's internals instead of its
-  `index` barrel (e.g. `@auth`). Sibling features go through
-  `no-cross-feature-imports`.
+  `index` barrel (e.g. `@/modules/example/features/example-list`). Sibling
+  features go through `no-cross-feature-imports`. Exempt: the module
+  composition root `config/di.ts`.
 
 **Repository boundary:**
 
@@ -104,6 +112,11 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   importing `src/services/https-client/`.
 - `no-store-direct-http-client` — module `store/` importing
   `src/services/https-client/`.
+- `no-shared-ui-to-http-client` — `src/components/`, `src/hooks/`,
+  `src/providers/`, `src/routes/`, or `src/lib/` value-importing
+  `src/services/https-client/` (ADR-002, issue #110). Server data enters React
+  through a repository resolved via `useService`; the thrown `HttpError` class
+  stays importable for `instanceof`.
 
 **UI layering:**
 
@@ -115,38 +128,47 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   directly. Exception: hook files (`use-*.ts`).
 - `no-store-to-feature-ui` — module store importing feature
   `components/`, `hooks/`, `routes/`.
-- `no-lib-to-features` — module `lib/` depending on its own `features/`.
 
 **DI containment (per-module composition roots, issue #109):**
 
 - Composition roots are the thin aggregator
   `src/config/dependency-injection-config.ts` (zero registrations) plus each
-  per-module / per-infra registrar: `src/services/<x>/di.ts`,
-  `src/utils/<x>/di.ts`, `src/modules/<m>/config/di.ts`. Each registers only its
+  per-module / per-infra registrar: `src/config/runtime/di.ts`,
+  `src/services/<x>/di.ts`, `src/utils/<x>/di.ts`,
+  `src/modules/<m>/config/di.ts`. Each registers only its
   own bindings against a co-located `tokens.ts`.
 - `no-di-config-import-outside-composition-root` — the aggregator and every
-  registrar `di.ts` may be imported only by the aggregator itself and the
-  store/hook bridges (`src/index.tsx`, `src/app.tsx`, `src/stores/`,
+  registrar `di.ts` may be imported only by the aggregator itself, the
+  component DI bridge `src/providers/di/use-service.ts`, and the bridges the
+  rule names (`src/index.tsx`, `src/app.tsx`, `src/stores/`,
   `src/modules/*/store/*-slice.ts`,
-  `src/modules/*/features/*/stores/index.ts`); importing one elsewhere pulls the
-  DI graph onto the auth paint path.
+  `src/modules/*/features/*/stores/index.ts` — the example feature's
+  `ExampleListRepositoryLoader` lives there and imports the aggregator through a
+  dynamic `import()`); importing one elsewhere pulls the DI graph onto the
+  paint path.
 - `no-composition-root-cross-module-imports` — a module's `config/` (root +
   tokens) may wire only its own module plus shared infra, never a sibling module.
 - The module composition root (`config/di.ts`) is exempt from
   `no-feature-internal-imports` / `no-repository-internal-imports` so it can
   register the feature's concrete internals.
 - `injectable-classes-no-value-imports` (issue #130) — a class in a logic
-  directory (`src/services/**`, `src/utils/**`, `src/modules/*/store/**`,
-  `src/modules/*/features/*/{repositories,stores,utils}/**`) must not
+  directory (`src/services/**`, `src/utils/**`,
+  `src/modules/*/{store,transformers}/**`,
+  `src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`)
+  must not
   value-import another project module to call it. Add a token to the owning
   area's `tokens.ts`, register it in that area's `di.ts`, and
   `@inject(TOKENS.X)` it; use `import type` when the import is only an
   annotation. Allowed value imports: the base class you `extend`, `tsyringe` /
-  `reflect-metadata`, token modules, config data, domain/transport error
-  classes, constant maps, runtime data contracts (`response-schemas`,
-  `*-mutation` / `*-query`), the module/feature public barrels, and pure leaf
-  libraries (`uuid`). Behavioral third-party libraries (Apollo, Sentry, `web-vitals`, zod)
-  go behind an injectable adapter and a token. Scope, carve-outs, and allowlist
+  `reflect-metadata`, token modules, config data (`@/config/env`,
+  `@/routes/route-paths`), domain/transport error classes (`@/lib/api-errors`,
+  `http-error`), constant maps (`response-messages`, `error-codes`), type-only
+  files, the module/feature public barrels, and pure leaf libraries (`uuid`).
+  Only `tsyringe`, `reflect-metadata`, and `uuid` may be value-imported from
+  third-party packages; behavioral libraries (Sentry, `web-vitals`) go behind
+  the observability boundary, and zod schemas are passed to collaborators as
+  data. The container-free render-path singletons in `EXEMPT_RENDER_PATH_FILES`
+  are exempt by explicit path. Scope, carve-outs, and allowlist
   live in `config/di-collaborator-policy.js`, shared with the ESLint half of the
   gate. Component-side (`.tsx`) consumption is the disjoint companion rule #128.
 
@@ -158,22 +180,19 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   stays allowed (annotations bind nothing). Add the token and register the class
   in the owning area's `di.ts` first.
 - `components-no-direct-injectable-import` (dependency-cruiser) — a `.tsx`
-  value-importing `src/services/**`, `…/repositories/**`, `src/modules/*/store/**`,
+  value-importing `src/services/**`, a feature's `data-providers/`,
+  `repositories/`, or `transformers/`, the module `store/` or `transformers/`,
   `*-factory`, `*-mapper`, or `*error-handler*`. An ESLint `no-restricted-syntax`
   selector on `src/**/*.tsx` covers the `new` side (built-in constructors are
   allowlisted out).
-- `no-paint-path-import-di-bridge` — the auth render path **reaching**
-  `@/providers/di`. The bridge eagerly imports the composition root, so any path to
-  it would pull the DI graph into the auth paint chunk; the rule is `reachable`, so
-  an intermediate shared component does not launder the import.
 - `no-eager-shell-import-di-bridge` — `src/index.tsx`, `src/app.tsx`, or
   `src/routes/**` importing the bridge, which would move the container into the
   initial bundle. Direct-edge on purpose: the registry dynamically imports every
   page, so a `reachable` variant would ban the bridge in every lazily routed
   component — its intended use.
 - Carve-outs, all container-free by design and identical in both `.tsx` gates: the
-  auth render path, the `route-composer` / `route-mapper` singletons (issue #105 —
-  not all of `src/routes/`), and `src/index.tsx`. The root error boundary is not
+  `route-composer` / `route-mapper` singletons (issue #105 — not all of
+  `src/routes/`), `src/index.tsx`, and stories and tests. The root error boundary is not
   one (issue #116): `UIErrorBoundary` takes its reporter by prop from the
   entrypoint and value-imports only `src/lib/**`, so it and its functional
   descendants stay gated. Leave the carve-outs' module singletons as they are.
@@ -184,6 +203,8 @@ These come from `.dependency-cruiser.js`. They run on every PR via
 
 **Folder shape:**
 
+- `no-circular` — no import cycles. `no-orphans` — every source file
+  participates in a dependency edge.
 - `module-allowed-folders` — module root may only contain `config`,
   `features`, `hooks`, `lib`, `store`, `transformers`, `types`, `utils`.
 - `feature-allowed-folders` — feature root may only contain `assets`,
@@ -193,12 +214,28 @@ These come from `.dependency-cruiser.js`. They run on every PR via
   `.dependency-cruiser.js` and the `make new-module` generator share.
 - `feature-hooks-file-convention` — files inside `features/*/hooks/`
   must be `index.*` or `use-<kebab>.*`.
+- `tests-top-level-allowed-folders`, `tests-module-allowed-folders`,
+  `tests-feature-allowed-folders` — the same law for `tests/`, read from the
+  `tests` block of `config/module-shape.json`.
+
+**Type-only files (issue #88):**
+
+- `type-files-imported-as-type-only` — a `types.ts`, `*.types.ts`, or
+  `types/` file imported as a runtime value.
+- `type-files-no-runtime-imports` — a type-only file depending on a runtime
+  module.
 
 **Naming:**
 
 - `no-uppercase-paths`, `src-module-name-kebab-case`,
-  `src-feature-name-kebab-case` — no uppercase letters in any source or
+  `src-feature-name-kebab-case`, `tests-module-name-lowercase`,
+  `tests-feature-name-lowercase` — no uppercase letters in any source or
   test path.
+
+**Dependency hygiene** (dependency-cruiser's stock rules, all at `error`):
+`no-deprecated-core`, `not-to-deprecated`, `no-non-package-json`,
+`not-to-unresolvable`, `no-duplicate-dep-types`, `not-to-test`, `not-to-spec`,
+`not-to-dev-dep`, `optional-deps-used`, `peer-deps-used`.
 
 When `make lint-deps` reports a violation, the fix is almost always to
 introduce or use the missing layer (a hook, a repository public re-export),
@@ -250,7 +287,7 @@ the violation is usually telling you the layer you skipped.
 
 ## Class Naming (role → pattern suffix, issue #129)
 
-The role tags in the diagrams above (`[Repository]`, `[Provider]`, `[Mapper]`)
+The role tags in the diagram above (`[Repository]`, `[Loader]`, `[Client]`)
 are also the class-name suffixes: every class in non-React `src/**/*.ts` is
 `<DomainNoun…><RecognizedPatternSuffix>`, and the pair must be true. The
 canonical table — suffix, role, pattern lineage — lives in
@@ -320,5 +357,5 @@ make lint
   crept into the wrong layer. Move the mapping into the repository or a
   dedicated transformer.
 - Need to share state across modules — wrong layer. Modules are isolated
-  by design; lift to `src/stores/` or expose a hook from the owning
-  module.
+  by design; expose a selector hook through the owning module's `index`
+  barrel (`@/modules/<m>`).

@@ -199,6 +199,15 @@ describe('performance serving config', () => {
     expect(appRoutesSource).toMatch(
       /import\(\s*\/\* webpackChunkName: "home" \*\/\s*'@\/features\/home'\)/
     );
+    ['privacy-policy', 'terms-of-use'].forEach((page) => {
+      expect(appRoutesSource).toMatch(
+        new RegExp(
+          String.raw`import\(\s*/\* webpackChunkName: "legal-page" \*/\s*` +
+            String.raw`'@/features/${page}'\)`
+        )
+      );
+      expect(staticImportsOf(appRoutesSource)).not.toContain(`@/features/${page}`);
+    });
     ['not-found/not-found', 'forbidden/forbidden', 'server-error/server-error'].forEach((page) => {
       expect(appRoutesSource).toMatch(
         new RegExp(
@@ -255,7 +264,7 @@ describe('performance serving config', () => {
     );
 
     expect(errorRouteChunks).toHaveLength(3);
-    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(4);
+    expect(appRoutesSource.match(/webpackChunkName: "/g)).toHaveLength(6);
     expect(errorPageLoaderSource).toContain('webpackChunkName: "error-page"');
 
     const renderAt = entrySource.lastIndexOf('root.render(');

@@ -276,8 +276,8 @@ the rule's intent holds.
 ## Dependency Injection Rules (issue #130)
 
 When writing or editing a class in a logic directory (`src/services/**`,
-`src/utils/**`, `src/modules/*/store/**`,
-`src/modules/*/features/*/{repositories,stores,utils}/**`):
+`src/utils/**`, `src/modules/*/{store,transformers}/**`,
+`src/modules/*/features/*/{data-providers,repositories,stores,transformers,utils}/**`):
 
 - **Never** `import` another project class or behavioral module as a value in
   order to call it. Add a token to the owning area's `tokens.ts`, register it in
@@ -285,38 +285,30 @@ When writing or editing a class in a logic directory (`src/services/**`,
 - If an import is used **only** as a type, make it `import type` (issue #88).
 - Allowed non-type value imports: the base class you `extend`, `tsyringe` /
   `reflect-metadata`, token modules, config data (`@/config/env`,
-  `@/routes/route-paths`), domain and transport error classes,
-  constant maps (`response-messages`, `error-codes`), runtime data contracts
-  (`response-schemas`, `*-mutation` / `*-query`), the module/feature public
-  barrels (`@/modules/<m>`, `@auth`), and pure leaf libraries (`uuid`).
-- Behavioral third-party libraries (Apollo, Sentry, `web-vitals`, zod) go behind
-  an `@injectable()` adapter plus a token — do not add a new ad-hoc direct call.
+  `@/routes/route-paths`), domain and transport error classes
+  (`@/lib/api-errors`, `http-error`), constant maps (`response-messages`,
+  `error-codes`), type-only files, the module/feature public barrels
+  (`@/modules/<m>`, `@/modules/<m>/features/<f>`), and pure leaf libraries
+  (`uuid`).
+- Third-party value imports are an allowlist: only `tsyringe`,
+  `reflect-metadata`, and `uuid`. Behavioral libraries go behind an
+  `@injectable()` adapter plus a token — Sentry and `web-vitals` through the
+  observability boundary; zod schemas are declared in a contract module and
+  passed to collaborators as data.
 - Component (`.tsx`) consumption is a **different** rule (#128). Do not add
   component-side enforcement here, and do not duplicate the dependency-cruiser
   rule across extensions.
-- **Never** push the DI container into the auth paint path: do not eager-import
+- **Never** push the DI container into the paint path: do not eager-import
   `dependency-injection-config.ts`, and do not convert a container-free
-  render-path singleton into a container-resolved class. The ones inside a gated
-  directory (`auth-store-selectors`, `response-schemas`,
-  `map-registration-error`, `load-registration-notification`,
-  `registration-handlers-factory`, the social sign-in `social-sign-in-flow-source`,
-  `social-sign-in-navigator` and `social-callback-view-mapper`, `auth-error-reporter`,
-  `boundary-error-reporter` (the reporter the paint-path error boundaries
-  receive by prop, issue #116), `locale-formatter-core`, the
-  `security-event-core` and its `auth-failure-monitor` leaf, the observability
+  render-path singleton into a container-resolved class. Those inside a gated
+  directory — `boundary-error-reporter` (the reporter the paint-path error
+  boundaries receive by prop, issue #116), `locale-formatter-core`,
+  `security-event-core`, and the observability
   core/correlation-id/sentry-client/sentry-config/pii-scrubber/pii-text-scrubber/web-vitals
-  leaves,
-  the session the sign-in submit and the e-mail link redeem end (`auth-session-provider`), the
-  chip's current-user read (`current-user-client`, `current-user-source`, issue #362), the outlet
-  session renewal (`session-renewal-loader`) and the e-mail link redeem
-  (`email-token-redeem-handler`, PR #416))
-  are exempt by explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks in a gated directory
-  (`use-auth-token`, `use-auth-state`, `use-focus-on-mount`) are in scope and are
-  carved out by the structural `react-hooks` entry in `EXEMPT_PATTERNS`
-  (`src/**/use-*.ts`) — that entry is load-bearing, so do not delete it. The
-  validator singletons live in `src/modules/user/lib/validations/`, which no
-  `LOGIC_SOURCE_GLOBS` entry matches, so they have no policy entry at all — that
-  absence is expected, not an omission.
+  leaves — are exempt by explicit path in `EXEMPT_RENDER_PATH_FILES`
+  (`config/di-collaborator-policy.js`). Hooks inside gated directories are carved
+  out by the structural `react-hooks` entry in `EXEMPT_PATTERNS`
+  (`src/**/use-*.ts`) — that entry is load-bearing, so do not delete it.
 - **Never** satisfy this gate with `eslint-disable`, `depcruise-ignore`,
   `@ts-ignore`, or by widening the allowlist in
   `config/di-collaborator-policy.js` — that file is for contract/data modules
@@ -464,9 +456,9 @@ test harnesses are treated as locked. If a task requires changing them:
 
 - `new` a behavioral class in a component, or value-import an injectable
   service/repository/mapper/factory/handler into one (`import type` is fine).
-- Migrate the container-free carve-outs — the auth render path, the route shell,
-  `src/index.tsx` — onto `useService`, or eager-import the DI container into the
-  auth paint path. The root `UIErrorBoundary` is not a carve-out: it takes its
+- Migrate the container-free carve-outs — the `route-composer` / `route-mapper`
+  singletons and `src/index.tsx` — onto `useService`, or eager-import the DI
+  container into the paint path. The root `UIErrorBoundary` is not a carve-out: it takes its
   reporter by prop (`boundaryErrorReporter`) and imports only `src/lib/**`
   (issue #116), so do not hand it a container-resolved reporter either.
 - Treat the `.tsx`-only scope of that gate as license to `new` a collaborator

@@ -1,17 +1,5 @@
 import { customColors, paletteColors } from '@/styles/colors';
 
-const link = {
-  color: paletteColors.primary.linkText,
-  textDecoration: 'underline',
-  textUnderlineOffset: '0.2em',
-  '&:hover': { color: paletteColors.primary.linkTextHover },
-  '&:focus-visible': {
-    outline: `2px solid ${paletteColors.primary.linkText}`,
-    outlineOffset: '2px',
-    borderRadius: '2px',
-  },
-};
-
 export default {
   content: {
     display: 'flex',
@@ -61,5 +49,4 @@ export default {
     color: customColors.text.dark,
     overflowWrap: 'anywhere',
   },
-  link,
 } as const;

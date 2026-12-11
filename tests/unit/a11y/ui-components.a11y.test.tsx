@@ -11,6 +11,8 @@ import UILiveStatus from '@/components/ui-live-status';
 import UIOfflineNotice from '@/components/ui-offline-notice';
 import UITypography from '@/components/ui-typography';
 import Home from '@/features/home';
+import PrivacyPolicy from '@/features/privacy-policy';
+import TermsOfUse from '@/features/terms-of-use';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
@@ -88,9 +90,11 @@ const componentCases: ComponentCase[] = [
     withProviders: true,
   },
   { name: 'Home page', element: <HomeRoutes />, withProviders: true },
+  { name: 'Privacy policy page', element: <PrivacyPolicy />, withProviders: true },
+  { name: 'Terms of use page', element: <TermsOfUse />, withProviders: true },
 ];
 
-describe('WCAG 2.1 AA axe gate over the UI components (issue #118)', () => {
+describe('WCAG 2.2 AA axe gate over the UI components (issue #118)', () => {
   it.each(componentCases)('$name has no axe violations', async ({ element, withProviders }) => {
     const { container } = withProviders ? renderWithProviders(element) : render(element);
 

@@ -2,11 +2,13 @@ import styled from '@emotion/styled';
 import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 
 import UIContainer from '@/components/ui-container';
+import UIRouterTextLink from '@/components/ui-router-text-link';
+import UITextLink from '@/components/ui-text-link';
 import UITypography from '@/components/ui-typography';
 import usePageTitle from '@/hooks/use-page-title';
+import ROUTE_PATHS from '@/routes/route-paths';
 
 import styles from './styles';
 
@@ -16,10 +18,7 @@ const Text = styled('p')(styles.description);
 const Steps = styled('ol')(styles.list);
 const Links = styled('ul')(styles.list);
 const Command = styled('code')(styles.command);
-const ExampleLink = styled(Link)(styles.link);
-const DocLink = styled('a')(styles.link);
 
-const EXAMPLE_LIST_PATH = '/example/example-list';
 const REPOSITORY = 'https://github.com/VilnaCRM-Org/frontend-spa-template';
 
 const STEPS = [
@@ -65,7 +64,9 @@ function ExampleModule(): JSX.Element {
       <SectionHeading id="home-example">{t('home.example.heading')}</SectionHeading>
       <Text>
         {t('home.example.description')}{' '}
-        <ExampleLink to={EXAMPLE_LIST_PATH}>{t('home.example.link')}</ExampleLink>
+        <UIRouterTextLink to={ROUTE_PATHS.exampleList} variant="inline">
+          {t('home.example.link')}
+        </UIRouterTextLink>
       </Text>
     </Section>
   );
@@ -80,7 +81,9 @@ function DocumentationLinks(): JSX.Element {
       <Links>
         {DOCUMENTS.map(({ labelKey, href }) => (
           <li key={labelKey}>
-            <DocLink href={href}>{t(labelKey)}</DocLink>
+            <UITextLink href={href} variant="inline">
+              {t(labelKey)}
+            </UITextLink>
           </li>
         ))}
       </Links>

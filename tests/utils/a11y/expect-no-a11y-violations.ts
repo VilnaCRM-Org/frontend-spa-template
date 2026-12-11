@@ -9,7 +9,7 @@ const disabledRules = Object.fromEntries(
 );
 
 /**
- * Component-level WCAG 2.1 AA gate for the jsdom Jest suite: runs axe over `container` with
+ * Component-level WCAG 2.2 AA gate for the jsdom Jest suite: runs axe over `container` with
  * the shared tag set and fails the test on any violation not covered by the allowlist. The scan
  * runs inside `act`, so a timer that updates the tree meanwhile (a MUI ripple's exit) is flushed.
  */

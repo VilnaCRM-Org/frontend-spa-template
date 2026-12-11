@@ -225,7 +225,7 @@ make test-a11y-unit   # jest-axe half only (dev container)
 make test-a11y-e2e    # Playwright half only (starts the production stack)
 ```
 
-Binding target: WCAG 2.1 AA — see "Accessibility acceptance standard and axe gates (issue #118)"
+Binding target: WCAG 2.2 AA — see "Accessibility acceptance standard and axe gates (issue #118)"
 under Code Quality and
 [`docs/accessibility/acceptance-standard.md`](docs/accessibility/acceptance-standard.md).
 
@@ -515,7 +515,7 @@ follow.
 
 ### Accessibility acceptance standard and axe gates (issue #118)
 
-The binding conformance target is **WCAG 2.1 Level AA**, written down in
+The binding conformance target is **WCAG 2.2 Level AA**, written down in
 [`docs/accessibility/acceptance-standard.md`](docs/accessibility/acceptance-standard.md) together
 with the definition of done and the exception process. Before it, accessibility rested on two
 probabilistic signals — `jsx-a11y` lint heuristics and a Lighthouse category score on two URLs —
@@ -524,13 +524,15 @@ which never fired because the page serves `uk` while the spec hardcoded English 
 
 Two axe-core layers now run in CI, both importing one rule set (`WCAG_AA_TAGS` in
 [`tests/utils/a11y/axe-config.ts`](tests/utils/a11y/axe-config.ts): `wcag2a`, `wcag2aa`, `wcag21a`,
-`wcag21aa`) and one allowlist (`A11Y_EXCEPTIONS`, same file):
+`wcag21aa`, `wcag22aa`; axe-core tags no rule `wcag22a`) and one allowlist (`A11Y_EXCEPTIONS`,
+same file):
 
 - **Component** — `jest-axe` through `expectNoA11yViolations(container)` over the real `UI*`
   components and pages in `tests/unit/a11y/`. jsdom cannot evaluate `color-contrast` or
   `link-in-text-block` (no layout, no canvas; axe 4.13 reports the gap via `console.error`, which
-  the console gate rejects), so those two are disabled there and WCAG 1.4.3 is owned by the
-  browser lane. `toHaveNoViolations` is registered in `jest.setup.ts` and
+  the console gate rejects) or the WCAG 2.2 `target-size` rule (no layout, so every zero-sized
+  target passes unmeasured), so those three are disabled there and WCAG 1.4.3 and 2.5.8 are owned
+  by the browser lane. `toHaveNoViolations` is registered in `jest.setup.ts` and
   `tests/mutation/setup.ts`.
 - **Route** — `@axe-core/playwright` through `expectNoAxeViolations(page)` on every route in
   `src/routes/route-paths.ts` (`tests/e2e/a11y/routes.a11y.spec.ts`), plus an explicit
@@ -538,9 +540,10 @@ Two axe-core layers now run in CI, both importing one rule set (`WCAG_AA_TAGS` i
 - **Keyboard** — `expectTabOrder(page, stops)` in
   [`tests/utils/a11y/keyboard.ts`](tests/utils/a11y/keyboard.ts)
   asserts each stop is exactly one Tab away, is `:focus-visible`, and (where the focus style is
-  static) that its computed style changed; `tests/e2e/a11y/home-keyboard.a11y.spec.ts` and
-  `tests/e2e/a11y/error-pages-keyboard.a11y.spec.ts` drive the home page and the error pages with
-  the keyboard only.
+  static) that its computed style changed; `tests/e2e/a11y/home-keyboard.a11y.spec.ts`,
+  `tests/e2e/a11y/error-pages-keyboard.a11y.spec.ts` and
+  `tests/e2e/a11y/legal-pages-keyboard.a11y.spec.ts` drive the home page, the error pages and the
+  legal pages with the keyboard only.
 
 `make test-a11y` runs both halves (`test-a11y-unit` in the dev container, `test-a11y-e2e` against
 the production stack); the `accessibility testing` workflow runs them as two jobs on every pull
@@ -552,7 +555,7 @@ not valid scopes and `*` is rejected by the filter), a reason and a tracking iss
 `applyA11yExceptions` drops only the matching nodes and keeps every other node of the same rule.
 The allowlist today carries `color-contrast` entries rooted in the Figma palette tokens (the
 home-link button text, the footer links, the error-page primary actions and the decorative status
-digits), tracked in issue #276 and deleted when it closes. Each entry is a known WCAG 2.1 AA
+digits), tracked in issue #276 and deleted when it closes. Each entry is a known WCAG 2.2 AA
 non-conformance kept by owner decision, not a pass.
 `tests/unit/a11y/a11y-gate.test.tsx` pins that a nameless button and an `alt`-less image really
 fail, that a wildcard is never honoured, and that every entry carries all four fields.
@@ -2458,8 +2461,9 @@ container-resolved classes inject it instead of value-importing it (issue #130).
    validates the **committed** block in `public/index.html` against the schema so the shipped
    default cannot drift from the contract.
 
-**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`, falling back to `REACT_APP_MOCKOON_URL`;
-its origin also widens the CSP `connect-src`) and `flags.<name>`
+**Settings:** `apiBaseUrl` (`APP_CONFIG_API_BASE_URL`; the readers return it or `undefined`, and
+a consumer supplies its own build-time default such as `REACT_APP_MOCKOON_URL`; its origin also
+widens the CSP `connect-src`) and `flags.<name>`
 (`APP_CONFIG_FLAG_<UPPER_SNAKE_NAME>`). Languages stay build-time — `src/i18n.js` initializes
 i18next at module evaluation and `src/config/i18n-config.js` is `require`d by node tooling without
 a TypeScript loader, so that is an i18n boot-path restructuring, not a config change.
@@ -2966,10 +2970,7 @@ override replaces.
     4xx whose body read outlived the deadline stays a 4xx), an abort raised by the expired
     deadline becomes `HttpError({ status: 0, message: 'Request timed out' })` — the retryable
     network error — a caller abort passes through, anything else is the network error; the
-    processor rethrows an `AbortError` from a body read instead of swallowing it;
-    `DeadlineFetchAdapter` (`HTTP_TOKENS.DeadlineFetchAdapter`) is a deadline-bound `fetch`,
-    bounding the headers and re-streaming the body through the same deadline (released on the
-    last chunk or a consumer cancel; a read the expired deadline cuts short becomes the timeout).
+    processor rethrows an `AbortError` from a body read instead of swallowing it.
     `AbortSignal.any` / `AbortSignal.timeout` are off the Baseline 2023
     floor and are not used.
 

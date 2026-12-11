@@ -1,7 +1,10 @@
+import type { Ref } from 'react';
+
 import type { {{pascalCase feature}}Item } from '../{{feature}}-repository';
 
 export interface {{pascalCase feature}}PanelProps {
   readonly items: readonly {{pascalCase feature}}Item[];
   readonly isLoading: boolean;
   readonly hasError: boolean;
+  readonly headingRef?: Ref<HTMLElement> | undefined;
 }
