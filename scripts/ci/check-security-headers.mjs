@@ -36,7 +36,7 @@ const { committedConnectSrc, committedImgSrc, loadPolicy } = require(
   resolve(dirname(fileURLToPath(import.meta.url)), '../security-headers.js')
 );
 
-const HTML_PATHS = ['/', '/sign-in'];
+const HTML_PATHS = ['/', '/privacy-policy'];
 const STATIC_ASSET_PATTERN = /<script[^>]+src="(\/static\/[^"]+)"/;
 const DEFAULT_SERVE_CONFIG = resolve(dirname(fileURLToPath(import.meta.url)), '../../serve.json');
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import UITextLink from '@/components/ui-text-link';
 
-const label: string = 'Forgot password?';
+const label: string = 'Privacy Policy';
 
 const styleRulesOf = (element: HTMLElement): CSSStyleRule[] => {
   const classes = Array.from(element.classList, (name) => `.${name}`);
@@ -20,13 +20,13 @@ const ruleFor = (element: HTMLElement, suffix: string): CSSStyleDeclaration | un
 
 describe('UITextLink', () => {
   it('renders a link named by its text to the given href', () => {
-    render(<UITextLink href="/password-recovery">{label}</UITextLink>);
+    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
 
-    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', '/password-recovery');
+    expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', '/privacy-policy');
   });
 
   it('draws the Figma brand text link with no underline', () => {
-    render(<UITextLink href="/password-recovery">{label}</UITextLink>);
+    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
 
     const style = getComputedStyle(screen.getByRole('link', { name: label }));
 
@@ -38,7 +38,7 @@ describe('UITextLink', () => {
   });
 
   it('draws the keyboard focus outline in the high-contrast dark ink', () => {
-    render(<UITextLink href="/password-recovery">{label}</UITextLink>);
+    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
 
     const link = screen.getByRole('link', { name: label });
     const focusStyle = ruleFor(link, ':focus');
@@ -50,7 +50,7 @@ describe('UITextLink', () => {
   });
 
   it('keeps the brand colour once the link is visited', () => {
-    render(<UITextLink href="/password-recovery">{label}</UITextLink>);
+    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
 
     const visitedStyle = ruleFor(
       screen.getByRole('link', { name: label }),

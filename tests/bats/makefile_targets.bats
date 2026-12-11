@@ -23,27 +23,30 @@ setup() {
 }
 
 @test "orchestration and lifecycle targets delegate to the expected shell flows" {
-  while IFS='|' read -r target expected_one expected_two; do
+  local rows=0
+  while IFS='|' read -r target expected_one expected_two <&4; do
     [ -n "$target" ] || continue
+    rows=$((rows + 1))
 
     reset_command_log
     run_make_target "$target"
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$target: exit $status: $output"; false; }
     [ -z "$expected_one" ] || assert_log_contains "$expected_one"
     [ -z "$expected_two" ] || assert_log_contains "$expected_two"
-  done <<'EOF'
+  done 4<<'EOF'
 ci-setup|docker compose -f docker-compose.yml up -d --no-recreate dev mockoon|curl -fsS http://localhost:8080/api/users
 ci-lint|run-parallel-lint.sh check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|
 ci-test|run-parallel-tests.sh ci-test-unit-client ci-test-integration|
 ci-mutation|bun x stryker run|
 ci-prod-setup|docker compose -f docker-compose.yml up -d dev|docker compose -f docker-compose.yml -f docker-compose.test.yml -f common-healthchecks.yml up -d --no-recreate prod mockoon playwright
-ci-test-prod|docker compose -f docker-compose.test.yml exec playwright ./node_modules/.bin/playwright test ./tests/e2e|docker compose -f docker-compose.test.yml --profile load run --rm k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)
+ci-test-prod|bin/playwright test ./tests/e2e|docker compose -f docker-compose.test.yml --profile load run --rm k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)
 ci|run-parallel-lint.sh check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|run-parallel-tests.sh ci-test-unit-client ci-test-integration
 install|docker compose exec -T dev bun install --frozen-lockfile|bun x husky
 clean|docker compose -f docker-compose.yml down --volumes --remove-orphans --rmi local|docker compose -f docker-compose.test.yml down --volumes --remove-orphans --rmi local
 start-prod-clean|docker compose -f docker-compose.yml -f docker-compose.test.yml -f common-healthchecks.yml up -d --force-recreate --build prod mockoon playwright|curl -fsS http://localhost:8080/api/users
 wait-for-prod|bun x wait-on http://localhost:3001|
 EOF
+  [ "$rows" -eq 11 ]
 
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
@@ -168,15 +171,17 @@ EOF
   [ "$status" -eq 0 ]
   assert_log_contains "docker compose -f docker-compose.yml run --rm -e GITHUB_STEP_SUMMARY=$summary_path -v $summary_path:$summary_path rca make lint-metrics-run RCA_BIN=/usr/local/bin/rust-code-analysis-cli"
 
-  while IFS='|' read -r target expected_one expected_two; do
+  local rows=0
+  while IFS='|' read -r target expected_one expected_two <&4; do
     [ -n "$target" ] || continue
+    rows=$((rows + 1))
 
     reset_command_log
     run_make_target "$target"
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$target: exit $status: $output"; false; }
     [ -z "$expected_one" ] || assert_log_contains "$expected_one"
     [ -z "$expected_two" ] || assert_log_contains "$expected_two"
-  done <<'EOF'
+  done 4<<'EOF'
 test-e2e-ui|playwright test ./tests/e2e --ui-port=9324 --ui-host=0.0.0.0|
 test-visual-ui|playwright test ./tests/visual --ui-port=9324 --ui-host=0.0.0.0|
 test-visual-update|playwright test ./tests/visual --update-snapshots|
@@ -193,6 +198,7 @@ ci-test-lighthouse-desktop|docker compose exec -T dev bun x lhci autorun --confi
 ci-test-lighthouse-mobile|docker compose exec -T dev bun x lhci autorun --config=./lighthouse/lighthouserc.mobile.js|
 test-integration-watch|docker compose exec -T dev env TEST_ENV=integration node ./node_modules/jest/bin/jest.js --watch|
 EOF
+  [ "$rows" -eq 15 ]
 }
 
 @test "the flake audit injects its toggles into the Playwright container (issue #186)" {
@@ -275,27 +281,25 @@ EOF
 }
 
 @test "DIND build and helper targets invoke the expected Docker commands" {
-  while IFS='|' read -r invocation expected_one expected_two; do
+  local rows=0
+  local -a make_args
+  while IFS='|' read -r invocation expected_one expected_two <&4; do
     [ -n "$invocation" ] || continue
+    rows=$((rows + 1))
 
-    target="${invocation%% *}"
-    make_args="${invocation#"$target"}"
+    read -ra make_args <<<"$invocation"
+    target="${make_args[0]}"
     reset_command_log
 
-    if [ "$target" = "$invocation" ]; then
-      run_make_target "$target"
-    else
-      # shellcheck disable=SC2086
-      run_make_target "$target" $make_args
-    fi
+    run_make_target "${make_args[@]}"
 
-    [ "$status" -eq 0 ]
+    [ "$status" -eq 0 ] || { echo "$target: exit $status: $output"; false; }
     [ -z "$expected_one" ] || assert_log_contains "$expected_one"
     [ -z "$expected_two" ] || assert_log_contains "$expected_two"
-  done <<'EOF'
+  done 4<<'EOF'
 build-prod|docker compose -f docker-compose.test.yml build --no-cache prod|
 build-k6|docker compose -f docker-compose.test.yml build k6|
-install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; LHCI_VERSION="0.15.1"|bun add --global "@lhci/cli@$LHCI_VERSION"
+install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; BUN_VERSION="1.4.5"; LHCI_VERSION="0.17.0";|bun add --global "@lhci/cli@$LHCI_VERSION"
 test-chromium|docker compose -f docker-compose.test.yml exec -T prod sh -c chromium-browser --version|
 memory-leak-dind|docker compose -p memleak -f docker-compose.memory-leak.yml exec -T memory-leak node ./tests/memory-leak/run-memlab-tests.js|
 lighthouse-desktop-dind|docker compose -f docker-compose.test.yml exec -T prod sh -lc set -e; cd /app;|lhci autorun --config=$CONFIG_PATH
@@ -313,6 +317,7 @@ run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-de
 create-k6-helper-container-dind K6_HELPER_NAME=crm-k6-helper|docker images -q crm-k6|docker run -d --name crm-k6-helper --network crm-network --entrypoint /bin/sh fake-image-id -c tail -f /dev/null
 run-load-tests-dind K6_HELPER_NAME=crm-k6-helper|docker exec crm-k6-helper k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)|/loadTests/homepage.js
 EOF
+  [ "$rows" -eq 19 ]
 }
 
 @test "dev-mode Playwright targets run inside the dev container with PLAYWRIGHT_DEV_MODE" {

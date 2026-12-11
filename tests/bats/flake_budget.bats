@@ -39,7 +39,7 @@ run_check() {
     PLAYWRIGHT_JSON_REPORT="${PLAYWRIGHT_JSON_REPORT:-reports/playwright/report.json}" \
     FLAKE_SUMMARY_FILE="${FLAKE_SUMMARY_FILE:-reports/playwright/flake-summary.md}" \
     FLAKE_BUDGET="${FLAKE_BUDGET:-0}" \
-    bash -c 'cd "$1" && shift && "$@"' _ "$SANDBOX" node scripts/ci/check-flakes.ts
+    in-dir "$SANDBOX" node scripts/ci/check-flakes.ts
 }
 
 run_router() {
@@ -50,7 +50,7 @@ run_router() {
     FAKE_GH_ISSUE_BODY="${FAKE_GH_ISSUE_BODY:-}" \
     FLAKE_SUMMARY_FILES="${FLAKE_SUMMARY_FILES:-reports/playwright/flake-summary.md}" \
     FLAKE_AUDIT_RUN_URL='https://example.invalid/run/1' \
-    bash -c 'cd "$1" && shift && "$@"' _ "$SANDBOX" sh scripts/ci/report-flake-audit.sh
+    in-dir "$SANDBOX" sh scripts/ci/report-flake-audit.sh
 }
 
 clean_report() {

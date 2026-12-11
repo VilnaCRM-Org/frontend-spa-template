@@ -8,8 +8,19 @@ setup_stub_dir() {
 
   mkdir -p "$STUB_BIN_DIR"
   : > "$COMMAND_LOG"
+  write_in_dir_helper
 
   export PATH="$STUB_BIN_DIR:$PATH"
+}
+
+write_in_dir_helper() {
+  cat > "$STUB_BIN_DIR/in-dir" <<'EOF'
+#!/usr/bin/env bash
+cd "$1" || exit 1
+shift
+exec "$@"
+EOF
+  chmod +x "$STUB_BIN_DIR/in-dir"
 }
 
 reset_command_log() {
@@ -326,6 +337,7 @@ setup_makefile_test_env() {
   export MAKEFILE_SANDBOX="$BATS_TEST_TMPDIR/makefile-sandbox"
   mkdir -p "$MAKEFILE_SANDBOX"
   cp "$PROJECT_ROOT/Makefile" "$MAKEFILE_SANDBOX/Makefile"
+  cp "$PROJECT_ROOT/package.json" "$PROJECT_ROOT/bun.lock" "$MAKEFILE_SANDBOX/"
   create_makefile_script_stubs
 }
 
@@ -360,11 +372,10 @@ run_ci_script() {
   local script_path="$1"
   shift
 
-  # shellcheck disable=SC2016
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
-    bash -c 'cd "$1" && shift && "$@"' _ "$SCRIPT_SANDBOX" "$script_path" "$@"
+    in-dir "$SCRIPT_SANDBOX" "$script_path" "$@"
 }
 
 create_memlab_stub_module() {

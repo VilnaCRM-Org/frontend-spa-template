@@ -27,8 +27,7 @@ write_pair() {
 }
 
 run_sync() {
-  # shellcheck disable=SC2016
-  run bash -c 'cd "$1" && sh "$2"' _ "$SANDBOX" "$SCRIPT"
+  run in-dir "$SANDBOX" sh "$SCRIPT"
 }
 
 @test "env-bootstrap copies the tracked template to a missing .env and reports it" {

@@ -15,17 +15,17 @@ describe('UITextLink seam', () => {
   });
 
   it('renders the ui-toolkit link as a standalone brand text link by default', () => {
-    render(<UITextLink href="/password-recovery">Forgot password?</UITextLink>);
+    render(<UITextLink href="/privacy-policy">Privacy Policy</UITextLink>);
 
     expect(mockToolkitLink).toHaveBeenCalledWith({
-      href: '/password-recovery',
+      href: '/privacy-policy',
       appearance: 'text',
       tone: 'brand',
       underline: 'none',
       responsiveSize: true,
       onClick: undefined,
       sx: { '&:visited:not(:hover):not(:active)': { color: '#1EAEFF' } },
-      children: 'Forgot password?',
+      children: 'Privacy Policy',
     });
   });
 

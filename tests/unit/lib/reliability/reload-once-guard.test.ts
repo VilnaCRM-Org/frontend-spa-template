@@ -19,9 +19,9 @@ describe('ReloadOnceGuard', () => {
   it('tracks keys independently', () => {
     const guard = new ReloadOnceGuard();
 
-    expect(guard.allow('/sign-in')).toBe(true);
-    expect(guard.allow('/sign-up')).toBe(true);
-    expect(guard.allow('/sign-in')).toBe(false);
+    expect(guard.allow('/privacy-policy')).toBe(true);
+    expect(guard.allow('/terms-of-use')).toBe(true);
+    expect(guard.allow('/privacy-policy')).toBe(false);
   });
 
   it('records the reload under a namespaced session-storage key', async () => {

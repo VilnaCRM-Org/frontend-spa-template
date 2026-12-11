@@ -36,7 +36,7 @@ describe('pii scrubber (integration)', () => {
         access_token: 'a',
         clientSecret: 'b',
         emailAddress: 'c',
-        route: '/sign-in',
+        route: '/privacy-policy',
         count: 5,
         nothing: null,
         list: ['plain', 'bob@corp.io'],
@@ -49,7 +49,7 @@ describe('pii scrubber (integration)', () => {
     expect(scrubbed).toEqual({
       message: 'login failed for [redacted]',
       extra: {
-        route: '/sign-in',
+        route: '/privacy-policy',
         count: 5,
         nothing: null,
         list: ['plain', '[redacted]'],

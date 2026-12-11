@@ -133,16 +133,13 @@ Material UI v9 + Emotion, so translate their utility-class / token guidance to M
 Accessibility is non-negotiable here: pair the a11y skills above with the mandatory
 `accessibility-lead` agent review for any UI change.
 
-To add or refresh the ui-skills.com skills, browse
-[ui-skills.com](https://www.ui-skills.com/skills/) and install **globally** with, e.g.:
-
-```bash
-curl -fsSL https://ui-skills.com/install | sh -s -- "frontend-design interface-design"
-```
-
-The official installer also writes into any detected project `.claude/` and command dirs;
-this repo's set was installed into `~/.claude/skills/` only, to keep the project tree and
-command palette clean.
+To add or refresh the ui-skills.com skills, follow the install instructions on
+[ui-skills.com](https://www.ui-skills.com/skills/) and install them **globally**, into
+`~/.claude/skills/`. Installing them is outside this repository's supported workflow:
+download the installer, read it and check it against the release you expect before you
+run it, and never pipe a remote script straight into a shell. The official installer also
+writes into any detected project `.claude/` and command dirs, so point it at the global
+directory only, to keep the project tree and command palette clean.
 
 ## Quick Start for Agents
 

@@ -42,7 +42,7 @@ async function serve(
   const documentKeys = new Set([CSP_HEADER, ...loadPolicy().document.headers.map((h) => h.key)]);
   const server: Server = createServer((request, response) => {
     const path = request.url ?? '/';
-    const isDocument = path === '/' || path === '/sign-in';
+    const isDocument = path === '/' || path === '/privacy-policy';
     for (const { key, value } of headers) {
       if (isDocument || !documentKeys.has(key)) response.setHeader(key, value);
     }

@@ -28,6 +28,16 @@ describe('Bun migration tooling expectations', () => {
     expect(readFile('.bun-version').trim()).toBe('1.4.5');
   });
 
+  it('names the lockfile root workspace after the package manifest', () => {
+    const manifest = JSON.parse(readFile('package.json')) as { name: string };
+    const rootWorkspaceName = /"workspaces":\s*\{\s*"":\s*\{\s*"name":\s*"([^"]+)"/.exec(
+      readFile('bun.lock')
+    )?.[1];
+
+    expect(rootWorkspaceName).toBe(manifest.name);
+    expect(rootWorkspaceName).toBe('frontend-spa-template');
+  });
+
   it('dev docker-compose uses bun to start the app', () => {
     const compose = readFile('docker-compose.yml');
     expect(compose).toContain("command: ['bun', 'x', 'rsbuild', 'dev']");

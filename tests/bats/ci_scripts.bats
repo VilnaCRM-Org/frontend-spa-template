@@ -14,12 +14,11 @@ setup() {
   assert_output_contains 'Usage:'
 
   reset_command_log
-  # shellcheck disable=SC2016
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
     FAKE_MAKE_FAIL_TARGET=lint-tsc \
-    bash -c 'cd "$1" && shift && "$@"' _ "$SCRIPT_SANDBOX" "$script_path" lint-eslint lint-tsc
+    in-dir "$SCRIPT_SANDBOX" "$script_path" lint-eslint lint-tsc
   [ "$status" -eq 1 ]
   assert_output_contains '===== lint-eslint ====='
   assert_output_contains '===== lint-tsc ====='
@@ -36,12 +35,11 @@ setup() {
   assert_output_contains 'Usage:'
 
   reset_command_log
-  # shellcheck disable=SC2016
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
     FAKE_MAKE_FAIL_TARGET=ci-test-unit-server \
-    bash -c 'cd "$1" && shift && "$@"' _ "$SCRIPT_SANDBOX" "$script_path" ci-test-unit-client ci-test-unit-server
+    in-dir "$SCRIPT_SANDBOX" "$script_path" ci-test-unit-client ci-test-unit-server
   [ "$status" -eq 1 ]
   assert_output_contains '===== ci-test-unit-client ====='
   assert_output_contains '===== ci-test-unit-server ====='
@@ -160,7 +158,7 @@ run_route_gate() {
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
-    bash -c 'cd "$1" && shift && "$@"' _ "$ROUTE_SANDBOX" \
+    in-dir "$ROUTE_SANDBOX" \
     node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
     "$PROJECT_ROOT/scripts/ci/check-e2e-route-coverage.ts"
 }
@@ -352,7 +350,7 @@ home	e2e	tests/e2e/nested.spec.ts	Directory, not a file."
   run env \
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
-    bash -c 'cd "$1" && shift && "$@"' _ "$PROJECT_ROOT" \
+    in-dir "$PROJECT_ROOT" \
     node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \
     scripts/ci/check-e2e-route-coverage.ts
   [ "$status" -eq 0 ]
