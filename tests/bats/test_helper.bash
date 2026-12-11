@@ -489,8 +489,15 @@ assert_file_not_contains() {
   local file="$1"
   local unexpected="$2"
 
-  if grep -qF -- "$unexpected" "$file"; then
+  local grep_status=0
+  grep -qF -- "$unexpected" "$file" || grep_status=$?
+
+  if [ "$grep_status" -eq 0 ]; then
     echo "Expected $file not to contain: $unexpected" >&2
+    return 1
+  fi
+  if [ "$grep_status" -ne 1 ]; then
+    echo "Could not read $file to check for: $unexpected (grep exit $grep_status)" >&2
     return 1
   fi
 }

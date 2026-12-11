@@ -962,7 +962,7 @@ Intl selectors — and lifted only inside `src/services/locale-formatter/`), run
 `make lint-eslint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.
-`1234.5` → `₴1,234.50` (en) vs `1 234,50 ₴` (uk, U+00A0 separators)). Fix violations by
+`1234.5` → `₴1,234.50` (en) vs `1 234,50 ₴` (uk, U+00A0 separators)). Fix violations by
 routing through the formatter — never with `eslint-disable`.
 
 ### Collaborators arrive through DI, never through a value import (issue #130)

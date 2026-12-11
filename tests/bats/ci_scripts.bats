@@ -728,3 +728,18 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   [ ! -s "$COMMAND_LOG" ]
   [ ! -e "$SCRIPT_SANDBOX/pwned" ]
 }
+
+@test "assert_file_not_contains fails on a present match and on an unreadable file" {
+  local target="$BATS_TEST_TMPDIR/assert-target.log"
+  printf 'make lint-tsc\n' > "$target"
+
+  assert_file_not_contains "$target" 'make lint-eslint'
+
+  run assert_file_not_contains "$target" 'make lint-tsc'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'not to contain: make lint-tsc'
+
+  run assert_file_not_contains "$BATS_TEST_TMPDIR/missing.log" 'make lint-tsc'
+  [ "$status" -eq 1 ]
+  assert_output_contains 'Could not read'
+}
