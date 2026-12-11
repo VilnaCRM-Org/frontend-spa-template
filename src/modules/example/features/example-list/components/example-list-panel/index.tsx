@@ -8,7 +8,6 @@ export default function ExampleListPanel({
   items,
   isLoading,
   hasError,
-  headingRef,
 }: ExampleListPanelProps): JSX.Element {
   return (
     <UIAsyncSection
@@ -16,7 +15,6 @@ export default function ExampleListPanel({
       isLoading={isLoading}
       hasError={hasError}
       count={items.length}
-      headingRef={headingRef}
     >
       <ul>
         {items.map((item) => (

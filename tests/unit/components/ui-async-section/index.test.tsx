@@ -3,7 +3,6 @@
 import '../../utils/setup-bun-dom';
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
-import { createRef } from 'react';
 
 import UIAsyncSection from '@/components/ui-async-section';
 
@@ -87,35 +86,18 @@ describe('UIAsyncSection', () => {
       </UIAsyncSection>
     );
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(`${NAMESPACE}.title`);
+    const heading = screen.getByRole('heading', { level: 2 });
+    expect(heading).toHaveTextContent(`${NAMESPACE}.title`);
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(heading).not.toHaveFocus();
+    expect(heading).not.toHaveAttribute('tabindex');
   });
 
-  it('keeps the heading out of focus management without a heading ref', () => {
+  it('focuses the page heading on arrival as a programmatic focus target', () => {
     renderSection();
 
-    expect(screen.getByRole('heading', { level: 1 })).not.toHaveAttribute('tabindex');
-  });
-
-  it('makes the heading a programmatic focus target through the heading ref', () => {
-    const headingRef = createRef<HTMLElement>();
-
-    renderWithProviders(
-      <UIAsyncSection
-        namespace={NAMESPACE}
-        isLoading={false}
-        hasError={false}
-        count={1}
-        headingRef={headingRef}
-      >
-        <ul>
-          <li>loaded child</li>
-        </ul>
-      </UIAsyncSection>
-    );
-
     const heading = screen.getByRole('heading', { level: 1 });
-    expect(headingRef.current).toBe(heading);
+    expect(heading).toHaveFocus();
     expect(heading).toHaveAttribute('tabindex', '-1');
   });
 

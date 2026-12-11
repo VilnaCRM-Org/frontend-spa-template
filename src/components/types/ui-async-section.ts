@@ -1,6 +1,11 @@
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode } from 'react';
 
 export type UIAsyncSectionHeading = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+export interface UIAsyncSectionHeadingProps {
+  readonly level: UIAsyncSectionHeading;
+  readonly children: ReactNode;
+}
 
 export interface UIAsyncSectionProps {
   readonly namespace: string;
@@ -9,5 +14,4 @@ export interface UIAsyncSectionProps {
   readonly count: number;
   readonly children: ReactNode;
   readonly headingLevel?: UIAsyncSectionHeading;
-  readonly headingRef?: Ref<HTMLElement> | undefined;
 }
