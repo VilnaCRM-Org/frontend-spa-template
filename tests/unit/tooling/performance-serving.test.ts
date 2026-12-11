@@ -156,19 +156,26 @@ describe('performance serving config', () => {
     //     the entry module drags both into the eager entrypoint chunk — the exact cost the
     //     deferred-DI auth store was built to avoid.
     const entrySource = readFile('src/index.tsx');
+    const guardSource = readFile('src/config/runtime/runtime-config-bootstrap-guard.ts');
     // Comments legitimately discuss `await` and `fetch`; the gate is about executable code.
-    const entryCode = entrySource.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+    const stripComments = (code: string): string =>
+      code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 
     expect(entrySource).toContain(
-      "import appConfigSource from '@/config/runtime/app-config-source';"
+      "import runtimeConfigBootstrapGuard from '@/config/runtime/runtime-config-bootstrap-guard';"
     );
-    expect(entrySource).toContain('appConfigSource.load()');
+    expect(entrySource).toContain('runtimeConfigBootstrapGuard.check()');
+    expect(guardSource).toContain("import appConfigSource from './app-config-source';");
+    expect(guardSource).toContain('appConfigSource.load()');
 
-    expect(entryCode).not.toMatch(/\bawait\b/);
-    expect(entryCode).not.toContain('fetch(');
-    expect(entryCode).not.toContain("'@/config/dependency-injection-config'");
-    expect(entryCode).not.toContain("'@/config/runtime/app-config'");
-    expect(entryCode).not.toContain("from 'zod'");
+    for (const code of [entrySource, guardSource].map(stripComments)) {
+      expect(code).not.toMatch(/\bawait\b/);
+      expect(code).not.toContain('fetch(');
+      expect(code).not.toContain("'@/config/dependency-injection-config'");
+      expect(code).not.toContain("'@/config/runtime/app-config'");
+      expect(code).not.toContain("from 'zod'");
+      expect(code).not.toContain("'./app-config'");
+    }
   });
 
   it('does not inject preload hints for every async chunk into the HTML shell', () => {

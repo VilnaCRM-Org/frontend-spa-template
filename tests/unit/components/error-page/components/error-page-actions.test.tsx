@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { act, fireEvent, render, type RenderResult, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import ErrorPageActions from '@/components/error-page/components/error-page-actions';
 import type { ErrorPageVariantId } from '@/components/types/error-page';
@@ -164,6 +165,29 @@ describe('ErrorPageActions', () => {
     expect(requestAccess).toBeEnabled();
     expect(requestAccess).not.toHaveAttribute('tabindex', '-1');
   });
+
+  it.each<ErrorPageVariantId>(['forbidden', 'notFound'])(
+    'navigates home inside the app on a plain click for the %s page',
+    (variant) => {
+      const router = createMemoryRouter(
+        [{ path: '*', element: <ErrorPageActions variant={variant} /> }],
+        { initialEntries: ['/missing'] }
+      );
+      render(
+        <I18nextProvider i18n={createLocaleI18n('uk')}>
+          <RouterProvider router={router} />
+        </I18nextProvider>
+      );
+      const home = screen.getByRole('link', { name: HOME });
+
+      expect(home).toHaveAttribute('href', '/');
+      expect(fireEvent.click(home, { metaKey: true })).toBe(true);
+      expect(router.state.location.pathname).toBe('/missing');
+
+      expect(fireEvent.click(home)).toBe(false);
+      expect(router.state.location.pathname).toBe('/');
+    }
+  );
 
   it('uses the shipped English labels', () => {
     render(

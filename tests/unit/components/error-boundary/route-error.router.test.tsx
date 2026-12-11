@@ -302,6 +302,31 @@ describe('RouteError inside a data router', () => {
     expect(onCaughtError).toHaveBeenCalledWith(thrown, expect.anything());
   });
 
+  it('returns focus to the app layout main after a shell page recovers on Try again', async () => {
+    let throwing = true;
+    function ShellPage(): JSX.Element {
+      if (throwing) throw new Error('page failed');
+      return <p>shell page content</p>;
+    }
+    renderRoutes([
+      {
+        element: <AppLayout />,
+        children: [
+          { path: '/', element: <ShellPage />, errorElement: <RouteError landmark="region" /> },
+        ],
+      },
+    ]);
+
+    const tryAgain = await screen.findByRole('button', { name: TRY_AGAIN });
+    tryAgain.focus();
+    throwing = false;
+    fireEvent.click(tryAgain);
+
+    expect(await screen.findByText('shell page content')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('tabindex', '-1');
+    await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+  });
+
   it('renders a page error as a region inside the app layout main, beside the footer', async () => {
     const thrown = data(null, { status: 404 });
     const { onCaughtError } = renderRoutes([

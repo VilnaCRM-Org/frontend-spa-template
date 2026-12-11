@@ -22,7 +22,7 @@ const FooterSlot = styled('div')(styles.footerSlot);
 export default function AppLayout(): JSX.Element {
   return (
     <Frame>
-      <Main>
+      <Main tabIndex={-1}>
         <Outlet />
       </Main>
       <Suspense fallback={<FooterSlot aria-hidden="true" />}>

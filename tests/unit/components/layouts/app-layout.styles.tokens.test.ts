@@ -17,7 +17,7 @@ describe('app layout styles', () => {
     });
   });
 
-  it('lets main grow and shrink as a column', async () => {
+  it('lets main grow and shrink as a column without a ring on pointer focus', async () => {
     const styles = await loadStyles();
 
     expect(styles.main).toEqual({
@@ -25,6 +25,7 @@ describe('app layout styles', () => {
       minWidth: 0,
       display: 'flex',
       flexDirection: 'column',
+      '&:focus:not(:focus-visible)': { outline: 'none' },
     });
   });
 

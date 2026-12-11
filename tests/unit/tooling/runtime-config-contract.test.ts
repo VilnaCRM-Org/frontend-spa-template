@@ -142,16 +142,20 @@ describe('runtime configuration contract', () => {
     expect(settings.map((setting) => setting.key).sort()).toEqual(schemaKeys);
   });
 
-  it('creates the root, loads the config in the bootstrap try block, then renders', () => {
+  it('creates the root, checks the config through the bootstrap guard, then renders', () => {
     const source = readFile(ENTRY);
+    const guard = readFile('src/config/runtime/runtime-config-bootstrap-guard.ts');
     const created = source.indexOf('createRoot(');
-    const loaded = source.indexOf('appConfigSource.load()');
+    const checked = source.indexOf('runtimeConfigBootstrapGuard.check()');
     const rendered = source.indexOf('root.render(');
+    const loaded = guard.indexOf('appConfigSource.load()');
 
     expect(created).toBeGreaterThan(-1);
-    expect(loaded).toBeGreaterThan(created);
-    expect(rendered).toBeGreaterThan(loaded);
-    expect(source.slice(source.lastIndexOf('try {', loaded), loaded)).toBe('try {\n  ');
+    expect(checked).toBeGreaterThan(created);
+    expect(rendered).toBeGreaterThan(checked);
+    expect(source).not.toContain('appConfigSource');
+    expect(loaded).toBeGreaterThan(-1);
+    expect(guard.slice(guard.lastIndexOf('try {', loaded), loaded)).toBe('try {\n      ');
   });
 
   it('documents every registered feature flag in the feature-flag guide', () => {

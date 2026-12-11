@@ -1,8 +1,23 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import UIFooterContent from '@/components/ui-footer/ui-footer-content/ui-footer';
 import ROUTE_PATHS from '@/routes/route-paths';
+import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
+
+function mountFooterRouter(): ReturnType<typeof createMemoryRouter> {
+  const router = createMemoryRouter([{ path: '*', element: <UIFooterContent /> }], {
+    initialEntries: ['/'],
+  });
+  render(
+    <I18nextProvider i18n={createLocaleI18n('en')}>
+      <RouterProvider router={router} />
+    </I18nextProvider>
+  );
+  return router;
+}
 
 jest.mock('@/assets/icons/logo/vilna-logo.svg', () => ({ ReactComponent: 'svg' }));
 
@@ -46,6 +61,43 @@ describe('UIFooterContent', () => {
         .getAllByRole('link')
         .map((link) => link.textContent)
     ).toEqual(['Privacy Policy', 'Terms of Use']);
+  });
+
+  it('navigates to a legal page inside the app on a plain click', () => {
+    const router = mountFooterRouter();
+    const termsLink = screen.getByRole('link', { name: 'Terms of Use' });
+
+    const followed = fireEvent.click(termsLink);
+
+    expect(followed).toBe(false);
+    expect(router.state.location.pathname).toBe(ROUTE_PATHS.termsOfUse);
+  });
+
+  it('leaves a modified click to the browser', () => {
+    const router = mountFooterRouter();
+    const privacyLink = screen.getByRole('link', { name: 'Privacy Policy' });
+
+    const followed = fireEvent.click(privacyLink, { ctrlKey: true });
+
+    expect(followed).toBe(true);
+    expect(router.state.location.pathname).toBe('/');
+  });
+
+  it('renders plain links to the legal routes when no router is mounted', () => {
+    render(
+      <I18nextProvider i18n={createLocaleI18n('en')}>
+        <UIFooterContent />
+      </I18nextProvider>
+    );
+
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+      'href',
+      ROUTE_PATHS.privacyPolicy
+    );
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute(
+      'href',
+      ROUTE_PATHS.termsOfUse
+    );
   });
 
   it('exposes exactly the two localized legal links, named by their text', () => {

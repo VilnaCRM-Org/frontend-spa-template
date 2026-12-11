@@ -186,3 +186,8 @@ export interface ErrorPageActionStyleSheet {
   outlined: CSSObject;
   stacked: CSSObject;
 }
+
+export interface ErrorPageHomeButtonProps {
+  readonly appearance: ErrorPageHomeAppearance;
+  readonly stacked: boolean;
+}

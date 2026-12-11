@@ -8,13 +8,12 @@ import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
 import type { ErrorPageModule } from '@/components/types/error-page';
-import appConfigSource from '@/config/runtime/app-config-source';
+import runtimeConfigBootstrapGuard from '@/config/runtime/runtime-config-bootstrap-guard';
 import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
 import FontFaceLoader from '@/lib/reliability/font-face-loader';
 import pageReloadNavigator from '@/lib/reliability/page-reload-navigator';
 import PostLoadPrefetcher from '@/lib/reliability/post-load-prefetcher';
-import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
 import AppProviders from '@/providers/app-providers';
 import muiThemeShellLoader from '@/providers/mui-theme/mui-theme-shell-loader';
 import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
@@ -35,36 +34,17 @@ observabilityCore.init();
 muiThemeShellLoader.load().catch(() => undefined);
 new BrowserConnectivityAdapter(useConnectivityStore).attach(window);
 
-const BOOTSTRAP_RECOVERY: RecoverableError = {
-  recoverable: true,
-  strategy: 'reload',
-  messageKey: 'error_boundary.bootstrap',
-  severity: 'fatal',
-};
-
 const reloadPage = (): void => {
   pageReloadNavigator.reload();
 };
 
-// Parse the runtime configuration before rendering so a malformed deployment fails loudly here
-// instead of silently degrading to defaults (issue #145). This is a synchronous read of the
-// inline JSON block in the HTML shell — no fetch, no await, no paint-path cost. An unhandled
-// throw would leave an empty #root, which a screen reader cannot distinguish from "still
-// loading", so the failure is rendered through the shell's own accessible error fallback.
-let configError: Error | undefined;
-
-try {
-  appConfigSource.load();
-} catch (cause) {
-  configError = cause instanceof Error ? cause : new Error(String(cause));
-  observabilityCore.report(configError, { source: 'bootstrap:runtime-config' });
-}
+const configError = runtimeConfigBootstrapGuard.check();
 
 if (configError) {
   root.render(
     <ErrorFallback
       error={configError}
-      recovery={BOOTSTRAP_RECOVERY}
+      recovery={runtimeConfigBootstrapGuard.recovery}
       reset={reloadPage}
       reload={reloadPage}
     />
