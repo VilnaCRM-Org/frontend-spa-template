@@ -24,8 +24,9 @@ After each test, the fixture asserts that nothing leaked a runtime error:
   The suite deliberately exercises negative paths — the unknown-path 404, the `/forbidden`
   403 and the 5xx error pages (`tests/e2e/modules/error-pages.spec.ts`, `not-found.spec.ts`)
   and any spec that fulfills a 4xx/5xx response — and Chromium logs a synthetic line for
-  such a resource. Network status is asserted separately via `page.on('response', …)`
-  listeners, not via the console.
+  such a resource. Those specs assert what the page renders for the route (its heading,
+  message and actions), not a network status, and the console line is excluded rather than
+  treated as a failure.
   A genuinely broken chunk still surfaces as a `pageerror`.
 
 `console.warn` (message type `warning`) is not collected.

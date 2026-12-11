@@ -28,7 +28,8 @@ description: Use when writing or fixing Jest, Testing Library, Playwright, or vi
 
 ## Playwright
 
-- Use accessible locators first: role, label, and text; a stable `id` only when no semantic query fits.
+- Use accessible locators first: role, label, and text; a stable `id` only when no
+  semantic query fits.
 - Keep setup state explicit.
 - Use Mockoon-backed responses from the `mockoon` service in `docker-compose.yml`.
 - Prefer page helpers only when they remove real duplication.

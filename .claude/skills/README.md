@@ -41,8 +41,8 @@ cross-platform usage instructions.
 ## New Feature Verification Gate
 
 For any **new feature** (new behavior, route, component family, telemetry
-signal, schema, or user-facing change), execute **every** skill in
-`.claude/skills/` **after implementation**.
+signal, schema, or user-facing change), execute **every** skill listed below
+**after implementation**.
 
 **Execution rules:**
 
@@ -62,17 +62,20 @@ signal, schema, or user-facing change), execute **every** skill in
 - `complexity-management`
 - `documentation-creation`
 - `documentation-sync`
-- `figma-design-check`
 - `frontend-component-development`
 - `frontend-performance-accessibility`
 - `frontend-quality-workflow`
 - `frontend-testing-workflow`
 - `load-testing`
-- `make-target-maintenance`
-- `mutation-testing`
 - `observability-instrumentation`
 - `quality-standards`
 - `testing-workflow`
+
+Three skills are deliberately outside this post-implementation list:
+`figma-design-check` runs **before** any UI code is written (see
+[SKILL-DECISION-GUIDE.md](SKILL-DECISION-GUIDE.md)), while `mutation-testing` and
+`make-target-maintenance` apply only when a change touches the Stryker setup or a
+Makefile target.
 
 ## Available Skills
 
