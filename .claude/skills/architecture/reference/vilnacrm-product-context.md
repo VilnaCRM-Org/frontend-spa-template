@@ -77,10 +77,12 @@ or through the public exports of another module — never a deep import.
 ## Backend Microservices (what repositories call)
 
 The frontend never talks to a microservice directly. It calls the BFF / API
-gateway, and the repository layer hides which service answered. The one exception is the
-notification broadcast subscription: the GraphQL subscription `events` over SSE on `/api/graphql`
-of the origin `notificationEventsUrl` names. It stays off while the setting is absent
-(`SECURITY.md`).
+gateway, and the repository layer hides which service answered. The one exception in the CRM
+application is the notification broadcast subscription. The CRM's runtime setting
+`notificationEventsUrl` (`APP_CONFIG_NOTIFICATION_EVENTS_URL`) supplies the origin of
+notification-service, not a full endpoint: the CRM opens the GraphQL subscription `events` over
+server-sent events on `/api/graphql` of that origin. While the setting is absent no stream is
+opened. This template has no such setting.
 
 - **user-service** (PHP, API Platform) — auth, registration, 2FA, OAuth,
   profile, password reset.
