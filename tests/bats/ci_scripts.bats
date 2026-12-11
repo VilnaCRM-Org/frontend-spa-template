@@ -426,7 +426,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   assert_log_contains 'gh issue list --label main-is-red --state open'
   assert_log_contains \
     'gh issue create --title main is red: post-merge verification failed --label main-is-red'
-  ! grep -qF 'gh issue comment' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'gh issue comment'
 
   reset_command_log
   run env \
@@ -439,7 +439,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   [ "$status" -eq 0 ]
   assert_log_contains 'gh issue comment 42'
   assert_output_contains 'updated existing main-is-red issue #42'
-  ! grep -qF 'gh issue create' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'gh issue create'
 }
 
 @test "report-main-verification-failure.sh closes the tracking issue once main recovers" {
@@ -463,7 +463,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" --resolve
   [ "$status" -eq 0 ]
   assert_output_contains 'no main-is-red issue is open'
-  ! grep -qF 'gh issue close' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'gh issue close'
 }
 
 @test "report-main-verification-failure.sh closes every duplicate tracker on recovery and refuses to pick one on failure" {
@@ -550,7 +550,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 0 ]
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
 
   reset_command_log
   run env \
@@ -579,7 +579,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 0 ]
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
 
   # Same forged address, and this time GitHub would confirm a bot — but with no token the
   # script cannot ask, so it must fail closed onto the strict contract rather than open.
@@ -595,7 +595,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 0 ]
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
 }
 
 @test "lint-commit-range.sh refuses a bot exemption signed under a borrowed author" {
@@ -619,7 +619,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 0 ]
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
 
   # An unsigned or unverifiable commit buys nothing either, whoever it claims to be from.
   reset_command_log
@@ -635,7 +635,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 0 ]
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
 
   # A GitHub App that commits as itself rather than through `web-flow` is still GitHub-written,
   # so that committer keeps the exemption the release and image bots depend on.
@@ -666,7 +666,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   sed 's#gh api "[^"]*"#gh api "user"#' \
     "$PROJECT_ROOT/scripts/ci/lint-commit-range.sh" > "$regressed"
   grep -qF 'gh api "user"' "$regressed"
-  ! grep -qF 'commits/' "$regressed"
+  assert_file_not_contains "$regressed" 'commits/'
 
   reset_command_log
   run env \
@@ -682,8 +682,8 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   [ "$status" -eq 0 ]
   assert_log_contains 'gh api user'
   assert_log_contains 'make lint-commit-message'
-  ! grep -qF 'make lint-commit-bot-message' "$COMMAND_LOG"
-  ! printf '%s' "$output" | grep -qF 'is a GitHub-verified commit by'
+  assert_file_not_contains "$COMMAND_LOG" 'make lint-commit-bot-message'
+  assert_output_not_contains 'is a GitHub-verified commit by'
 }
 
 @test "lint-commit-range.sh fails instead of passing an empty range vacuously" {
@@ -696,4 +696,35 @@ home	e2e	tests/e2e/..	Parent of the suite root."
     sh "$script_path" base head
   [ "$status" -eq 1 ]
   assert_output_contains 'contains no commits'
+}
+
+@test "verify-scaffold.sh refuses a probe name that is not kebab-case before running make" {
+  local script_path="$PROJECT_ROOT/scripts/ci/verify-scaffold.sh"
+  local name
+
+  for name in 'probe;touch pwned' 'Probe' 'probe-' '-probe' 'probe--list' 'probe list' '1probe'; do
+    reset_command_log
+    run env \
+      PATH="$STUB_BIN_DIR:$PATH" \
+      COMMAND_LOG="$COMMAND_LOG" \
+      SCAFFOLD_VERIFY_TARGETS=lint-tsc \
+      SCAFFOLD_PROBE_MODULE="$name" \
+      sh -c 'cd "$1" && sh "$2"' _ "$SCRIPT_SANDBOX" "$script_path"
+    [ "$status" -eq 2 ]
+    assert_output_contains 'is not kebab-case'
+    [ ! -s "$COMMAND_LOG" ]
+    [ ! -e "$SCRIPT_SANDBOX/pwned" ]
+  done
+
+  reset_command_log
+  run env \
+    PATH="$STUB_BIN_DIR:$PATH" \
+    COMMAND_LOG="$COMMAND_LOG" \
+    SCAFFOLD_VERIFY_TARGETS=lint-tsc \
+    SCAFFOLD_PROBE_FEATURE='list$(touch pwned)' \
+    sh -c 'cd "$1" && sh "$2"' _ "$SCRIPT_SANDBOX" "$script_path"
+  [ "$status" -eq 2 ]
+  assert_output_contains 'is not kebab-case'
+  [ ! -s "$COMMAND_LOG" ]
+  [ ! -e "$SCRIPT_SANDBOX/pwned" ]
 }

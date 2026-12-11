@@ -473,6 +473,28 @@ assert_log_contains() {
   fi
 }
 
+assert_output_not_contains() {
+  local unexpected="$1"
+  local actual_output="${output-}"
+
+  if [[ "$actual_output" == *"$unexpected"* ]]; then
+    echo "Expected output not to contain: $unexpected" >&2
+    echo "--- output ---" >&2
+    printf '%s\n' "$actual_output" >&2
+    return 1
+  fi
+}
+
+assert_file_not_contains() {
+  local file="$1"
+  local unexpected="$2"
+
+  if grep -qF -- "$unexpected" "$file"; then
+    echo "Expected $file not to contain: $unexpected" >&2
+    return 1
+  fi
+}
+
 assert_output_contains() {
   local expected="$1"
   local actual_output="${output-}"

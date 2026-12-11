@@ -66,7 +66,7 @@ assert_lighthouse_compose_files() {
   assert_output_contains 'DOTENV_EXPAND_VERSION="13.0.0"'
   assert_output_contains 'DOTENV_VERSION="18.0.10"'
   assert_output_contains '"@lhci/cli@$LHCI_VERSION"'
-  ! printf '%s' "$output" | grep -Fq '@lhci/cli@0.10.0'
+  assert_output_not_contains '@lhci/cli@0.10.0'
 
   local mode
   for mode in desktop mobile; do
@@ -77,8 +77,8 @@ assert_lighthouse_compose_files() {
     assert_output_contains 'LHCI_TARGET_URL=http://localhost:3001'
     assert_output_contains '--collect.chromePath=/usr/bin/chromium-browser'
     assert_output_contains '--collect.settings.chromeFlags="--no-sandbox --disable-dev-shm-usage --disable-gpu --headless=new"'
-    ! printf '%s' "$output" | grep -Fq 'docker compose exec -T dev'
-    ! printf '%s' "$output" | grep -Fq 'bun x lhci'
+    assert_output_not_contains 'docker compose exec -T dev'
+    assert_output_not_contains 'bun x lhci'
   done
 
   mkdir -p "$SCRIPT_SANDBOX/lighthouse"

@@ -37,9 +37,9 @@ const readDoc = (absolute: string): string | null => {
   let fd: number;
 
   try {
-    fd = openSync(absolute, constants.O_RDONLY | constants.O_NONBLOCK);
+    fd = openSync(absolute, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW);
   } catch (cause) {
-    if (isErrnoCode(cause, 'ENOENT', 'EISDIR')) return null;
+    if (isErrnoCode(cause, 'ENOENT', 'EISDIR', 'ELOOP')) return null;
     throw cause;
   }
 

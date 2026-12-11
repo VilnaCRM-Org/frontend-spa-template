@@ -31,7 +31,7 @@ assert_collection_before_cleanup() {
   [[ "$phases" == *$'cp\nlogs\ndown' ]]
   count=$(grep -c 'docker compose -p memleak -f docker-compose.memory-leak.yml' "$COMMAND_LOG")
   [ "$count" -ge 4 ]
-  ! grep 'docker compose -f docker-compose.memory-leak.yml' "$COMMAND_LOG"
+  assert_file_not_contains "$COMMAND_LOG" 'docker compose -f docker-compose.memory-leak.yml'
 }
 
 @test "memory target saves live runner output and reports before dedicated teardown" {

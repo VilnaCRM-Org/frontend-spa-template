@@ -16,7 +16,8 @@
 # Exit 1 = a gate failed, or cleanup left the worktree dirty (the CODEOWNERS backup is kept
 #          and its path printed when the restore is what failed)
 # Exit 2 = refused to run: SCAFFOLD_VERIFY_TARGETS unset or naming an undeclared target,
-#          probe paths already present, or a required file is missing
+#          a probe name that is not kebab-case, probe paths already present, or a required
+#          file is missing
 #
 # Usage: make verify-scaffold
 #
@@ -39,6 +40,22 @@ if [ -z "$TARGETS" ]; then
   printf '       single definition of the gate list, instead of invoking this script bare.\n' >&2
   exit 2
 fi
+
+is_kebab_case() {
+  case "$1" in
+    *[!abcdefghijklmnopqrstuvwxyz0123456789-]* | *- | *--*) return 1 ;;
+    [abcdefghijklmnopqrstuvwxyz]*) return 0 ;;
+  esac
+  return 1
+}
+
+for probe_name in "$MODULE" "$FEATURE"; do
+  if ! is_kebab_case "$probe_name"; then
+    printf 'FATAL: probe name "%s" is not kebab-case; refusing to pass it to make\n' \
+      "$probe_name" >&2
+    exit 2
+  fi
+done
 
 for probe in "$SRC_DIR" "$UNIT_DIR" "$E2E_DIR"; do
   if [ -e "$probe" ]; then

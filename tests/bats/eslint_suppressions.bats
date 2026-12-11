@@ -12,18 +12,6 @@ suppression_directive() {
   printf 'eslint-%s' "$1"
 }
 
-assert_output_not_contains() {
-  local unexpected="$1"
-  local actual_output="${output-}"
-
-  if [[ "$actual_output" == *"$unexpected"* ]]; then
-    echo "Expected output to not contain: $unexpected" >&2
-    echo "--- output ---" >&2
-    printf '%s\n' "$actual_output" >&2
-    return 1
-  fi
-}
-
 create_scope_fixtures() {
   mkdir -p "$MAKEFILE_SANDBOX/src" "$MAKEFILE_SANDBOX/tests"
 

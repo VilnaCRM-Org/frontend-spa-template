@@ -1088,6 +1088,18 @@ describe('checkDocCoverage', () => {
     expect(rulesOf(checkDocCoverage(root, moduleDocs))).toEqual(['missing-module-doc']);
   });
 
+  it('does not accept a README that is a symlink to another module documentation file', () => {
+    const root = makeRoot();
+    write(root, 'src/modules/user/README.md', '# User module\n');
+    write(root, 'src/modules/borrowed/index.ts', 'export {};\n');
+    symlinkSync('../user/README.md', path.join(root, 'src/modules/borrowed/README.md'));
+
+    const violations = checkDocCoverage(root, moduleDocs);
+
+    expect(rulesOf(violations)).toEqual(['missing-module-doc']);
+    expect(elementAt(violations, 0).subject).toBe('src/modules/borrowed');
+  });
+
   // /dev/null rather than /dev/zero: both are character devices, but this one also separates
   // the two verdicts. Reading it returns '', which the unfixed gate classified as
   // `empty-module-doc` - a *documented but blank* module. Only the regular-file test reports
