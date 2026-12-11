@@ -109,14 +109,12 @@ scoped entry in [`A11Y_EXCEPTIONS`][config]:
 
 ### Current exceptions
 
-Four `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
-`grey[50]` `#969B9D`) and the `UILink` theme dropping the palette, tracked together in
+Three `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
+`grey[50]` `#969B9D`), tracked together in
 [issue #276](https://github.com/VilnaCRM-Org/crm/issues/276):
 
 - the back-to-main label (`a[href="/"].MuiButton-root > span.MuiTypography-root`), Figma
   `grey[50]` `#969B9D` on white at 2.81:1;
-- the footer links (`footer a.MuiLink-root > p.MuiTypography-root`), MUI's default `#1976D2` on
-  `#F4F5F6` at 4.21:1, because the `UILink` theme drops the palette;
 - the error-page primary actions (`#error-page-actions > .MuiButton-contained`, issue #309),
   white on `#1EAEFF` at 2.46:1;
 - the decorative error-page status digits (`#error-page-digits > span`, issue #309), `#1EAEFF`

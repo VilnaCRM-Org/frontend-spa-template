@@ -235,10 +235,11 @@ pinned release.
 - **R14** `loadingMode="native"` never forwards `loading` to MUI, so the `MuiButton-loading`
   class the local button's loading state carries is gone.
 - **R16** `UiFooter variant="crm"` values differ, and the variant takes no override: link colour
-  `#404142` instead of `#1976D2`, the logo as an `<img>` instead of the local inline `<svg>`,
+  `#404142` instead of `#0074B5`, the logo as an `<img>` instead of the local inline `<svg>`,
   letter-spacing, the `lg` max-height clamp, and the hover, focus and visited states.
 - **R17** `UiLink` forces its colour through `sx` (tone `brand` `#1EAEFF` or `accessible`
-  `#0074B5`, against the local `#1976D2`) and emits a fixed `@media (max-width:1130px)` 1rem
+  `#0074B5`; the local footer
+  sets `#0074B5` through its own styles) and emits a fixed `@media (max-width:1130px)` 1rem
   font-size rule after the consumer's own.
 
 Retired codes: R1 (`UiButton`'s extra `role="status"` node, by `loadingMode="native"`), R4

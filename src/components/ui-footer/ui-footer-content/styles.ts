@@ -47,17 +47,18 @@ export default {
 
   uiLinkTypography: {
     ...centeredFlex,
+    color: paletteColors.primary.linkText,
 
     '&:hover': {
-      color: paletteColors.primary.linkHover,
+      color: paletteColors.primary.linkTextHover,
     },
     '&:focus-visible': {
-      color: paletteColors.primary.linkHover,
-      outline: `2px solid ${paletteColors.primary.main}`,
+      color: paletteColors.primary.linkTextHover,
+      outline: `2px solid ${paletteColors.primary.linkText}`,
       outlineOffset: '2px',
     },
     '&:visited': {
-      color: paletteColors.primary.active,
+      color: paletteColors.primary.linkText,
     },
 
     '& .MuiTypography-root': {

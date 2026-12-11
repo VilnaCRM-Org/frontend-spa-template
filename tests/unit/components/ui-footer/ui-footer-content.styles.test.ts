@@ -44,16 +44,17 @@ describe('ui-footer content styles', () => {
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
+        color: '#0074B5',
         '&:hover': {
-          color: '#297FFF',
+          color: '#00588A',
         },
         '&:focus-visible': {
-          color: '#297FFF',
-          outline: '2px solid #1EAEFF',
+          color: '#00588A',
+          outline: '2px solid #0074B5',
           outlineOffset: '2px',
         },
         '&:visited': {
-          color: '#0399ED',
+          color: '#0074B5',
         },
         '& .MuiTypography-root': {
           fontWeight: 500,
