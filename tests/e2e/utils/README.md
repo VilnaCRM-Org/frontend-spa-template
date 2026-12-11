@@ -21,10 +21,11 @@ After each test, the fixture asserts that nothing leaked a runtime error:
   uncaught exception in the production bundle is never acceptable.
 - **`console` messages of type `error`** — collected too, with one built-in
   exclusion: Chromium's synthetic, anchored `Failed to load resource:` network line.
-  The suite intentionally fulfills 4xx/5xx responses in its negative-path tests
-  (registration `400 EMAIL_ALREADY_EXISTS`, login `401`) and the auth page emits an
-  expected `400` to `/api/users` during test-mode bootstrap. Network status is
-  asserted separately via `page.on('response', …)` listeners, not via the console.
+  The suite deliberately exercises negative paths — the unknown-path 404, the `/forbidden`
+  403 and the 5xx error pages (`tests/e2e/modules/error-pages.spec.ts`, `not-found.spec.ts`)
+  and any spec that fulfills a 4xx/5xx response — and Chromium logs a synthetic line for
+  such a resource. Network status is asserted separately via `page.on('response', …)`
+  listeners, not via the console.
   A genuinely broken chunk still surfaces as a `pageerror`.
 
 `console.warn` (message type `warning`) is not collected.
@@ -51,21 +52,3 @@ cannot skip a later match within the same test.
 
 The gate runs through the existing `e2e-testing.yml` workflow (`make test-e2e`) on
 every pull request — no separate workflow, Makefile, or dependency changes.
-
-## `current-user-backend.ts` — `CurrentUser` and `SocialIdentities` replies (issues #362, #150)
-
-The e2e stack (`prod`, `mockoon`, `playwright`) serves no GraphQL endpoint, so the shell's
-`CurrentUser` read on a protected page would fail at the network layer: Chromium logs it as the
-exempted `Failed to load resource:` line, Firefox and WebKit as a CORS console error the gate
-rejects. A second auto fixture in `fixtures.ts`, `currentUserBackend`, therefore answers
-`CurrentUser` on the **browser context** with the default `replyWithProfile()` profile, answers
-`SocialIdentities` with no linked accounts, and hands every other operation on.
-
-A spec that tests the read itself calls `stubProfile(page, …)` as before: a page route always
-takes precedence over a context route, so its replies and its call counts are unaffected. A route
-helper that passes a request through must call `route.fallback()`, never `route.continue()`,
-which would skip the context route; `overrideRuntimeConfig` does so.
-
-`stubProfile` answers `SocialIdentities` the same way, so the social networks card of
-`/settings` renders with no linked accounts. A spec that tests linking registers
-`stubSocialLinks(page, …)` after `stubProfile`, so its replies win.

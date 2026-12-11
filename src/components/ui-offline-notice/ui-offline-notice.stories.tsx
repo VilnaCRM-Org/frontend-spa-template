@@ -19,12 +19,13 @@ const meta: Meta<typeof UIOfflineNotice> = {
     docs: {
       description: {
         component:
-          'The connectivity notice inside UIForm (issue #147). Its text is the offline copy ' +
+          'A connectivity notice for any form or action that needs the network (issue #147). ' +
+          'Its text is the offline copy ' +
           'while offline, the "connection restored" copy for five seconds after a ' +
           'reconnection, and nothing otherwise. By default (`live`) the element is an ' +
           'always-mounted `role="status"` region whose text change is announced. With ' +
-          '`live={false}` (UIForm `offlineNotice="inline"`) it renders the same text without a ' +
-          "role and is read through the submit button's `aria-describedby` instead, so the " +
+          '`live={false}` it renders the same text without a role, for a control that ' +
+          'reads it through its own `aria-describedby` instead, so the ' +
           'change is not announced twice. Flip the ' +
           '`online` control from off to on to see the restored message.',
       },
@@ -56,9 +57,8 @@ export const Inline: Story = {
     docs: {
       description: {
         story:
-          'The standalone offline copy without a status role. Inside a form the submit button ' +
-          'it blocks points `aria-describedby` at it; see `UIForm/OfflineNoticeInline` for ' +
-          'that wiring.',
+          'The standalone offline copy without a status role. The control it blocks points ' +
+          '`aria-describedby` at it, so the copy is read with that control and announced once.',
       },
     },
   },

@@ -21,9 +21,15 @@ if (!target || target.search || target.hash || target.username || target.passwor
 
 const normalizedBaseUrl = `${target.origin}${target.pathname}`.replace(/\/+$/, '');
 
-const pages = ['', '/forbidden', '/server-error', '/definitely-not-a-route'].map(
-  (route) => `${normalizedBaseUrl}${route}`
-);
+const pages = [
+  '',
+  '/forbidden',
+  '/server-error',
+  '/example/example-list',
+  '/privacy-policy',
+  '/terms-of-use',
+  '/definitely-not-a-route',
+].map((route) => `${normalizedBaseUrl}${route}`);
 
 module.exports = {
   baseUrl: normalizedBaseUrl,

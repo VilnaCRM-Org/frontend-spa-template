@@ -1264,6 +1264,25 @@ export default [
     },
   },
   {
+    files: ['tests/e2e/**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@playwright/test',
+              importNames: ['test', 'expect'],
+              message:
+                "Import `test` and `expect` from '@tests/e2e/utils/fixtures' so the runtime-error console guard runs (issue #168).",
+            },
+          ],
+          patterns: ['@/features/*/*'],
+        },
+      ],
+    },
+  },
+  {
     // These globs mirror `jest.config.ts` `testMatch` exactly — the client runner executes
     // `tests/unit/**/*.test.{ts,tsx,js,jsx}`, so the `.js`/`.jsx` suites (localization
     // generator, load config, memlab scenario validation, performance meta-tests) must be

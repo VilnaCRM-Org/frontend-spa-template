@@ -1202,7 +1202,7 @@ When `make lint-metrics` finds violations, it prints a table to stdout:
 ```text
 GATE     FILE                         SCOPE     SUBJECT          LINE  METRIC          VALUE  LIMIT
 ----------------------------------------------------------------------------------------------------
-FAIL     src/services/foo.ts          function  processResponse    96  cognitive          28  <=24
+FAIL     src/services/foo.ts          function  processResponse    96  cognitive          28  <=15
 ```
 
 Only hard failures are printed. Each row names the file, scope, subject, line, metric,

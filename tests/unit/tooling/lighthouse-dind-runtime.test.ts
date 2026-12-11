@@ -73,11 +73,14 @@ describe('Lighthouse DIND runtime contract', () => {
           '',
           '/forbidden',
           '/server-error',
+          '/example/example-list',
+          '/privacy-policy',
+          '/terms-of-use',
           '/definitely-not-a-route',
         ].map(route => 'http://localhost:3001' + route);
         if (desktop.ci.collect.url.join(',') !== expected.join(',')) process.exit(11);
         if (mobile.ci.collect.url.join(',') !== desktop.ci.collect.url.join(',')) process.exit(12);
-        if (constants.pages.length !== 4) process.exit(13);
+        if (constants.pages.length !== 7) process.exit(13);
       `;
       execFileSync(process.execPath, ['-e', script], {
         env: {

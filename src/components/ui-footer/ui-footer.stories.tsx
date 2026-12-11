@@ -11,8 +11,7 @@ const meta: Meta<typeof UIFooter> = {
       description: {
         component:
           'The page footer landmark: the Vilna logo and the privacy and terms links inside the ' +
-          'layout container. AppLayout loads it lazily; the auth and not-found pages render it ' +
-          'directly.',
+          'layout container. AppLayout loads it lazily; the error pages render it directly.',
       },
     },
     layout: 'fullscreen',

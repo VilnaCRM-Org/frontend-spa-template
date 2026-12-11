@@ -16,7 +16,7 @@ const meta: Meta<typeof UILink> = {
   parameters: {
     docs: {
       description: {
-        component: 'MUI Link under the CRM link theme, used in the footer and the auth forms.',
+        component: 'MUI Link under the template link theme, used for the footer links.',
       },
     },
   },

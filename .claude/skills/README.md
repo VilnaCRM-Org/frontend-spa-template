@@ -62,11 +62,14 @@ signal, schema, or user-facing change), execute **every** skill in
 - `complexity-management`
 - `documentation-creation`
 - `documentation-sync`
+- `figma-design-check`
 - `frontend-component-development`
 - `frontend-performance-accessibility`
 - `frontend-quality-workflow`
 - `frontend-testing-workflow`
 - `load-testing`
+- `make-target-maintenance`
+- `mutation-testing`
 - `observability-instrumentation`
 - `quality-standards`
 - `testing-workflow`
@@ -392,6 +395,69 @@ web-vitals signals.
 
 **Key commands**: `make test-load`, scenario-specific variants documented
 in the skill.
+
+---
+
+### 16. Figma Design Check (`figma-design-check/`)
+
+**Purpose**: Verify a planned UI change against the Figma design through the
+Figma MCP before any UI code is written.
+
+**When activated**:
+
+- Building or changing components, layout, color, spacing, typography,
+  interaction states, or visual styling.
+
+**What it does**:
+
+- Runs the design gate and records the verified Figma file key and nodes.
+- Reports `BLOCKED` when the Figma MCP is unreachable; the committed visual
+  baselines are the only sanctioned offline fallback, with the user's
+  explicit acceptance.
+
+**Key commands**: Figma MCP `get_metadata`, `get_design_context`,
+`get_screenshot` (no `make` target).
+
+---
+
+### 17. Mutation Testing (`mutation-testing/`)
+
+**Purpose**: Configure, run, shard, and set the threshold for Stryker mutation
+testing over the logic layer exercised by the unit and integration suites.
+
+**When activated**:
+
+- Editing `stryker.config.mjs`, the mutate scope, or shard counts.
+- A mutant survives or the mutation gate fails.
+
+**What it does**:
+
+- Documents honest mutant classification and the 100% floor.
+- Routes survivors to real assertions or removal of dead source, never to a
+  lowered threshold.
+
+**Key commands**: `make test-mutation`, `make test-mutation-shard`,
+`make merge-mutation-reports`.
+
+---
+
+### 18. Make Target Maintenance (`make-target-maintenance/`)
+
+**Purpose**: Keep the Bats make-target contract in sync when a Makefile target
+is added, renamed, or removed.
+
+**When activated**:
+
+- Adding or renaming a Makefile target.
+- The `bats` check fails with a diff against
+  `tests/bats/make-target-coverage.tsv`.
+
+**What it does**:
+
+- Updates the coverage manifest and its evidence file together.
+- Keeps `CI_LINT_TARGETS` aligned with the `lint` aggregate.
+
+**Key commands**: `make test-bats`, `make lint`.
 
 ## How Skills Work
 

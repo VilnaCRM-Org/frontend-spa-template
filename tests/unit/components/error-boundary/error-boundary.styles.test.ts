@@ -72,6 +72,7 @@ describe('error fallback styles', () => {
         color: '#0074B5',
         backgroundColor: '#FFFFFF',
         border: '2px solid currentColor',
+        '&:visited': { color: '#0074B5' },
       },
       details: {
         marginTop: '1.5rem',

@@ -10,8 +10,8 @@ const meta: Meta<typeof UIBackToMain> = {
     docs: {
       description: {
         component:
-          'The "back to the main page" link shown above the auth and not-found pages. It ' +
-          'wraps the ui-toolkit UiBackToMain with the localized label and a decorative arrow.',
+          'A "back to the main page" link for a page outside the main navigation. It wraps ' +
+          'the ui-toolkit UiBackToMain with the localized label and a decorative arrow.',
       },
     },
     layout: 'fullscreen',

@@ -12,7 +12,7 @@ before proposing any change, and follow every `.claude/skills/*/SKILL.md` that m
   Material UI v9 with Emotion, Zustand stores for client state (ADR-002),
   React Router v8 (the `react-router` package).
 - tsyringe with `reflect-metadata` for dependency injection.
-- i18next v27 with react-i18next v18; `uk` is the main language, `en` the fallback.
+- i18next v27 with react-i18next v18; `en` is the main language, `uk` the fallback.
 - RSBuild (Rspack) for the build; Mockoon serves the mock REST API for E2E.
 - Bun (>= 1.4.5) manages dependencies through `bun.lock`; Node >= 24.11 is the runtime.
 - Jest 30, Testing Library, and msw for unit and integration tests; Playwright for E2E and

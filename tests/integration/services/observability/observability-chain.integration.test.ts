@@ -116,10 +116,10 @@ describe('observability chain (integration)', () => {
     await flushMicrotasks();
     const id = correlationIdProvider.next();
 
-    observabilityCore.captureError(new Error('boom'), { source: 'apollo' });
+    observabilityCore.captureError(new Error('boom'), { source: 'bootstrap:runtime-config' });
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       extra: {
-        source: 'apollo',
+        source: 'bootstrap:runtime-config',
         'X-Request-Id': id,
         'X-Correlation-Id': sessionCorrelation.id(),
       },
@@ -152,13 +152,13 @@ describe('observability chain (integration)', () => {
 
     observabilityCore.captureError(new Error('boom'), {
       'X-Request-Id': 'op-42',
-      source: 'apollo',
+      source: 'bootstrap:runtime-config',
     });
 
     expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error), {
       extra: {
         'X-Request-Id': 'op-42',
-        source: 'apollo',
+        source: 'bootstrap:runtime-config',
         'X-Correlation-Id': sessionCorrelation.id(),
       },
     });

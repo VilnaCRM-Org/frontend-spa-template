@@ -3,6 +3,7 @@ import Box from '@mui/material/Box';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import UICodeSnippet from '@/components/ui-code-snippet';
 import UIContainer from '@/components/ui-container';
 import UIRouterTextLink from '@/components/ui-router-text-link';
 import UITextLink from '@/components/ui-text-link';
@@ -13,11 +14,8 @@ import ROUTE_PATHS from '@/routes/route-paths';
 import styles from './styles';
 
 const Section = styled('section')(styles.section);
-const SectionHeading = styled('h2')(styles.sectionHeading);
-const Text = styled('p')(styles.description);
 const Steps = styled('ol')(styles.list);
 const Links = styled('ul')(styles.list);
-const Command = styled('code')(styles.command);
 
 const REPOSITORY = 'https://github.com/VilnaCRM-Org/frontend-spa-template';
 
@@ -44,11 +42,13 @@ function GettingStarted(): JSX.Element {
 
   return (
     <Section aria-labelledby="home-getting-started">
-      <SectionHeading id="home-getting-started">{t('home.getting_started.heading')}</SectionHeading>
+      <UITypography component="h2" id="home-getting-started" sx={styles.sectionHeading}>
+        {t('home.getting_started.heading')}
+      </UITypography>
       <Steps>
         {STEPS.map(({ labelKey, command }) => (
           <li key={labelKey}>
-            {t(labelKey)} <Command>{command}</Command>
+            {t(labelKey)} <UICodeSnippet>{command}</UICodeSnippet>
           </li>
         ))}
       </Steps>
@@ -61,13 +61,15 @@ function ExampleModule(): JSX.Element {
 
   return (
     <Section aria-labelledby="home-example">
-      <SectionHeading id="home-example">{t('home.example.heading')}</SectionHeading>
-      <Text>
+      <UITypography component="h2" id="home-example" sx={styles.sectionHeading}>
+        {t('home.example.heading')}
+      </UITypography>
+      <UITypography sx={styles.description}>
         {t('home.example.description')}{' '}
         <UIRouterTextLink to={ROUTE_PATHS.exampleList} variant="inline">
           {t('home.example.link')}
         </UIRouterTextLink>
-      </Text>
+      </UITypography>
     </Section>
   );
 }
@@ -77,7 +79,9 @@ function DocumentationLinks(): JSX.Element {
 
   return (
     <Section aria-labelledby="home-docs">
-      <SectionHeading id="home-docs">{t('home.docs.heading')}</SectionHeading>
+      <UITypography component="h2" id="home-docs" sx={styles.sectionHeading}>
+        {t('home.docs.heading')}
+      </UITypography>
       <Links>
         {DOCUMENTS.map(({ labelKey, href }) => (
           <li key={labelKey}>

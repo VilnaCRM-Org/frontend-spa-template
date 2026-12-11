@@ -19,8 +19,7 @@ const meta: Meta<typeof UILinkButton> = {
           'link token #0074B5 (5.04:1 on white), #00588A on hover, with a 2 px focus ring in ' +
           'the same colour. While `unavailable` it stays focusable and keeps its name, carries ' +
           '`aria-disabled="true"`, dims to 60 % and ignores clicks, so focus never drops while ' +
-          'an action runs. `sx` adds layout from the caller (the settings e-mail row places ' +
-          '"Надіслати повторно" with it).',
+          'an action runs. `sx` adds layout from the caller.',
       },
     },
   },

@@ -1,29 +1,45 @@
 # MUI Feature Component
 
-```typescript
-import type { JSX } from 'react';
-import { Box, Button, Typography } from '@mui/material';
-import { useTranslation } from 'react-i18next';
+Props live in a type-only file (issue #88); the component imports them with `import type`.
 
-type ProfileSavePanelProps = {
+```typescript
+// src/modules/<module>/features/<feature>/types/components/save-panel.ts
+export interface SavePanelProps {
   isSaving: boolean;
   onSave: () => void;
-};
+}
+```
 
-export function ProfileSavePanel({ isSaving, onSave }: ProfileSavePanelProps): JSX.Element {
+The component composes the kit's `UIButton` and `UILiveStatus` instead of raw MUI `Button`.
+`UIButton` extends MUI `ButtonProps`, so MUI v9's native `loading` is available: the button goes
+natively disabled while the localized label stays in the DOM, and one polite `UILiveStatus`
+announces the busy state (CLAUDE.md, Important Patterns 5).
+
+```typescript
+// src/modules/<module>/features/<feature>/components/save-panel/index.tsx
+import { Typography } from '@mui/material';
+import type { JSX } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import UIButton from '@/components/ui-button';
+import UILiveStatus from '@/components/ui-live-status';
+import type { SavePanelProps } from '@/modules/<module>/features/<feature>/types/components/save-panel';
+
+export default function SavePanel({ isSaving, onSave }: SavePanelProps): JSX.Element {
   const { t } = useTranslation();
 
   return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <section aria-busy={isSaving}>
       <Typography component="h2" variant="h6">
-        {t('profile.save.title')}
+        {t('<feature>.save.title')}
       </Typography>
-      <Button variant="contained" disabled={isSaving} onClick={onSave}>
-        {t('profile.save.button')}
-      </Button>
-    </Box>
+      <UIButton variant="contained" loading={isSaving} onClick={onSave}>
+        {t('<feature>.save.button')}
+      </UIButton>
+      <UILiveStatus message={isSaving ? t('<feature>.save.saving') : ''} />
+    </section>
   );
 }
 ```
 
-Keep feature copy in `i18n/en.json` and `i18n/uk.json`.
+Keep feature copy in `i18n/en.json` and `i18n/uk.json`, then run `make i18n-generate`.

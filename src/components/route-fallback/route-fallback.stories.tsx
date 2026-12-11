@@ -31,7 +31,7 @@ export const Default: Story = {};
 export const InPageBoundary: Story = {
   args: {
     minHeight: 'auto',
-    message: 'Завантажуємо результат реєстрації…',
+    message: 'Loading the example list…',
   },
   parameters: {
     docs: {

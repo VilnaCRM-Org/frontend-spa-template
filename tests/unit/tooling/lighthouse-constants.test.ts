@@ -29,6 +29,9 @@ describe('lighthouse constants', () => {
       'http://prod:3001',
       'http://prod:3001/forbidden',
       'http://prod:3001/server-error',
+      'http://prod:3001/example/example-list',
+      'http://prod:3001/privacy-policy',
+      'http://prod:3001/terms-of-use',
       'http://prod:3001/definitely-not-a-route',
     ]);
   });
@@ -47,7 +50,7 @@ describe('lighthouse constants', () => {
     );
 
     expect(baseUrl).toBe('https://example.test/app');
-    expect(pages[3]).toBe('https://example.test/app/definitely-not-a-route');
+    expect(pages[6]).toBe('https://example.test/app/definitely-not-a-route');
   });
 
   it.each(['/', 'localhost:3001', 'ftp://prod'])('rejects the non-absolute target %s', (target) => {

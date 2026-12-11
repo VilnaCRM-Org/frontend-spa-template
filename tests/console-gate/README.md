@@ -17,17 +17,14 @@ browser-level console check can, and it sees development-mode warnings that prod
 `installConsoleGate()` is called from every Jest setup file. It is idempotent, so
 `tests/mutation/setup.ts` re-entering through `tests/integration/setup.ts` installs the gate once.
 
-| Setup file                     | Suite                              | Gated levels |
-| ------------------------------ | ---------------------------------- | ------------ |
-| `jest.setup.ts`                | unit (jsdom)                       | error + warn |
-| `tests/integration/setup.ts`   | integration                        | error + warn |
-| `tests/mutation/setup.ts`      | Stryker (unit + integration union) | error + warn |
-| `tests/apollo-server/setup.ts` | apollo server (node)               | error only   |
+| Setup file                   | Suite                              | Gated levels |
+| ---------------------------- | ---------------------------------- | ------------ |
+| `jest.setup.ts`              | unit (jsdom)                       | error + warn |
+| `tests/integration/setup.ts` | integration                        | error + warn |
+| `tests/mutation/setup.ts`    | Stryker (unit + integration union) | error + warn |
 
-The node server suite runs no React, and its intentional `console.error` paths are already spied in
-`format-error.test.ts` and `shutdown-functions.test.ts`. `console.log` / `info` / `debug` are never
-gated — the apollo-server shutdown path logs on purpose, and gating those levels adds noise without
-defect coverage.
+`console.log` / `info` / `debug` are never gated: gating those levels adds noise without defect
+coverage.
 
 Because Stryker reuses this Jest wiring, mutants that surface a React warning are now killed. That
 can only raise the mutation score; no Stryker threshold changes.
@@ -37,15 +34,16 @@ can only raise the mutation score; no Stryker threshold changes.
 **The path legitimately logs.** Spy on it _and assert it_, scoped to the single test that needs it:
 
 ```ts
-it('returns error when the response is null', () => {
-  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+it('returns a readable payload when cloning the response fails', async () => {
+  const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-  const result = mapper.map(null);
+  const result = await parser.parse(responseWhoseCloneThrows);
 
-  expect(consoleError).toHaveBeenCalledWith('Registration response validation failed', {
-    issueCount: 1,
-  });
-  expect(result.ok).toBe(false);
+  expect(warnSpy).toHaveBeenCalledWith(
+    'Failed to parse HTTP error response',
+    expect.objectContaining({ message: 'clone failed' })
+  );
+  expect(result.body).toBeUndefined();
 });
 ```
 

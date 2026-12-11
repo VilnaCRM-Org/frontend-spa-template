@@ -2,13 +2,14 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export const OVERFLOW_WIDTHS: readonly number[] = [320, 390, 412];
 export const CONTAINMENT_WIDTHS: readonly number[] = [320, 360, 600, 767];
-export const KEYBOARD_VIEWPORT_RATIO = 0.45;
 export const MIN_SMALL_TARGET_PX = 24;
 const TALL_VIEWPORT_HEIGHT = 900;
 
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), {
+      message: 'document must not scroll horizontally at the emulated device width',
+    })
     .toBeLessThanOrEqual(0);
 }
 
@@ -36,23 +37,6 @@ export async function expectInsideContentBox(
   }, itemSelector);
 
   expect(fit).toEqual({ count, outside: 0 });
-}
-
-export async function expectReachableAtKeyboardHeight(
-  page: Page,
-  field: Locator,
-  submit: Locator
-): Promise<void> {
-  const size = page.viewportSize();
-  await field.tap();
-  await page.setViewportSize({
-    width: size?.width ?? 390,
-    height: Math.round((size?.height ?? 664) * KEYBOARD_VIEWPORT_RATIO),
-  });
-
-  await submit.scrollIntoViewIfNeeded();
-
-  await expect(submit).toBeInViewport();
 }
 
 export async function expectNoMotionOf(page: Page, targets: readonly Locator[]): Promise<void> {

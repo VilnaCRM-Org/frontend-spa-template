@@ -1,9 +1,11 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import ROUTE_PATHS from '@/routes/route-paths';
+import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
 
 import { NOT_FOUND_URL } from './constants';
+import { expectNoHorizontalOverflow } from './utils/layout';
 import expectTouchTarget from './utils/touch-target';
 
 const homeHeading: string = t('home.heading');
@@ -22,14 +24,6 @@ async function readPointerCapabilities(page: Page): Promise<{
     hoverNone: window.matchMedia('(hover: none)').matches,
     devicePixelRatio: window.devicePixelRatio,
   }));
-}
-
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-  await expect
-    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), {
-      message: 'document must not scroll horizontally at the emulated device width',
-    })
-    .toBeLessThanOrEqual(0);
 }
 
 async function openHome(page: Page): Promise<void> {

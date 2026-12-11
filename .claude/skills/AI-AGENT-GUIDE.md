@@ -73,6 +73,7 @@ What are you trying to do?
 │   ├─ Failing unit, E2E, or visual test → frontend-testing-workflow
 │   ├─ Broader suite triage → testing-workflow
 │   ├─ Function or file exceeds metrics gate → complexity-management
+│   ├─ Surviving Stryker mutant / mutation gate → mutation-testing
 │   └─ CI readiness → ci-workflow
 │
 ├─ Create something new
@@ -81,6 +82,8 @@ What are you trying to do?
 │   ├─ New feature, repository, or service boundary → architecture
 │   ├─ Jest, Testing Library, Playwright, visual test → frontend-testing-workflow
 │   ├─ K6 load scenario → load-testing
+│   ├─ Makefile target added or renamed → make-target-maintenance
+│   ├─ UI change (check against Figma first) → figma-design-check
 │   ├─ Sentry, web-vitals, structured log → observability-instrumentation
 │   └─ Project documentation suite → documentation-creation
 │
@@ -164,12 +167,15 @@ Load supporting files only when the active task needs the extra detail.
 
 ### Documentation, Observability, Performance Skills
 
-| Skill                      | File                                     | When to Use                                                       |
-| -------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
-| **Documentation Creation** | `documentation-creation/SKILL.md`        | Create new repository documentation or agent guides.              |
-| **Documentation Sync**     | `documentation-sync/SKILL.md`            | Keep docs aligned after code, command, tool, or workflow changes. |
-| **Observability**          | `observability-instrumentation/SKILL.md` | Add Sentry, structured logs, or web-vitals signals.               |
-| **Load Testing**           | `load-testing/SKILL.md`                  | Create, run, or debug K6 load tests for frontend flows.           |
+| Skill                       | File                                     | When to Use                                                       |
+| --------------------------- | ---------------------------------------- | ----------------------------------------------------------------- |
+| **Documentation Creation**  | `documentation-creation/SKILL.md`        | Create new repository documentation or agent guides.              |
+| **Documentation Sync**      | `documentation-sync/SKILL.md`            | Keep docs aligned after code, command, tool, or workflow changes. |
+| **Observability**           | `observability-instrumentation/SKILL.md` | Add Sentry, structured logs, or web-vitals signals.               |
+| **Load Testing**            | `load-testing/SKILL.md`                  | Create, run, or debug K6 load tests for frontend flows.           |
+| **Mutation Testing**        | `mutation-testing/SKILL.md`              | Configure, run, shard, or set the threshold for Stryker mutation. |
+| **Make Target Maintenance** | `make-target-maintenance/SKILL.md`       | Keep the Bats make-target contract in sync with the Makefile.     |
+| **Figma Design Check**      | `figma-design-check/SKILL.md`            | Verify a planned UI change against Figma before writing UI code.  |
 
 ### Global Technique Skills (`~/.claude/skills`, personal)
 
@@ -210,7 +216,8 @@ BMAD commands (`/bmalph`, `/bmad-help`, `/bmalph-status`,
    `code-organization`, `frontend-testing-workflow`, `documentation-sync`,
    and `ci-workflow`.
 2. Read each skill in order before touching code.
-3. Follow `code-organization` for `src/modules/Settings/` placement and
+3. Follow `code-organization` for generation with
+   `make new-module name=settings feature=<kebab-name>` (path `src/modules/settings/`) and
    `frontend-component-development` for React patterns, MUI, Emotion, i18n.
 4. Add Jest and Playwright tests per `frontend-testing-workflow`.
 5. Update `docs/` per `documentation-sync`.
@@ -267,6 +274,7 @@ lowered:
 | Visual regression      | Snapshots match                  | `frontend-testing-workflow`          |
 | Lighthouse             | No regression vs. baseline       | `frontend-performance-accessibility` |
 | K6 load                | Scenario thresholds met          | `load-testing`                       |
+| Stryker mutation       | Score floor held                 | `mutation-testing`                   |
 
 **Never silence findings with `eslint-disable`, `// @ts-ignore`,
 `editorconfig-checker-disable`, `prettier-ignore`, or markdownlint disable comments.**
@@ -373,11 +381,16 @@ test harnesses are treated as locked. If a task requires changing them:
 ├── SKILL-DECISION-GUIDE.md     # Decision tree for choosing skills
 ├── README.md                   # Skills index and overview
 │
+├── architecture/
+│   ├── SKILL.md
+│   └── reference/
+│
 ├── ci-workflow/
 │   └── SKILL.md
 │
 ├── code-organization/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
 │
 ├── code-review/
@@ -390,14 +403,20 @@ test harnesses are treated as locked. If a task requires changing them:
 │
 ├── documentation-creation/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
 │
 ├── documentation-sync/
 │   ├── SKILL.md
+│   ├── reference/
 │   └── update-scenarios/
+│
+├── figma-design-check/
+│   └── SKILL.md
 │
 ├── frontend-component-development/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
 │
 ├── frontend-performance-accessibility/
@@ -410,23 +429,30 @@ test harnesses are treated as locked. If a task requires changing them:
 │
 ├── frontend-testing-workflow/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
 │
 ├── load-testing/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
+│
+├── make-target-maintenance/
+│   └── SKILL.md
+│
+├── mutation-testing/
+│   └── SKILL.md
 │
 ├── observability-instrumentation/
 │   ├── SKILL.md
+│   ├── examples/
 │   └── reference/
 │
 ├── quality-standards/
-│   ├── SKILL.md
-│   └── reference/
+│   └── SKILL.md
 │
 └── testing-workflow/
-    ├── SKILL.md
-    └── reference/
+    └── SKILL.md
 ```
 
 ## Tips for Effective Use

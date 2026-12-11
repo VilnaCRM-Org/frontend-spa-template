@@ -1,9 +1,12 @@
 import ROUTE_PATHS from '@/routes/route-paths';
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import { t } from '@tests/e2e/utils/initialize-localization';
 
 const exampleListPath = ROUTE_PATHS.exampleList;
 const panel = 'section:has(h1)';
 const status = '[role="status"]';
+const loadingCopy: string = t('example_list.loading');
+const errorCopy: string = t('example_list.error');
 
 test.describe('Example-List page', () => {
   test('renders the feature panel heading', async ({ page }) => {
@@ -24,8 +27,8 @@ test.describe('Example-List page', () => {
     await page.goto(exampleListPath);
 
     await expect(page.locator(status)).not.toBeEmpty();
-    await expect(page.locator(status)).not.toHaveText(/^(?:Loading…|Завантаження…)$/);
-    await expect(page.locator(status)).not.toHaveText(/went wrong|Щось пішло не так/);
+    await expect(page.locator(status)).not.toHaveText(loadingCopy);
+    await expect(page.locator(status)).not.toHaveText(errorCopy);
   });
 
   test('keeps the panel visible at the narrowest supported viewport', async ({ page }) => {

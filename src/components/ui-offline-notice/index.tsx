@@ -11,8 +11,7 @@ import useOfflineNotice from './use-offline-notice';
 // created and filled in the same commit is dropped by most screen readers, whereas a text
 // change inside an existing one is announced (issue #147). It is focusable by script only, so a
 // form can park keyboard focus here when the control that held it becomes disabled. It renders
-// as a block `span`, not a `div`: the auth field wrappers space themselves with
-// `:nth-of-type(-n+2)`, and a `div` in front of them would shift that count.
+// as a block `span`, not a `div`, so it stays valid inside phrasing content such as a label.
 const UIOfflineNotice = forwardRef<HTMLSpanElement, UIOfflineNoticeProps>(function UIOfflineNotice(
   { online, id, live = true },
   ref

@@ -100,6 +100,7 @@ class ErrorFallbackStyles {
       color: paletteColors.primary.linkText,
       backgroundColor: paletteColors.background.default,
       border: '2px solid currentColor',
+      '&:visited': { color: paletteColors.primary.linkText },
     };
   }
 

@@ -725,6 +725,25 @@ const FIXTURES = [
     rule: 'no-restricted-imports',
     tag: '',
   },
+  // E2E console guard (#168) — a spec must take `test`/`expect` from the fixtures module.
+  {
+    id: 'e2e-spec-playwright-test-import',
+    file: 'tests/e2e/modules/__probe__.spec.ts',
+    code: "import { test, expect } from '@playwright/test';\ntest('probe', async () => {\n  expect(1).toBe(1);\n});",
+    covers: [],
+    expect: 'fail',
+    rule: 'no-restricted-imports',
+    tag: 'issue #168',
+  },
+  {
+    id: 'e2e-spec-playwright-type-import',
+    file: 'tests/e2e/modules/__probe__.spec.ts',
+    code: "import type { Page } from '@playwright/test';\nexport type Probe = Page;",
+    covers: [],
+    expect: 'pass',
+    rule: 'no-restricted-imports',
+    tag: '',
+  },
   // DI collaborator ban (#130) — a logic class may not value-import a project collaborator or
   // a behavioral library; `import type` and the policy allowlists stay clean.
   {

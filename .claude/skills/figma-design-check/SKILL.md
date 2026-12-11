@@ -39,22 +39,22 @@ design is the failure mode this gate exists to prevent.
 
 ### Design references for this repository
 
-| Surface                                        | File key                 | Node        |
-| ---------------------------------------------- | ------------------------ | ----------- |
-| CRM design (pages `Design CRM`, `Components`)  | `xZ7ccrH6d4QyqLQsayFSEX` | page `0:1`  |
-| Auth submit button (idle / loading / disabled) | `xZ7ccrH6d4QyqLQsayFSEX` | `439:19256` |
+| Surface                                       | File key                 | Node        |
+| --------------------------------------------- | ------------------------ | ----------- |
+| CRM design (pages `Design CRM`, `Components`) | `xZ7ccrH6d4QyqLQsayFSEX` | page `0:1`  |
+| Route-fallback loader pill                    | `xZ7ccrH6d4QyqLQsayFSEX` | `439:19256` |
 
 Verified: `get_metadata` on `439:19256` returns the button instance (`Frame 69`, label
-`Спробувати`, 171 × 62) whose grey `#E1E7EA` loading state the auth submit loader
-implements (CLAUDE.md, Important Patterns 5). Add a row when a new surface gets a design;
-a node id from a `figma.com/design/<fileKey>/...?node-id=439-19256` URL is written
-`439:19256`.
+`Спробувати`, 171 × 62) whose grey `#E1E7EA` loading state the route-fallback loader
+implements (`src/components/route-fallback/styles.ts`: a grey pill with a white spinner).
+Add a row when a new surface gets a design; a node id from a
+`figma.com/design/<fileKey>/...?node-id=439-19256` URL is written `439:19256`.
 
 ### Offline fallback (only with the user's explicit acceptance)
 
 When the server is unreachable and the user accepts proceeding anyway, the design
 evidence is the committed visual baselines under `tests/visual/**-snapshots/` (the
-authoritative production rasters) plus the documented specs (CLAUDE.md pattern 5, the
+authoritative production rasters) plus the documented specs (the
 theme in `src/styles/`). Record in the response that the gate ran in fallback mode and
 which baseline or spec stood in for the design, so the review can re-run the live check.
 

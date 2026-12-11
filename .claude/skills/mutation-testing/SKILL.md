@@ -22,7 +22,7 @@ make merge-mutation-reports MUTATION_SHARD_TOTAL=8  # merge shards + enforce gat
 
 ## Run unit AND integration in one pass
 
-Stryker's `@stryker-mutator/jest-runner` (v9) does **not** support Jest `projects` with
+Stryker's `@stryker-mutator/jest-runner` (v10) does **not** support Jest `projects` with
 `coverageAnalysis: 'perTest'` — it wraps a single top-level `testEnvironment` and reads a single
 top-level `roots` (see the runner's `jest-plugins/with-coverage-analysis.js`). So union the suites
 into one flat config (`jest.mutation.config.ts`), do not use `projects`:
@@ -33,7 +33,7 @@ into one flat config (`jest.mutation.config.ts`), do not use `projects`:
   mutation dry run.
 
 When the two suites have conflicting global setup (e.g. a unit `fetch` stub vs. integration MSW
-`server.listen({ onUnhandledRequest: 'error' })`), keep them in one flat config and branch **per
+`server.listen({ onUnhandledFrame: 'error' })`), keep them in one flat config and branch **per
 file** on the test path — `expect.getState().testPath` is populated at `setupFilesAfterEnv`
 module-eval time in jest-circus. The integration branch just `require()`s the existing integration
 setup so nothing is duplicated (`tests/mutation/setup.ts`).

@@ -384,7 +384,7 @@ Using the `make` command (recommended):
 ```
 
 The load testing service waits for the production service to become healthy before starting.
-Test results will be streamed to the K6 web dashboard and saved under ./test/load/results/.
+Test results will be streamed to the K6 web dashboard and saved under ./tests/load/results/.
 
 Available Load Test Scenarios:
 
@@ -393,7 +393,7 @@ Available Load Test Scenarios:
 - stress: pushes the system to its limits to identify breaking points.
 - spike: sudden ramp-up of virtual users to test burst handling.
 
-Adjust scenarios and thresholds in ./test/load/config.json.dist as needed.
+Adjust scenarios and thresholds in ./tests/load/config.json.dist as needed.
 
 ## Supported browsers
 

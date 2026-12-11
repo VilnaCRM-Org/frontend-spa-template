@@ -5,7 +5,7 @@
 1. Role and accessible name.
 2. Label text.
 3. Visible text.
-4. Test ID for controls without stable semantic names.
+4. A stable `id` only when no semantic query fits (source ships no `data-testid`).
 
 ## Accessibility Pressure
 
