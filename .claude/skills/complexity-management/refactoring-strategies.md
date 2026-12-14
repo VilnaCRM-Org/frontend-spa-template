@@ -5,12 +5,20 @@
 Move dense boolean logic out of JSX and hooks:
 
 ```typescript
-export function shouldShowRetry(status: Status, attempts: number): boolean {
-  return status === 'failed' && attempts < 3;
+// retry-policy-guard.ts: free functions are banned outside React and hooks,
+// so the helper is an instance method on a module-singleton class.
+class RetryPolicyGuard {
+  public shouldShowRetry(status: Status, attempts: number): boolean {
+    return status === 'failed' && attempts < 3;
+  }
 }
+
+export default new RetryPolicyGuard();
 ```
 
-Test the helper directly when it encodes business behavior.
+The class name needs a suffix from `config/class-naming-policy.js` (here `Guard`; `Detector`
+fits a helper that classifies a condition). Test the method directly when it encodes business
+behavior.
 
 ## Split Container And View
 

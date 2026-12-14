@@ -49,6 +49,10 @@ setup() {
   assert_log_contains "$TRIVY_RUN image --scanners vuln --no-progress --format cyclonedx --input .scan-image.tar"
   assert_log_contains "$TRIVY_RUN fs --scanners vuln --no-progress --format cyclonedx bun.lock"
   [ -d "$MAKEFILE_SANDBOX/sbom" ]
+  [ -f "$MAKEFILE_SANDBOX/sbom/frontend-spa-template-image.cdx.json" ]
+  [ -f "$MAKEFILE_SANDBOX/sbom/frontend-spa-template-dependencies.cdx.json" ]
+  run find "$MAKEFILE_SANDBOX/sbom" -name 'crm-*'
+  [ -z "$output" ]
 }
 
 @test "report-dependency-audit hands the Makefile-owned scanner invocation to the audit script" {

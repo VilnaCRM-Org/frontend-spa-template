@@ -1,7 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 
 import type RequestDeadline from '@/lib/reliability/request-deadline';
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import ResponseMessages from '@/services/https-client/response-messages';
 import type { RequestArgs } from '@/services/types/https-client/fetch-https-client';
 import type {

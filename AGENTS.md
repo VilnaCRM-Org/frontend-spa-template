@@ -1134,26 +1134,42 @@ if (error instanceof ValidationError) {
 
 ### Component Creation Pattern
 
-```typescript
-// UI component: src/components/UIComponentName.tsx
-import React from 'react';
-import { styled } from '@mui/material/styles';
+A reusable component lives in its own folder, mirroring `src/components/ui-code-snippet/`:
 
-const StyledComponent = styled('div')(({ theme }) => ({
-  // Emotion styles
-  padding: theme.spacing(2),
-}));
-
-interface UIComponentNameProps {
-  // Props definition
-}
-
-export const UIComponentName: React.FC<UIComponentNameProps> = (props) => {
-  return <StyledComponent>{/* Implementation */}</StyledComponent>;
-};
-
-// Always prefix reusable UI components with "UI"
+```text
+src/components/ui-component-name/index.tsx                 # default export
+src/components/ui-component-name/styles.ts                 # style object
+src/components/ui-component-name/ui-component-name.stories.tsx
+src/components/types/ui-component-name.ts                  # props, type-only file
 ```
+
+```typescript
+// src/components/ui-component-name/index.tsx
+import styled from '@emotion/styled';
+import type { JSX } from 'react';
+
+import type { UIComponentNameProps } from '@/components/types/ui-component-name';
+
+import styles from './styles';
+
+const Root = styled('div')(styles);
+
+export default function UIComponentName({ children }: UIComponentNameProps): JSX.Element {
+  return <Root>{children}</Root>;
+}
+```
+
+```typescript
+// src/components/types/ui-component-name.ts (types only, imported with `import type`)
+import type { ReactNode } from 'react';
+
+export interface UIComponentNameProps {
+  readonly children: ReactNode;
+}
+```
+
+Style with `@emotion/styled` and add the colocated `.stories.tsx`. Always prefix reusable
+UI components with "UI".
 
 ## Mandatory Test-Scenario Coverage Policy
 

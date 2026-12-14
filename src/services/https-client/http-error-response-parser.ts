@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import SECURITY_EVENT_TOKENS from '@/services/security-events/tokens';
 import type {
   ExtractedBody,

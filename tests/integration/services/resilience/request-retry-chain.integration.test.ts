@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import '../../setup';
 import container from '@/config/dependency-injection-config';
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import ResponseMessages from '@/services/https-client/response-messages';
 import HTTP_TOKENS from '@/services/https-client/tokens';
 import type RequestRetryService from '@/services/resilience/request-retry-service';

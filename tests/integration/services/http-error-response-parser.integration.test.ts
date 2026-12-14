@@ -1,6 +1,6 @@
 import '../setup';
 import container from '@/config/dependency-injection-config';
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import HttpErrorResponseParser from '@/services/https-client/http-error-response-parser';
 import HTTP_TOKENS from '@/services/https-client/tokens';
 

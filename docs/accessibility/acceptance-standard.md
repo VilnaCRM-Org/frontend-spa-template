@@ -27,8 +27,9 @@ assert tab order, `:focus-visible`, a visible focus change and Space/Enter activ
 helper's `expectArrowKeyWalk` walks a roving-focus menu with ArrowDown/ArrowUp (wrapping), Home
 and End, for a module that adds one. Both Playwright
 lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
-accessibility scores on `/`, `/forbidden`, `/server-error` and the catch-all 404
-(`/definitely-not-a-route`) as a second signal, not the primary gate.
+accessibility scores on every page listed in `lighthouse/constants.js` (home, the example page,
+the legal pages, the error pages and the catch-all 404 probed at `/definitely-not-a-route`) as a
+second signal, not the primary gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`, `wcag22aa`; both axe layers import it and no test re-declares it. axe-core tags no

@@ -1,4 +1,4 @@
-export class IntlFormatterCache {
+export default class IntlFormatterCache {
   private readonly dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
 
   private readonly numberFormatters = new Map<string, Intl.NumberFormat>();

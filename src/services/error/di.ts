@@ -2,7 +2,7 @@ import type { DependencyContainer } from 'tsyringe';
 
 import type { ModuleRegistrar } from '@/config/types/module-registrar';
 
-import { ErrorHandler } from './error-handler';
+import ErrorHandler from './error-handler';
 import ERROR_TOKENS from './tokens';
 
 class ErrorRegistrar implements ModuleRegistrar {

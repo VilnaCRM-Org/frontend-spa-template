@@ -1,6 +1,6 @@
 /** @jest-environment @stryker-mutator/jest-runner/jest-env/jsdom */
 
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import HttpErrorResponseParser from '@/services/https-client/http-error-response-parser';
 import securityEventCore from '@/services/security-events/security-event-core';
 import loadIsolated from '@tests/unit/utils/isolated-module';

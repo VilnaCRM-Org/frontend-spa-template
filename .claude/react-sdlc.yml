@@ -62,7 +62,7 @@ quality:
   metrics_enforced: true
   visual_diffs: 0
   lighthouse_desktop: 95
-  lighthouse_mobile: 85
+  lighthouse_mobile: 95
 capabilities:
   visual_testing: true
   lighthouse: true

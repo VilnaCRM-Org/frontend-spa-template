@@ -7,12 +7,17 @@ const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
 const cssFiles = ['src/styles/fonts.css'] as const;
 const publicIndexPath = path.join(projectRoot, 'public/index.html');
-const authCriticalFonts = [
-  'src/assets/fonts/golos/golos-text-regular.woff2',
-  'src/assets/fonts/golos/golos-text-medium.woff2',
-  'src/assets/fonts/golos/golos-text-bold.woff2',
-  'src/assets/fonts/inter/inter-medium.woff2',
-] as const;
+const PRELOADED_FONT_BUDGET_BYTES = 75000;
+
+const preloadedFonts = (): string[] => {
+  const config = fs.readFileSync(path.join(projectRoot, 'rsbuild.config.ts'), 'utf8');
+  const weights = /golos-text-\(([a-z|-]+)\)/.exec(config)?.[1];
+
+  if (weights === undefined) {
+    throw new Error('rsbuild.config.ts no longer preloads a Golos weight group');
+  }
+  return weights.split('|').map((weight) => `src/assets/fonts/golos/golos-text-${weight}.woff2`);
+};
 
 describe('local font assets', () => {
   it('declares local fonts as woff2 assets', () => {
@@ -54,12 +59,20 @@ describe('local font assets', () => {
     expect(indexHtml).not.toContain('font/ttf');
   });
 
-  it('keeps auth-critical font transfer within the mobile performance budget', () => {
-    const totalBytes = authCriticalFonts.reduce((sum, relativeFontPath) => {
+  it('measures the font set rsbuild actually preloads', () => {
+    expect(preloadedFonts()).toEqual([
+      'src/assets/fonts/golos/golos-text-regular.woff2',
+      'src/assets/fonts/golos/golos-text-semi-bold.woff2',
+      'src/assets/fonts/golos/golos-text-bold.woff2',
+    ]);
+  });
+
+  it('keeps the preloaded font transfer within the mobile performance budget', () => {
+    const totalBytes = preloadedFonts().reduce((sum, relativeFontPath) => {
       const absoluteFontPath = path.join(projectRoot, relativeFontPath);
       return sum + fs.statSync(absoluteFontPath).size;
     }, 0);
 
-    expect(totalBytes).toBeLessThanOrEqual(125000);
+    expect(totalBytes).toBeLessThanOrEqual(PRELOADED_FONT_BUDGET_BYTES);
   });
 });

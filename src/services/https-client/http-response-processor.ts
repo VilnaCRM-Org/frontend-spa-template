@@ -1,7 +1,7 @@
 import { inject, injectable } from 'tsyringe';
 import type { ZodType } from 'zod';
 
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import type HttpErrorResponseParser from '@/services/https-client/http-error-response-parser';
 import ResponseMessages from '@/services/https-client/response-messages';
 

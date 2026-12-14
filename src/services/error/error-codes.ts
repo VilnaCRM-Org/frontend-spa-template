@@ -1,4 +1,4 @@
-export const ERROR_CODES = {
+const ERROR_CODES = {
   // Core / backend
   HTTP_401: 'HTTP_401',
   HTTP_500: 'HTTP_500',
@@ -18,3 +18,5 @@ export const ERROR_CODES = {
   RATE_LIMITED: 'RATE_LIMITED',
   CANCELLED: 'CANCELLED',
 } as const;
+
+export default ERROR_CODES;

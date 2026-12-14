@@ -1,11 +1,11 @@
 import contrast from '@tests/unit/utils/contrast-ratio';
 import loadIsolated from '@tests/unit/utils/isolated-module';
 
-type Ring = (typeof import('@/styles/focus-ring'))['focusVisibleRing'];
+type Ring = (typeof import('@/styles/focus-ring'))['default'];
 type Palette = (typeof import('@/styles/colors'))['paletteColors'];
 
 const loadRing = (): Promise<Ring> =>
-  loadIsolated(async () => (await import('@/styles/focus-ring')).focusVisibleRing);
+  loadIsolated(async () => (await import('@/styles/focus-ring')).default);
 
 const loadPalette = (): Promise<Palette> =>
   loadIsolated(async () => (await import('@/styles/colors')).paletteColors);

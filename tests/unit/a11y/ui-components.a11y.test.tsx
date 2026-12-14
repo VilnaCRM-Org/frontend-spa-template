@@ -1,9 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
-import { Route, Routes } from 'react-router';
+import { I18nextProvider } from 'react-i18next';
+import { createMemoryRouter, Outlet, Route, RouterProvider, Routes } from 'react-router';
 
+import ErrorFallback from '@/components/error-boundary/error-fallback';
+import RouteErrorFallback from '@/components/error-boundary/route-error-fallback';
 import ErrorPage from '@/components/error-page';
 import AppLayout from '@/components/layouts/app-layout';
+import RouteFallback from '@/components/route-fallback';
 import UIBackToMain from '@/components/ui-back-to-main';
 import UIButton from '@/components/ui-button';
 import UILink from '@/components/ui-link';
@@ -13,6 +17,8 @@ import UITypography from '@/components/ui-typography';
 import Home from '@/features/home';
 import PrivacyPolicy from '@/features/privacy-policy';
 import TermsOfUse from '@/features/terms-of-use';
+import type { RecoverableError, RecoveryStrategy } from '@/lib/reliability/types/recoverable-error';
+import createLocaleI18n from '@tests/unit/utils/create-locale-i18n';
 import renderWithProviders from '@tests/unit/utils/render-with-providers';
 import expectNoA11yViolations from '@tests/utils/a11y/expect-no-a11y-violations';
 
@@ -27,6 +33,17 @@ function HomeRoutes({ withLayout = false }: { withLayout?: boolean }): JSX.Eleme
   const home = <Route index element={<Home />} />;
 
   return <Routes>{withLayout ? <Route element={<AppLayout />}>{home}</Route> : home}</Routes>;
+}
+
+const noop = (): undefined => undefined;
+
+function recoveryFor(strategy: RecoveryStrategy): RecoverableError {
+  return {
+    recoverable: strategy !== 'none',
+    strategy,
+    messageKey: 'error_boundary.unexpected',
+    severity: 'error',
+  };
 }
 
 interface ComponentCase {
@@ -92,12 +109,73 @@ const componentCases: ComponentCase[] = [
   { name: 'Home page', element: <HomeRoutes />, withProviders: true },
   { name: 'Privacy policy page', element: <PrivacyPolicy />, withProviders: true },
   { name: 'Terms of use page', element: <TermsOfUse />, withProviders: true },
+  ...(['reset', 'reload', 'navigate-home'] as const).map((strategy) => ({
+    name: `ErrorFallback with the ${strategy} strategy as the main landmark`,
+    element: (
+      <ErrorFallback
+        error={new Error('Rendering failed')}
+        recovery={recoveryFor(strategy)}
+        reset={noop}
+        reload={noop}
+        landmark="main"
+      />
+    ),
+    withProviders: true,
+  })),
+  {
+    name: 'ErrorFallback as a region inside main',
+    element: (
+      <main tabIndex={-1}>
+        <ErrorFallback recovery={recoveryFor('reset')} reset={noop} landmark="region" />
+      </main>
+    ),
+    withProviders: true,
+  },
 ];
 
 describe('WCAG 2.2 AA axe gate over the UI components (issue #118)', () => {
   it.each(componentCases)('$name has no axe violations', async ({ element, withProviders }) => {
     const { container } = withProviders ? renderWithProviders(element) : render(element);
 
+    await expectNoA11yViolations(container);
+  });
+
+  it('RouteErrorFallback for a failed route has no axe violations', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/',
+          element: (
+            <main tabIndex={-1}>
+              <Outlet />
+            </main>
+          ),
+          children: [
+            {
+              id: 'page',
+              index: true,
+              element: <p>Unreachable</p>,
+              errorElement: <RouteErrorFallback landmark="region" />,
+            },
+          ],
+        },
+      ],
+      { initialEntries: ['/'], hydrationData: { errors: { page: new Error('Page failed') } } }
+    );
+    const { container } = render(
+      <I18nextProvider i18n={createLocaleI18n('en')}>
+        <RouterProvider router={router} />
+      </I18nextProvider>
+    );
+
+    await screen.findByRole('alert');
+    await expectNoA11yViolations(container);
+  });
+
+  it('RouteFallback once its loader is showing has no axe violations', async () => {
+    const { container } = renderWithProviders(<RouteFallback />);
+
+    await waitFor(() => expect(screen.getByRole('status')).not.toBeEmptyDOMElement());
     await expectNoA11yViolations(container);
   });
 

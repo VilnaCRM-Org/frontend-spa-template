@@ -18,6 +18,10 @@ Use `web-vitals` for runtime signals when adding instrumentation.
 
 ## Accessibility Checks
 
+The binding target is **WCAG 2.2 Level AA**, defined with its definition of done and exception
+process in [docs/accessibility/acceptance-standard.md](../../../docs/accessibility/acceptance-standard.md).
+Read it before changing UI; the checks below are a summary, not a substitute.
+
 - **Figma design is the source of truth.** Before modifying UI, verify the
   design spec first. Accessibility guidance applies _on top of_ the design,
   not instead of it. Do not invent UI from a11y requirements alone.
@@ -25,7 +29,14 @@ Use `web-vitals` for runtime signals when adding instrumentation.
 - Use accessible names for buttons, links, fields, dialogs, and icons.
 - Keep form errors connected to their fields.
 - Use Playwright role and label locators to preserve accessibility coverage.
-- Check keyboard interaction for menus, dialogs, forms, and route changes.
+- Check keyboard interaction for menus, dialogs, forms, and route changes: every control
+  reachable and operable by keyboard in reading order, with a visible focus indicator.
+- Keep contrast at 4.5:1 for text and 3:1 for large text and UI boundaries, and pointer
+  targets at least 24 by 24 CSS px (2.5.8).
+- Announce changes that matter through `UILiveStatus`, never through two competing mechanisms.
+- Never fix a violation with `eslint-disable`, an `axe.configure` rule removal, `test.skip` or
+  an unscoped exception; add a scoped `A11Y_EXCEPTIONS` entry with a tracking issue only when
+  the standard's exception process allows it.
 
 ## Rendering Rules
 
@@ -37,6 +48,9 @@ Use `web-vitals` for runtime signals when adding instrumentation.
 ## Verification
 
 ```bash
+make test-a11y
+make test-a11y-unit
+make test-a11y-e2e
 make test-unit-client
 make test-e2e
 make test-visual
@@ -44,8 +58,10 @@ make lighthouse-desktop
 make lighthouse-mobile
 ```
 
-Run the subset that matches the change, then finish with `make format` followed
-by `make lint`.
+`make test-a11y` is the binding WCAG gate: `make test-a11y-unit` runs the jest-axe component
+half in the dev container and `make test-a11y-e2e` runs the Playwright route and keyboard half
+against the production stack. Run the subset that matches the change, then finish with
+`make format` followed by `make lint`.
 
 ## Related Guides
 

@@ -164,7 +164,8 @@ project names.
 
 - **Touch E2E** — [`tests/e2e/mobile/`](tests/e2e/mobile/): `touch-affordances.spec.ts` proves the
   context is touch-primary and high-DPR, renders home and the 404 page without horizontal
-  overflow, holds the footer links to the 44 CSS px tap-target floor, and taps the 404 home link
+  overflow, holds the footer links to the 24 CSS px tap-target floor (`MIN_TOUCH_TARGET_PX` in
+  `tests/e2e/mobile/constants.ts`, WCAG 2.5.8), and taps the 404 home link
   through to the home page.
 - **Mobile visual** — [`tests/visual/mobile/`](tests/visual/mobile/): the three error pages (404,
   `/forbidden`, `/server-error`) captured with `scale: 'device'`, so the baselines are true
@@ -241,8 +242,9 @@ make test-mutation         # Stryker mutation testing
 ```
 
 The error pages (`/forbidden`, `/server-error` and the catch-all 404, probed at
-`/definitely-not-a-route`) ride every performance lane beside `/`: `lighthouse/constants.js`
-audits all four URLs on desktop and mobile, `make test-load-error-pages` (the
+`/definitely-not-a-route`) ride every performance lane beside `/`, the example page, and the legal
+pages (`/privacy-policy`, `/terms-of-use`): `lighthouse/constants.js` audits all seven URLs on
+desktop and mobile, `make test-load-error-pages` (the
 `error pages load testing` job) requests the three error pages under the homepage's k6 budgets,
 and the `tests/memory-leak/tests/error-pages.js` memlab scenario walks them from home and back.
 
@@ -553,10 +555,11 @@ request, distinct from `static testing` and `performance testing`.
 the offending element must match (`Element.matches`, so axe's hashed emotion class strings are
 not valid scopes and `*` is rejected by the filter), a reason and a tracking issue;
 `applyA11yExceptions` drops only the matching nodes and keeps every other node of the same rule.
-The allowlist today carries `color-contrast` entries rooted in the Figma palette tokens (the
-home-link button text, the footer links, the error-page primary actions and the decorative status
-digits), tracked in issue #276 and deleted when it closes. Each entry is a known WCAG 2.2 AA
-non-conformance kept by owner decision, not a pass.
+The allowlist today carries three `color-contrast` entries rooted in the Figma palette tokens (the
+back-to-main label `a[href="/"].MuiButton-root > span.MuiTypography-root`, the error-page primary
+actions `#error-page-actions > .MuiButton-contained` and the decorative status digits
+`#error-page-digits > span`), tracked in issue #276 and deleted when it closes. Each entry is a known
+WCAG 2.2 AA non-conformance kept by owner decision, not a pass.
 `tests/unit/a11y/a11y-gate.test.tsx` pins that a nameless button and an `alt`-less image really
 fail, that a wildcard is never honoured, and that every entry carries all four fields.
 
@@ -1154,9 +1157,12 @@ locally before pushing.
 make lint-metrics
 ```
 
-Requires a running Docker daemon (the gate runs inside the `rca` compose service).
-The `rust-code-analysis-cli` binary is downloaded automatically into `./bin/` on first run
-and is gitignored.
+Requires a running Docker daemon: the target runs `make lint-metrics-run` inside the `rca`
+compose service (`docker-compose.yml`, `profiles: [tools]`), whose image (the `rca` stage of the
+`Dockerfile`) installs the pinned `rust-code-analysis-cli` into `/usr/local/bin` at build time,
+from a SHA256-verified release tarball on amd64 or `cargo install` elsewhere. Nothing is
+downloaded at lint time; `scripts/lint-metrics.sh` defaults `RCA_BIN` to `./bin/` only for a
+direct host run, where you must supply the binary yourself.
 
 **Hard-fail metrics:**
 
@@ -1875,7 +1881,8 @@ make perf-budget    # Prod build + enforce the gzip byte budgets (fails on breac
 for exactly three initial assets, the Golos regular, semi-bold and bold faces. The fonts are
 `font-display: swap`, and the browser otherwise requests them only after the JS bundle renders
 text; on the long home page the late swap re-wrapped lines on mobile and shifted the sections
-below (CLS 0.24, the home mobile performance score at 0.84–0.86 against the 0.85 floor).
+below (CLS 0.24, the home mobile performance score at 0.84–0.86). With the preload it measures 0.99,
+so the mobile floor is back at the template's original 0.95.
 `tests/unit/tooling/performance-serving.test.ts` pins the filter to those three files; widen it
 only for a face a route actually paints with on first render.
 
@@ -2503,8 +2510,9 @@ wiring — it contains no route-array literal and no feature/module page imports
   #88).
 - **Module contract** — `src/modules/<m>/features/<f>/routes/index.ts` exports a `RouteModule` whose
   routes lazy-`load` the feature's pages (per-route code splitting preserved). The example feature
-  registers `/example/example-list` this way. The app's own routes (home, and the 404, 403 and 5xx
-  error pages, keyed in `src/routes/route-paths.ts`) live in `src/routes/app-routes.ts`.
+  registers `/example/example-list` this way. The app's own routes (the legal pages, the 403 and
+  5xx error pages and the 404 catch-all, keyed in `src/routes/route-paths.ts`) live in
+  `src/routes/app-routes.ts`.
 - **Registry** — `src/routes/registry.ts` collects the contracts (one-line
   append per new module).
 - **Composer** — `src/routes/route-composer.tsx` (+ `route-mapper.tsx`,

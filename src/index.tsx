@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 
 import '@/styles/fonts.css';
 
-import ErrorFallback from '@/components/error-boundary/error-fallback';
+import BootstrapRoot from '@/components/bootstrap-root';
 import errorPageLoader from '@/components/error-boundary/error-page-loader';
 import UIErrorBoundary from '@/components/error-boundary/ui-error-boundary';
 import ERROR_PAGE_FONT_FACES from '@/components/error-page/config/error-page-fonts';
@@ -40,17 +40,8 @@ const reloadPage = (): void => {
 
 const configError = runtimeConfigBootstrapGuard.check();
 
-if (configError) {
-  root.render(
-    <ErrorFallback
-      error={configError}
-      recovery={runtimeConfigBootstrapGuard.recovery}
-      reset={reloadPage}
-      reload={reloadPage}
-    />
-  );
-} else {
-  root.render(
+root.render(
+  <BootstrapRoot configError={configError} reload={reloadPage}>
     <React.StrictMode>
       <UIErrorBoundary surface="app" reporter={boundaryErrorReporter}>
         <AppProviders>
@@ -58,7 +49,10 @@ if (configError) {
         </AppProviders>
       </UIErrorBoundary>
     </React.StrictMode>
-  );
+  </BootstrapRoot>
+);
+
+if (!configError) {
   new PostLoadPrefetcher<ErrorPageModule | void>({
     items: [errorPageLoader, new FontFaceLoader(document.fonts, ERROR_PAGE_FONT_FACES)],
   }).attach(window);

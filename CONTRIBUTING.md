@@ -947,7 +947,8 @@ candidate cause.
    `jest.mock('<old-name>')` string leaves the real module loaded with no error, and a golden
    assertion on a string that can no longer appear keeps passing while enforcing nothing.
 2. **Check the peer and engine ranges of the target**, and of everything that peers on it, with
-   `npm view <pkg>@<major> peerDependencies engines`. Some upgrades are gated by another one —
+   `docker compose exec dev bun pm view <pkg>@<major> peerDependencies engines`. Some upgrades are
+   gated by another one —
    `@testing-library/react` 16 unbundles `@testing-library/dom`, which then has to become a
    direct devDependency because `user-event` peers on it too.
 3. **Bump one lane at a time** and re-run `make test-unit-all` and `make test-integration`

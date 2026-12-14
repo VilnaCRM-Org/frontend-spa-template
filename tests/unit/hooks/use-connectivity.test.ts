@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import useConnectivity from '@/hooks/use-connectivity';
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetClientStores from '@tests/utils/reset-client-stores';
 
 describe('useConnectivity', () => {
   beforeEach(() => resetClientStores());

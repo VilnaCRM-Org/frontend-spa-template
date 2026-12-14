@@ -448,7 +448,7 @@ fmt-qlty: ## This command executes Qlty formatting
 	$(QLTY_FMT)
 
 lint-eslint: ## This command executes ESLint
-	$(BUNX) eslint .
+	$(BUNX) eslint . --max-warnings=0
 
 lint-tsc: ## Type-check the repository with bun check (ADR-003)
 	$(BUN) check
@@ -609,7 +609,7 @@ lint-commit-bot-message: ## Lint one bot-authored commit message read from stdin
 lint-commit-range: ## Lint every commit in COMMIT_RANGE_FROM..COMMIT_RANGE_TO (issue #184)
 	sh scripts/ci/lint-commit-range.sh "$(COMMIT_RANGE_FROM)" "$(COMMIT_RANGE_TO)"
 
-lint-metrics: ## Run rust-code-analysis complexity gate (auto-installs binary if absent)
+lint-metrics: ## Run rust-code-analysis complexity gate in the rca container
 	@summary_path="$$GITHUB_STEP_SUMMARY"; \
 	if [ -n "$$summary_path" ]; then \
 		summary_dir=$$(dirname "$$summary_path"); \
@@ -1028,7 +1028,7 @@ run-mutation-tests-dind: ## Run mutation tests in temp container for dind
 
 run-eslint-tests-dind: ## Run ESLint in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi
-	docker exec "$(TEMP_CONTAINER_NAME)" bun x eslint .
+	docker exec "$(TEMP_CONTAINER_NAME)" bun x eslint . --max-warnings=0
 
 run-typescript-tests-dind: ## Run TypeScript check in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi

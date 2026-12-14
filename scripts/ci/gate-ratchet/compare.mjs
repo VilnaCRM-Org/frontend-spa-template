@@ -128,3 +128,9 @@ export function formatFindingsTable(findings) {
     ...rows.map(line),
   ].join('\n');
 }
+
+// A guarded config that moved is compared with its old location on the base side, so a move cannot
+// hide a relaxation behind a path the base never had.
+export function referencePath(entry, existsInReference) {
+  return [entry.path, ...(entry.formerPaths ?? [])].find(existsInReference) ?? null;
+}

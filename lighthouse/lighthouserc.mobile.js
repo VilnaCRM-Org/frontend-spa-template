@@ -26,12 +26,10 @@ module.exports = {
     },
     assert: {
       assertions: {
-        // 0.85 (vs 0.95 desktop): mobile network simulation and CPU throttling introduce
-        // variance on the audited pages; 0.85 is the mobile floor in .claude/react-sdlc.yml.
-        'categories:performance': ['error', { minScore: 0.85, aggregationMethod: 'median-run' }],
-        'categories:accessibility': ['error', { minScore: 0.9 }],
-        'categories:bestPractices': ['error', { minScore: 0.9 }],
-        'categories:seo': ['error', { minScore: 0.9 }],
+        'categories:performance': ['error', { minScore: 0.95, aggregationMethod: 'median-run' }],
+        'categories:accessibility': ['error', { minScore: 0.95 }],
+        'categories:bestPractices': ['error', { minScore: 0.95 }],
+        'categories:seo': ['error', { minScore: 0.95 }],
         // Resource-weight budgets (issue #117): fail CI on large byte regressions
         // independent of the category scores above, which are preserved unchanged.
         // Values sourced from config/performance-budget.json (single source of truth).

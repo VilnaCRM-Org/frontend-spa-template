@@ -3,9 +3,10 @@
     "allow": [
       "Bash(bmalph:*)",
       "Bash(make:*)",
-      "Bash(bun:*)",
-      "Bash(docker compose exec dev:*)",
-      "Bash(git:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
       "Bash(gh pr diff:*)",
@@ -27,6 +28,10 @@
       "Bash(docker compose exec dev scp:*)"
     ],
     "ask": [
+      "Bash(git push:*)",
+      "Bash(bun x:*)",
+      "Bash(bun add:*)",
+      "Bash(docker compose exec dev node:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push*--force*)",

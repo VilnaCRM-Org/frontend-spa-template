@@ -3,7 +3,7 @@ import { circularProgressClasses } from '@mui/material/CircularProgress';
 
 import breakpointsTheme from '@/components/ui-breakpoints';
 import { customColors, paletteColors } from '@/styles/colors';
-import { focusVisibleRing } from '@/styles/focus-ring';
+import focusVisibleRing from '@/styles/focus-ring';
 
 import UI_BUTTON_PHONE_MEDIA from './phone-media';
 

@@ -1,4 +1,4 @@
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import type TransientErrorDetector from '@/services/resilience/transient-error-detector';
 import { buildToken } from '@tests/builders';
 import loadIsolated from '@tests/unit/utils/isolated-module';

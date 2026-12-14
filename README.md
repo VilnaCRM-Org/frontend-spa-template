@@ -140,6 +140,7 @@ Linting & Formatting
   make lint-commit-bot-message: same, with the task-number rule relaxed for bot authors
   make lint-commit-range: lints the commit headers in COMMIT_RANGE_FROM..COMMIT_RANGE_TO
   make lint-md: lints all markdown files (excluding CHANGELOG.md) using markdownlint
+  make lint-metrics: runs the rust-code-analysis complexity gate in the rca container (config/metrics-policy.json)
   make lint-dup: detects copy/paste duplication with jscpd (thresholds in .jscpd.json)
   make lint-i18n: checks en/uk locale parity, merged-catalog freshness, and t() key resolution
   make i18n-generate: regenerates src/i18n/localization.json from the src/**/i18n catalogs

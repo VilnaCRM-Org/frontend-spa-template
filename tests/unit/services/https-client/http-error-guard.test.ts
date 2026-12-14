@@ -1,4 +1,4 @@
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import HttpErrorGuard from '@/services/https-client/http-error-guard';
 
 class GatewayTimeoutError extends HttpError {

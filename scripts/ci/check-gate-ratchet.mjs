@@ -10,7 +10,12 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSnapshots, isWaived, formatFindingsTable } from './gate-ratchet/compare.mjs';
+import {
+  compareSnapshots,
+  formatFindingsTable,
+  isWaived,
+  referencePath,
+} from './gate-ratchet/compare.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const EXTRACT_CLI = path.join(HERE, 'gate-ratchet', 'extract-cli.mjs');
@@ -86,7 +91,11 @@ const changed = new Set(
     .split('\n')
     .filter(Boolean)
 );
-const watched = manifest.files.flatMap((entry) => [entry.path, ...(entry.dependsOn ?? [])]);
+const watched = manifest.files.flatMap((entry) => [
+  entry.path,
+  ...(entry.formerPaths ?? []),
+  ...(entry.dependsOn ?? []),
+]);
 
 if (!watched.some((file) => changed.has(file))) {
   // Reported through `report()`, not a bare stdout write: the workflow only updates the sticky
@@ -105,7 +114,10 @@ const trees = {
 function findingsAgainst(referenceTree) {
   const found = [];
   for (const entry of manifest.files) {
-    if (!existsSync(path.join(referenceTree, entry.path))) continue;
+    const basePath = referencePath(entry, (candidate) =>
+      existsSync(path.join(referenceTree, candidate))
+    );
+    if (basePath === null) continue;
     if (!existsSync(path.join(trees.head, entry.path))) {
       found.push({
         file: entry.path,
@@ -121,7 +133,7 @@ function findingsAgainst(referenceTree) {
       found.push(
         ...compareSnapshots(
           entry.path,
-          snapshot(referenceTree, entry.path, entry.extract, env),
+          snapshot(referenceTree, basePath, entry.extract, env),
           snapshot(trees.head, entry.path, entry.extract, env)
         )
       );

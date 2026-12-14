@@ -22,8 +22,13 @@ export async function overrideRuntimeConfig(
   config: AppConfigValues
 ): Promise<void> {
   // Escaping `<` keeps a configured value from terminating the script block early.
-  const json = JSON.stringify(config).replace(/</g, '\\u003c');
+  await overrideRuntimeConfigBlock(page, JSON.stringify(config).replace(/</g, '\\u003c'));
+}
 
+export async function overrideRuntimeConfigBlock(
+  page: PageRouteTarget,
+  json: string
+): Promise<void> {
   await page.route('**/*', async (route) => {
     if (route.request().resourceType() !== 'document') {
       await route.fallback();

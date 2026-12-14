@@ -1,5 +1,5 @@
 import localization from '@/i18n/localization.json';
-import { ERROR_CODES } from '@/services/error/error-codes';
+import ERROR_CODES from '@/services/error/error-codes';
 import type { ErrorCode } from '@/services/types/error/error-codes';
 import type { UiError } from '@/services/types/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
@@ -63,7 +63,7 @@ const translationOf = (locale: (typeof LOCALES)[number]): Catalog =>
   localization[locale].translation as Catalog;
 
 const loadHandler = async (): Promise<{ toUiError: (code: string) => UiError }> => {
-  const { ErrorHandler } = await import('@/services/error/error-handler');
+  const { default: ErrorHandler } = await import('@/services/error/error-handler');
   const handler = new ErrorHandler(createObservability());
   return { toUiError: (code: string) => handler.toUiError({ code, message: code }) };
 };

@@ -153,6 +153,8 @@ describe('runtime configuration contract', () => {
     expect(created).toBeGreaterThan(-1);
     expect(checked).toBeGreaterThan(created);
     expect(rendered).toBeGreaterThan(checked);
+    expect(source).toContain('<BootstrapRoot configError={configError} reload={reloadPage}>');
+    expect(source.indexOf('if (!configError)')).toBeGreaterThan(rendered);
     expect(source).not.toContain('appConfigSource');
     expect(loaded).toBeGreaterThan(-1);
     expect(guard.slice(guard.lastIndexOf('try {', loaded), loaded)).toBe('try {\n      ');

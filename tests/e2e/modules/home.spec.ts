@@ -51,7 +51,7 @@ test.describe('Home page E2E Tests', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   });
 
-  for (const width of [1440, 1024, 768, 375] as const) {
+  for (const width of [1440, 1024, 768, 375, 320] as const) {
     test(`never scrolls horizontally at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
 
@@ -60,6 +60,28 @@ test.describe('Home page E2E Tests', () => {
         .toBe(width);
     });
   }
+
+  test('keeps WCAG 1.4.12 spaced text inside a 320 px viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.addStyleTag({
+      content: [
+        '* { line-height: 1.5 !important; letter-spacing: 0.12em !important;',
+        'word-spacing: 0.16em !important; }',
+        'p { margin-bottom: 2em !important; }',
+      ].join(' '),
+    });
+
+    await expect
+      .poll(async () => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBe(320);
+    const mainBottom = await page
+      .getByRole('main')
+      .evaluate((main) => main.getBoundingClientRect().bottom);
+    const footerTop = await page
+      .getByRole('contentinfo')
+      .evaluate((footer) => footer.getBoundingClientRect().top);
+    expect(footerTop).toBeGreaterThanOrEqual(mainBottom);
+  });
 
   test('renders the footer as a contentinfo landmark outside main', async ({ page }) => {
     const footer = page.getByRole('contentinfo');

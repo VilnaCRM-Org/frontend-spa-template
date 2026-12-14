@@ -1,5 +1,5 @@
 import '../setup';
-import { ErrorHandler } from '@/services/error';
+import { ERROR_CODES, ErrorHandler } from '@/services/error';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import type ParsedError from '@/utils/error/types';
 
@@ -15,6 +15,15 @@ const observability = createObservability();
 const errorHandler = new ErrorHandler(observability);
 
 describe('ErrorHandler Coverage Tests', () => {
+  it('maps every declared error code to its own UI error, never the generic fallback', () => {
+    const keys = Object.values(ERROR_CODES).map(
+      (code) => errorHandler.toUiError({ code, message: code }).messageKey
+    );
+
+    expect(keys).not.toContain('errors.generic');
+    expect(keys).toHaveLength(15);
+  });
+
   it('should return fallback error for unknown error codes', () => {
     const unknownError: ParsedError = {
       code: 'UNKNOWN_CODE_9999',

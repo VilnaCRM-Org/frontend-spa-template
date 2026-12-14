@@ -3,11 +3,13 @@
   "files": [
     {
       "path": "lighthouse/lighthouserc.mobile.js",
+      "formerPaths": ["lighthouserc.mobile.js"],
       "extract": "lhci-assertions",
       "dependsOn": ["lighthouse/constants.js", "config/performance-budget.json"]
     },
     {
       "path": "lighthouse/lighthouserc.desktop.js",
+      "formerPaths": ["lighthouserc.desktop.js"],
       "extract": "lhci-assertions",
       "dependsOn": ["lighthouse/constants.js", "config/performance-budget.json"]
     },

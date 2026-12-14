@@ -1,5 +1,5 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
-import type { JSX } from 'react';
+import { type FormEvent, type JSX, useCallback } from 'react';
 
 import useSubmitRetry from '@/hooks/use-submit-retry';
 
@@ -9,13 +9,15 @@ interface ProbeProps {
 
 function Probe({ onSubmit }: ProbeProps): JSX.Element {
   const { submitRef, retry } = useSubmitRetry();
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      onSubmit();
+    },
+    [onSubmit]
+  );
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-    >
+    <form onSubmit={handleSubmit}>
       <button ref={submitRef} type="submit">
         Submit
       </button>

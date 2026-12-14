@@ -1,4 +1,4 @@
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 import HttpErrorResponseParser from '@/services/https-client/http-error-response-parser';
 import securityEventCore from '@/services/security-events/security-event-core';
 

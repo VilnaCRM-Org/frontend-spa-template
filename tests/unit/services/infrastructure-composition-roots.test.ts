@@ -3,7 +3,7 @@ import { container, type DependencyContainer } from 'tsyringe';
 
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import errorRegistrar from '@/services/error/di';
-import { ErrorHandler } from '@/services/error/error-handler';
+import ErrorHandler from '@/services/error/error-handler';
 import ERROR_TOKENS from '@/services/error/tokens';
 import boundaryErrorReporter from '@/services/error-reporting/boundary-error-reporter';
 import errorReportingRegistrar from '@/services/error-reporting/di';

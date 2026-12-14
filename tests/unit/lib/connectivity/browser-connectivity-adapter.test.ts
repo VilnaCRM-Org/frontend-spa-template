@@ -1,7 +1,7 @@
 import BrowserConnectivityAdapter from '@/lib/connectivity/browser-connectivity-adapter';
 import type { ConnectivityHost } from '@/lib/connectivity/types/connectivity-state';
 import useConnectivityStore from '@/lib/connectivity/use-connectivity-store';
-import { resetClientStores } from '@tests/utils/reset-client-stores';
+import resetClientStores from '@tests/utils/reset-client-stores';
 
 type FakeHost = ConnectivityHost & {
   navigator: { onLine: boolean };

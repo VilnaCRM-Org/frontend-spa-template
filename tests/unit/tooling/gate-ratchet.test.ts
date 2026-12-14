@@ -7,6 +7,7 @@ import {
   compareSnapshots,
   isWaived,
   formatFindingsTable,
+  referencePath,
 } from '@scripts/ci/gate-ratchet/compare.mjs';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -820,6 +821,56 @@ describe('gate ratchet — waiver and reporting', () => {
     // The stubbed merge-base sha proves the stub answered, so the assertion cannot pass by
     // accident on a machine that happens to have git and a clean diff.
     expect(readFileSync(reportFile, 'utf8')).toContain('no guarded config changed since deadbeef');
+  });
+});
+
+describe('gate ratchet — moved guarded configs', () => {
+  const entry = {
+    path: 'lighthouse/lighthouserc.mobile.js',
+    formerPaths: ['lighthouserc.mobile.js'],
+  };
+
+  it('reads the current path when the base already has it', () => {
+    expect(referencePath(entry, () => true)).toBe('lighthouse/lighthouserc.mobile.js');
+  });
+
+  it('falls back to the former path when the base predates the move', () => {
+    expect(
+      referencePath(entry, (candidate: string) => candidate === 'lighthouserc.mobile.js')
+    ).toBe('lighthouserc.mobile.js');
+  });
+
+  it('skips the entry when the base has neither path', () => {
+    expect(referencePath(entry, () => false)).toBeNull();
+    expect(referencePath({ path: 'a.json' }, () => false)).toBeNull();
+  });
+
+  it('flags a floor lowered across the move from the root config', () => {
+    const baseRoot = fixture('lighthouserc.mobile.js', LHCI(0.95));
+    const headRoot = fixture(entry.path, LHCI(0.85));
+    const basePath = referencePath(entry, (candidate: string) =>
+      existsSync(path.join(baseRoot, candidate))
+    );
+
+    const findings = compareSnapshots(
+      entry.path,
+      extract(baseRoot, basePath ?? entry.path, 'lhci-assertions'),
+      extract(headRoot, entry.path, 'lhci-assertions')
+    ) as Finding[];
+
+    expect(basePath).toBe('lighthouserc.mobile.js');
+    expect(findings.map((finding) => finding.key)).toEqual(['categories:performance.minScore']);
+  });
+
+  it('names the pre-move root path for both moved Lighthouse configs', () => {
+    const moved = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).files.filter(
+      (candidate: { formerPaths?: string[] }) => candidate.formerPaths
+    );
+
+    expect(moved.map((candidate: { formerPaths: string[] }) => candidate.formerPaths)).toEqual([
+      ['lighthouserc.mobile.js'],
+      ['lighthouserc.desktop.js'],
+    ]);
   });
 });
 

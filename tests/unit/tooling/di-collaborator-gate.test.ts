@@ -445,7 +445,7 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     const allowlisted = [
       "import HTTP_TOKENS from './tokens';",
       "import { ApiError } from '@/lib/api-errors';",
-      "import { HttpError } from '@/services/https-client/http-error';",
+      "import HttpError from '@/services/https-client/http-error';",
       "import Contract from '@/services/types/observability/observability';",
     ].join('\n');
 

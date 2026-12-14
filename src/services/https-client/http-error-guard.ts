@@ -1,6 +1,6 @@
 import { injectable } from 'tsyringe';
 
-import { HttpError } from '@/services/https-client/http-error';
+import HttpError from '@/services/https-client/http-error';
 
 @injectable()
 export default class HttpErrorGuard {

@@ -6,7 +6,8 @@ import {
   ValidationError,
   ApiErrorCodes,
 } from '@/lib/api-errors';
-import { ErrorHandler } from '@/services/error/error-handler';
+import ErrorHandler from '@/services/error/error-handler';
+import HttpError from '@/services/https-client/http-error';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import ErrorParser from '@/utils/error/error-parser';
 
@@ -282,5 +283,23 @@ describe('ErrorParser', () => {
     expect(result.code).toBe('UNKNOWN_ERROR');
     expect(result.message).toBe('An unknown error occurred');
     expect(result.cause).toBe(error);
+  });
+});
+
+describe('HttpError from the HTTP client through the parser to the UI error', () => {
+  it.each<[number, string, string, boolean]>([
+    [0, 'Request timed out', 'errors.timeout', true],
+    [0, 'Network error', 'errors.network', true],
+    [401, 'Unauthorized', 'errors.unauthorized', false],
+    [403, 'Forbidden', 'errors.forbidden', false],
+    [404, 'Not Found', 'errors.not_found', false],
+    [429, 'Too Many Requests', 'errors.rate_limited', true],
+    [503, 'Service Unavailable', 'errors.service_unavailable', true],
+    [502, 'Bad Gateway', 'errors.server', true],
+    [418, "I'm a teapot", 'errors.generic', false],
+  ])('maps status %i "%s" to %s (retryable %s)', (status, message, messageKey, retryable) => {
+    const parsed = errorParser.parseHttpError(new HttpError({ status, message }));
+
+    expect(errorHandler.toUiError(parsed)).toEqual({ messageKey, retryable });
   });
 });

@@ -1,5 +1,5 @@
-import { ERROR_CODES } from '@/services/error/error-codes';
-import { ErrorHandler } from '@/services/error/error-handler';
+import ERROR_CODES from '@/services/error/error-codes';
+import ErrorHandler from '@/services/error/error-handler';
 import type { UiError } from '@/services/types/error/error-handler';
 import type { ObservabilityService } from '@/services/types/observability/observability';
 import ParsedError from '@/utils/error/types';

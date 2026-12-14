@@ -1,6 +1,8 @@
 import { injectable } from 'tsyringe';
 
 import { ApiError } from '@/lib/api-errors';
+import HttpError from '@/services/https-client/http-error';
+import ResponseMessages from '@/services/https-client/response-messages';
 import type ParsedError from '@/utils/error/types';
 import type { Matcher } from '@/utils/types/error/error-parser';
 
@@ -9,12 +11,31 @@ const UNKNOWN_ERROR: Omit<ParsedError, 'cause'> = {
   message: 'An unknown error occurred',
 };
 
+const HTTP_STATUS_CODES: Readonly<Record<number, string>> = {
+  401: 'HTTP_401',
+  403: 'FORBIDDEN',
+  404: 'NOT_FOUND',
+  429: 'RATE_LIMITED',
+  503: 'SERVICE_UNAVAILABLE_ERROR',
+};
+
 @injectable()
 export default class ErrorParser {
   private readonly matchers: Matcher[];
 
   constructor() {
     this.matchers = [
+      {
+        match: (error): boolean => error instanceof HttpError,
+        parse: (error): ParsedError => {
+          const httpError = error as HttpError;
+          return {
+            code: this.httpErrorCode(httpError),
+            message: httpError.message,
+            cause: httpError,
+          };
+        },
+      },
       {
         match: (error): boolean => typeof Response !== 'undefined' && error instanceof Response,
         parse: (error): ParsedError => {
@@ -27,17 +48,11 @@ export default class ErrorParser {
         },
       },
       {
-        match: (error): boolean => error instanceof ApiError,
-        parse: (error): ParsedError => {
-          const apiError = error as ApiError;
-          return { code: apiError.code, message: apiError.message, cause: apiError };
-        },
-      },
-      {
         match: (error): boolean => error instanceof Error,
         parse: (error): ParsedError => {
           const jsError = error as Error;
-          return { code: 'JS_ERROR', message: jsError.message, cause: jsError };
+          const code = jsError instanceof ApiError ? jsError.code : 'JS_ERROR';
+          return { code, message: jsError.message, cause: jsError };
         },
       },
     ];
@@ -45,6 +60,13 @@ export default class ErrorParser {
 
   public parseHttpError(error: unknown): ParsedError {
     return this.parse(error);
+  }
+
+  private httpErrorCode({ status, message }: HttpError): string {
+    if (status === 0) {
+      return message === ResponseMessages.REQUEST_TIMEOUT ? 'TIMEOUT' : 'NETWORK_ERROR';
+    }
+    return HTTP_STATUS_CODES[status] ?? (status >= 500 ? 'SERVER_ERROR' : `HTTP_${status}`);
   }
 
   private parse(error: unknown): ParsedError {

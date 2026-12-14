@@ -1,6 +1,6 @@
 import { inject, injectable } from 'tsyringe';
 
-import { ERROR_CODES } from '@/services/error/error-codes';
+import ERROR_CODES from '@/services/error/error-codes';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import type { ErrorCode } from '@/services/types/error/error-codes';
 import type { ErrorLogger, UiError } from '@/services/types/error/error-handler';
@@ -65,7 +65,7 @@ const errorMap: Record<ErrorCode, UiError> = {
 };
 
 @injectable()
-export class ErrorHandler {
+export default class ErrorHandler {
   private logger: ErrorLogger = console;
 
   constructor(

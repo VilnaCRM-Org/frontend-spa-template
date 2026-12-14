@@ -1,1 +1,1 @@
-export { default as useService } from './use-service';
+export { default, default as useService } from './use-service';

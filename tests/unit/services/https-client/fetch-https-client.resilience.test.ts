@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 import RequestDeadlineFactory from '@/lib/reliability/request-deadline-factory';
 import type FetchHttpsClient from '@/services/https-client/fetch-https-client';
-import type { HttpError } from '@/services/https-client/http-error';
+import type HttpError from '@/services/https-client/http-error';
 import ResponseMessages from '@/services/https-client/response-messages';
 import ExponentialBackoffStrategy from '@/services/resilience/exponential-backoff-strategy';
 import RequestRetryService from '@/services/resilience/request-retry-service';
@@ -67,7 +67,7 @@ const createTransport = (
 ): Promise<IsolatedTransport> =>
   loadIsolated(async () => {
     const { default: Client } = await import('@/services/https-client/fetch-https-client');
-    const { HttpError: TransportError } = await import('@/services/https-client/http-error');
+    const { default: TransportError } = await import('@/services/https-client/http-error');
     const { default: Builder } =
       await import('@/services/https-client/http-request-config-builder');
     const { default: Processor } = await import('@/services/https-client/http-response-processor');

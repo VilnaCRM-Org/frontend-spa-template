@@ -230,7 +230,8 @@ metrics.
 - Routes telemetry instrumentation to
   `observability-instrumentation`.
 
-**Key commands**: `make lighthouse-desktop`, `make lighthouse-mobile`,
+**Key commands**: `make test-a11y`, `make test-a11y-unit`,
+`make test-a11y-e2e`, `make lighthouse-desktop`, `make lighthouse-mobile`,
 `make test-visual`.
 
 ---

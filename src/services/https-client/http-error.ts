@@ -1,6 +1,6 @@
 import type { HttpErrorJson, HttpErrorParams } from '@/services/types/https-client/http-error';
 
-export class HttpError extends Error {
+export default class HttpError extends Error {
   public readonly status: number;
 
   public override readonly cause?: unknown;

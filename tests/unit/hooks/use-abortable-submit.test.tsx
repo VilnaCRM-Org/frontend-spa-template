@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { StrictMode, type JSX } from 'react';
+import { StrictMode, type JSX, useCallback } from 'react';
 
 import useAbortableSubmit from '@/hooks/use-abortable-submit';
 
@@ -151,8 +151,11 @@ describe('useAbortableSubmit', () => {
 
     function Submitter(): JSX.Element {
       const { submit } = useAbortableSubmit(run);
+      const handleClick = useCallback((): void => {
+        void submit('input');
+      }, [submit]);
       return (
-        <button type="button" onClick={() => void submit('input')}>
+        <button type="button" onClick={handleClick}>
           Submit
         </button>
       );

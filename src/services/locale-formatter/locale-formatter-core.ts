@@ -4,7 +4,7 @@ import type {
   LocaleFormatter,
 } from '@/services/types/locale-formatter/locale-formatter';
 
-import { IntlFormatterCache } from './intl-formatter-cache';
+import IntlFormatterCache from './intl-formatter-cache';
 
 export class LocaleFormatterCore implements LocaleFormatter {
   private readonly cache = new IntlFormatterCache();

@@ -514,11 +514,15 @@ get_pr_comments() {
     repo_owner=$(echo "$REPO" | cut -d'/' -f1)
     repo_name=$(echo "$REPO" | cut -d'/' -f2)
 
-    # Use GraphQL to get unresolved review threads
-    local graphql_query='{
-  repository(owner: "'$repo_owner'", name: "'$repo_name'") {
-    pullRequest(number: '$pr_number') {
-      reviewThreads(first: 250) {
+    # GitHub caps a connection page at 100 nodes, so page through every review thread.
+    local graphql_query='query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         nodes {
           id
           isResolved
@@ -546,19 +550,21 @@ get_pr_comments() {
   }
 }'
 
-    local threads_data
-    # Use GraphQL API (only add hostname if it's not empty/default)
-    local gh_args=()
+    local threads_data pages
+    local gh_args=(--paginate -f owner="$repo_owner" -f name="$repo_name" -F number="$pr_number")
     if [[ -n "$GITHUB_HOST" && "$GITHUB_HOST" != "github.com" ]]; then
         gh_args+=(--hostname "$GITHUB_HOST")
     fi
 
-    if ! threads_data=$(gh api graphql "${gh_args[@]}" -f query="$graphql_query" 2>/dev/null); then
+    if ! pages=$(gh api graphql "${gh_args[@]}" -f query="$graphql_query" 2>/dev/null); then
         echo "Error: Failed to fetch PR comments via GraphQL. Check your permissions and network connection."
         echo "Debug: GraphQL query failed. Trying to get error details..."
         gh api graphql "${gh_args[@]}" -f query="$graphql_query"
         exit 1
     fi
+    threads_data=$(echo "$pages" | jq -s '{data: {repository: {pullRequest: {reviewThreads: {
+        nodes: (map(.data.repository.pullRequest.reviewThreads.nodes) | add // [])
+    }}}}}')
 
     # Filter for unresolved and non-outdated threads and flatten ALL comments from each thread
     local unresolved_comments
