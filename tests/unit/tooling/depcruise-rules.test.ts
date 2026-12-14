@@ -34,6 +34,13 @@ const DOCUMENTED_SUBSET_OVERLAPS: Record<string, string[]> = {
   'no-store-to-feature-ui': ['injectable-classes-no-value-imports', 'no-feature-internal-imports'],
 };
 
+const NON_ERROR_RULES: Record<string, { severity: string; reason: string }> = {
+  'optional-deps-used': {
+    severity: 'info',
+    reason: 'reports optional dependencies for review; using one is not a boundary violation',
+  },
+};
+
 const fixtureNames = Object.keys(report.expected).sort();
 const variantNames = Object.keys(report.variantExpected).sort();
 
@@ -56,6 +63,20 @@ describe('dependency-cruiser rule-rot guard', () => {
 
   it('every rule in .dependency-cruiser.js has a fixture', () => {
     expect(report.rules.map((rule) => rule.name).sort()).toEqual(fixtureNames);
+  });
+
+  it('keeps every rule at error severity except the named, justified exceptions', () => {
+    const severities = Object.fromEntries(
+      report.rules.map(({ name, severity }) => [name, severity])
+    );
+    const downgraded = report.rules
+      .filter(({ name, severity }) => severity !== (NON_ERROR_RULES[name]?.severity ?? 'error'))
+      .map(({ name, severity }) => `${name}: ${severity}`);
+
+    expect(downgraded).toEqual([]);
+    Object.entries(NON_ERROR_RULES).forEach(([name, { severity }]) => {
+      expect({ name, severity: severities[name] }).toEqual({ name, severity });
+    });
   });
 
   it('only the documented strict-subset rules are allowed to co-fire', () => {

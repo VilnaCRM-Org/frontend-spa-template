@@ -15,6 +15,7 @@ const {
   RELEASE_DIGEST_PREFIX,
   RELEASE_DIGEST_PATTERN,
   ARTIFACT_PATH_PATTERN,
+  UNHASHED_FILES,
 } = UI_TOOLKIT_POLICY;
 
 export default class UiToolkitChecksumsBuilder {
@@ -190,9 +191,23 @@ export default class UiToolkitChecksumsBuilder {
       return released;
     }
     return {
-      findings: this.installValidator.findings(released.digests),
+      findings: [
+        ...this.installValidator.findings(released.digests),
+        ...this.unrecordedFindings(released.digests),
+      ],
       artifacts: released.digests.filter(({ path }) => ARTIFACT_PATH_PATTERN.test(path)),
     };
+  }
+
+  unrecordedFindings(digests) {
+    return digests
+      .filter(({ path }) => !ARTIFACT_PATH_PATTERN.test(path) && !UNHASHED_FILES.includes(path))
+      .map(({ path }) => ({
+        className: 'extra',
+        detail:
+          `${path} is in the release but neither an artifact for ${CHECKSUMS_PATH} nor ` +
+          'unhashed, so the verifier would reject the install',
+      }));
   }
 
   releasedDigests(url, bytes) {

@@ -79,9 +79,12 @@ Out of scope, with where to report instead:
 
 ## Automated controls
 
-Every control below already runs, except the one entry marked **(pending)**; no other control
-is planned. Each one runs in CI and, unless noted, locally through the same `make` target, so a
-scanner result can be reproduced without opening a pull request. The complete workflow inventory
+Every control below is implemented and runs, except the two release-artifact controls — build
+provenance and release signatures — which are wired into the release workflows but first run on
+the first release after the release App can bypass the `main` rule
+([branch protection](docs/governance/branch-protection.md)); no other control is planned. Each
+one runs in CI and, unless noted, locally through the same `make` target, so a scanner result
+can be reproduced without opening a pull request. The complete workflow inventory
 is in [README.md](README.md#ci-checks).
 
 - **CodeQL, `security-extended` suite** —
@@ -142,15 +145,16 @@ is in [README.md](README.md#ci-checks).
   [`docs/ui-toolkit.md`](docs/ui-toolkit.md).
 
 - **Build provenance** — [`autorelease.yml`](.github/workflows/autorelease.yml), every release
-  (issue #136). The release tarball and the GHCR image (by manifest digest) carry a SLSA build
-  provenance attestation signed through Sigstore; verify with
+  once the release App bypass is configured (issue #136). The release tarball and the GHCR
+  image (by manifest digest) carry a SLSA build provenance attestation signed through Sigstore;
+  verify with
   `gh attestation verify <tarball> --repo VilnaCRM-Org/frontend-spa-template` or
   `gh attestation verify oci://ghcr.io/vilnacrm-org/frontend-spa-template:<version> --repo VilnaCRM-Org/frontend-spa-template`.
-- **Release signatures (pending)** — `autorelease.yml` and `sbom.yml`, intended for every release
-  once the release App bypass is configured (issue #136). The image (by digest), the tarball and
-  both SBOM documents will carry a keyless cosign signature for the workflow's GitHub OIDC
-  identity; verify with `cosign verify` / `cosign verify-blob --bundle` as `CONTRIBUTING.md`,
-  "Releases and the changelog", shows.
+- **Release signatures** — `autorelease.yml` and `sbom.yml`, every release once the release App
+  bypass is configured (issue #136). The image (by digest), the tarball and both SBOM documents
+  carry a keyless cosign signature for the workflow's GitHub OIDC identity; verify with
+  `cosign verify` / `cosign verify-blob --bundle` as `CONTRIBUTING.md`, "Releases and the
+  changelog", shows.
 
 Not yet in place: the SBOMs are signed but not attested to the artifact they describe, and no
 deployment enforces provenance or signature verification.

@@ -79,14 +79,14 @@ describe('route mapper chunk recovery (issue #147)', () => {
     await Promise.resolve();
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(window.sessionStorage.getItem(`crm:chunk-reload:${path}`)).toBe('1');
+    expect(window.sessionStorage.getItem(`app:chunk-reload:${path}`)).toBe('1');
     expect(screen.getByText('loading')).toBeInTheDocument();
     expect(screen.queryByText(/caught:/)).not.toBeInTheDocument();
   });
 
   it('hands the second failure in a session to the route error boundary instead', async () => {
     const path = `/${buildToken()}`;
-    window.sessionStorage.setItem(`crm:chunk-reload:${path}`, '1');
+    window.sessionStorage.setItem(`app:chunk-reload:${path}`, '1');
     mount({ path, load: () => Promise.reject(chunkFailure()) });
 
     expect(await screen.findByText('caught: Loading chunk 5 failed.')).toBeInTheDocument();
@@ -100,16 +100,16 @@ describe('route mapper chunk recovery (issue #147)', () => {
     await Promise.resolve();
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(window.sessionStorage.getItem('crm:chunk-reload:index')).toBe('1');
+    expect(window.sessionStorage.getItem('app:chunk-reload:index')).toBe('1');
   });
 
   it('clears the reload flag once the page loads, so a later deploy may reload again', async () => {
     const path = `/${buildToken()}`;
-    window.sessionStorage.setItem(`crm:chunk-reload:${path}`, '1');
+    window.sessionStorage.setItem(`app:chunk-reload:${path}`, '1');
     const text = buildToken();
     mount({ path, load: () => Promise.resolve(pageModule(text)) });
 
     expect(await screen.findByText(text)).toBeInTheDocument();
-    expect(window.sessionStorage.getItem(`crm:chunk-reload:${path}`)).toBeNull();
+    expect(window.sessionStorage.getItem(`app:chunk-reload:${path}`)).toBeNull();
   });
 });

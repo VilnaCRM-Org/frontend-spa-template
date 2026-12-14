@@ -24,6 +24,11 @@
     { "path": "config/performance-budget.json", "extract": "json-budget-max" },
     { "path": ".github/dockerfile-perf.json", "extract": "dockerfile-perf-budgets" },
     { "path": "tsconfig.json", "extract": "tsconfig-strict-flags" },
+    {
+      "path": ".dependency-cruiser.js",
+      "extract": "depcruise-rule-severities",
+      "dependsOn": ["config/module-shape.json", "config/di-collaborator-policy.js"]
+    },
     { "path": "tests/load/config.json.dist", "extract": "load-config-thresholds" },
     { "path": "tests/load/utils/thresholds-builder.js", "extract": "load-threshold-fallbacks" },
     { "path": "config/gate-thresholds.manifest.json", "extract": "manifest-self" }

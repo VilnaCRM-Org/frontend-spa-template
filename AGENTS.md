@@ -1308,8 +1308,9 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
 ### Unit Testing Best Practices
 
 1. **Test file location**: Mirror `src/` structure in `tests/unit/`
-   - Component test: `tests/unit/components/UIButton.test.tsx`
-   - Service test: `tests/unit/services/HttpsClient.test.ts`
+   - Component test: `tests/unit/components/ui-back-to-main/ui-back-to-main.test.tsx`
+   - Service test: `tests/unit/services/https-client/fetch-https-client.test.ts`
+   - Paths are kebab-case like `src/`; `no-uppercase-paths` fails `make lint-deps` otherwise.
 
 2. **Run a client (jsdom) slice**:
 
@@ -1318,12 +1319,27 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
      node ./node_modules/jest/bin/jest.js --maxWorkers=2 tests/unit/components/
    ```
 
-3. **Mock external dependencies**:
+3. **Swap collaborators through DI, not module mocks**: register a test double against the
+   collaborator's token, so the code under test resolves it exactly as it does in production.
 
    ```typescript
-   jest.mock('@/services/HttpsClient');
-   const mockHttpsClient = HttpsClient as jest.MockedClass<typeof HttpsClient>;
+   import { container } from 'tsyringe';
+
+   import HTTP_TOKENS from '@/services/https-client/tokens';
+   import type { HttpsClient } from '@/services/types/https-client/https-client';
+
+   const client: jest.Mocked<HttpsClient> = {
+     get: jest.fn(),
+     post: jest.fn(),
+     put: jest.fn(),
+     patch: jest.fn(),
+     delete: jest.fn(),
+   };
+   container.register(HTTP_TOKENS.HttpsClient, { useValue: client });
    ```
+
+   A component that calls `useService` is tested the same way, or by mocking
+   `@/providers/di/use-service`.
 
 4. **Test coverage requirements**: >80% line coverage on new code is a floor, not the
    bar. It never substitutes for the scenario-class coverage (positive, negative, edge)

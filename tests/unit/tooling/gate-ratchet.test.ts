@@ -268,6 +268,48 @@ describe('gate ratchet — numeric directions', () => {
     ).toEqual([]);
   });
 
+  it('fails when a dependency-cruiser rule is downgraded from error', () => {
+    const rules = (severity: string): string =>
+      `module.exports = { forbidden: [{ name: 'no-circular', severity: '${severity}' }] };\n`;
+    const findings = snapshotPair(
+      '.dependency-cruiser.js',
+      'depcruise-rule-severities',
+      rules('error'),
+      rules('warn')
+    );
+    expect(findings).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: 'forbidden.no-circular.severity', base: 3, head: 2 }),
+        expect.objectContaining({ key: 'errorRules' }),
+      ])
+    );
+  });
+
+  it('fails when an error-severity dependency-cruiser rule is deleted', () => {
+    const both =
+      "module.exports = { forbidden: [{ name: 'a', severity: 'error' }, " +
+      "{ name: 'b', severity: 'error' }] };\n";
+    const one = "module.exports = { forbidden: [{ name: 'a', severity: 'error' }] };\n";
+    expect(
+      snapshotPair('.dependency-cruiser.js', 'depcruise-rule-severities', both, one).map(
+        (finding: { key: string }) => finding.key
+      )
+    ).toEqual(expect.arrayContaining(['errorRules']));
+  });
+
+  it('passes when a dependency-cruiser rule is raised to error', () => {
+    const rules = (severity: string): string =>
+      `module.exports = { forbidden: [{ name: 'no-orphans', severity: '${severity}' }] };\n`;
+    expect(
+      snapshotPair(
+        '.dependency-cruiser.js',
+        'depcruise-rule-severities',
+        rules('warn'),
+        rules('error')
+      )
+    ).toEqual([]);
+  });
+
   it('fails when a metrics-policy FLOOR (_min key) is lowered', () => {
     const findings = snapshotPair(
       'metrics.json',

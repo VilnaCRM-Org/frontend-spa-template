@@ -1,4 +1,4 @@
-const STORAGE_KEY_PREFIX = 'crm:chunk-reload:';
+const STORAGE_KEY_PREFIX = 'app:chunk-reload:';
 
 // Remembers, per key, that a recovery reload already happened for this browsing session. A
 // chunk that is still missing after the reload would otherwise reload the page forever; the

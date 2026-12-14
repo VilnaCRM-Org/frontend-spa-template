@@ -179,6 +179,29 @@ function tsconfigStrictFlags(absolutePath) {
   return snapshot;
 }
 
+const DEPCRUISE_SEVERITY_RANK = { ignore: 0, info: 1, warn: 2, error: 3 };
+
+function depcruiseRuleSeverities(absolutePath) {
+  const require = createRequire(pathToFileURL(absolutePath));
+  const rules = require(absolutePath)?.forbidden ?? [];
+  const snapshot = emptySnapshot();
+  for (const rule of rules) {
+    addNumeric(
+      snapshot,
+      `forbidden.${rule.name}.severity`,
+      DEPCRUISE_SEVERITY_RANK[rule.severity ?? 'warn'],
+      'min'
+    );
+  }
+  addSet(
+    snapshot,
+    'errorRules',
+    rules.filter((rule) => rule.severity === 'error').map((rule) => rule.name),
+    'no-shrink'
+  );
+  return snapshot;
+}
+
 function manifestSelf(absolutePath) {
   const manifest = readJson(absolutePath);
   const files = Array.isArray(manifest.files) ? manifest.files : [];
@@ -231,6 +254,7 @@ export const EXTRACTORS = {
   'json-budget-max': jsonBudgetMax,
   'dockerfile-perf-budgets': dockerfilePerfBudgets,
   'tsconfig-strict-flags': tsconfigStrictFlags,
+  'depcruise-rule-severities': depcruiseRuleSeverities,
   'manifest-self': manifestSelf,
   'load-config-thresholds': loadConfigThresholds,
   'load-threshold-fallbacks': loadThresholdFallbacks,

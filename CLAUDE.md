@@ -1348,8 +1348,10 @@ flags), the k6 load budgets (`tests/load/config.json.dist` p99 latency ceilings 
 per-endpoint `thresholds.errorRate` / `thresholds.checkPassRate` overrides, plus the fallback
 tables in `tests/load/utils/thresholds-builder.js` that apply to every endpoint which does not
 override them), the per-image `budget_mb` / `tolerance_pct` ceilings in
-`.github/dockerfile-perf.json` that the `dockerfile performance` workflow enforces, and the
-manifest itself.
+`.github/dockerfile-perf.json` that the `dockerfile performance` workflow enforces, the
+severity of every rule in `.dependency-cruiser.js` (a downgrade from `error` or a deleted
+error-severity rule is a relaxation, since `depcruise` fails only on errors), and the manifest
+itself.
 
 Direction is derived **per key**, never per file — `_max` keys are ceilings (raising weakens),
 `_min` keys are floors (lowering weakens). A per-file direction would score a drop of

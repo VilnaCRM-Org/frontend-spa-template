@@ -14,7 +14,7 @@ export const SPA_FALLBACK_DOCUMENT = '404.html';
  * so it never serves the copy.
  */
 export const pluginSpaFallbackDocument = (): RsbuildPlugin => ({
-  name: 'crm:spa-fallback-document',
+  name: 'app:spa-fallback-document',
   setup(api): void {
     api.onAfterBuild(() => {
       const { distPath } = api.context;

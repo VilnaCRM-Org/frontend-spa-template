@@ -82,11 +82,11 @@ describe('route mapper MUI theme chunk', () => {
     await Promise.resolve();
 
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(window.sessionStorage.getItem(`crm:chunk-reload:${path}`)).toBe('1');
+    expect(window.sessionStorage.getItem(`app:chunk-reload:${path}`)).toBe('1');
   });
 
   it('hands a second theme-chunk miss in the session to the route error boundary', async () => {
-    window.sessionStorage.setItem('crm:chunk-reload:index', '1');
+    window.sessionStorage.setItem('app:chunk-reload:index', '1');
     mockShellLoad.mockRejectedValue(chunkFailure());
     mount({
       index: true,

@@ -32,7 +32,7 @@ describe('ReloadOnceGuard', () => {
 
     new Guard().allow(key);
 
-    expect(window.sessionStorage.getItem(`crm:chunk-reload:${key}`)).toBe('1');
+    expect(window.sessionStorage.getItem(`app:chunk-reload:${key}`)).toBe('1');
     expect(window.sessionStorage.length).toBe(1);
   });
 
@@ -50,7 +50,7 @@ describe('ReloadOnceGuard', () => {
 
     guard.reset(key);
 
-    expect(window.sessionStorage.getItem(`crm:chunk-reload:${key}`)).toBeNull();
+    expect(window.sessionStorage.getItem(`app:chunk-reload:${key}`)).toBeNull();
     expect(guard.allow(key)).toBe(true);
   });
 

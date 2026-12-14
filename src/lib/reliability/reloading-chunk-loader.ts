@@ -4,10 +4,11 @@ import type ReloadOnceGuard from './reload-once-guard';
 import type { ModuleLoader } from './types/module-loader';
 
 // The recovery of last resort for a page chunk that is still missing after the retry: one full
-// navigation, so the browser fetches the current deploy's manifest. It is reserved for public
-// routes — the auth token lives in memory only, so a reload on a protected route would sign the
-// user out to fix a chunk (issue #116). The reload happens at most once per key and session; a
-// second miss reaches the route's error boundary, which offers the reload as a button instead.
+// navigation, so the browser fetches the current deploy's manifest. Every route the mapper emits
+// gets it, because the template holds no in-memory session a reload could lose; an app that adds
+// one must exclude the routes that depend on it (issue #116). The reload happens at most once per
+// key and session; a second miss reaches the route's error boundary, which offers the reload as a
+// button instead.
 export default class ReloadingChunkLoader<TModule> {
   constructor(
     private readonly key: string,

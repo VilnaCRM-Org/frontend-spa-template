@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 
 import UiToolkitChecksumsBuilder from '@scripts/ci/ui-toolkit/ui-toolkit-checksums-builder.mjs';
 import UiToolkitInstallSource from '@scripts/ci/ui-toolkit/ui-toolkit-install-source.mjs';
+import UiToolkitIntegrityVerifier from '@scripts/ci/ui-toolkit/ui-toolkit-integrity-verifier.mjs';
 import UI_TOOLKIT_POLICY from '@scripts/ci/ui-toolkit/ui-toolkit-policy.mjs';
 import UiToolkitTarballParser from '@scripts/ci/ui-toolkit/ui-toolkit-tarball-parser.mjs';
 import {
@@ -30,7 +31,14 @@ type Manifest = {
 
 type Release = { immutable?: unknown; assets?: unknown };
 
-const { PACKAGE_ROOT, CHECKSUMS_PATH, DEFAULT_COMMENT, RELEASE_API_URL } = UI_TOOLKIT_POLICY;
+const {
+  PACKAGE_ROOT,
+  CHECKSUMS_PATH,
+  DEFAULT_COMMENT,
+  RELEASE_API_URL,
+  LOCKFILE_PATH,
+  LOCKFILE_GATE_PATH,
+} = UI_TOOLKIT_POLICY;
 const ACCEPT_HEADERS = { headers: { Accept: 'application/vnd.github+json' } };
 const EXPECTED_PATHS = [
   'build/Golos-OFL.txt',
@@ -412,6 +420,24 @@ async function runAgainst(
   );
 }
 
+function lockfileFor(spec: string): string {
+  return [
+    '{',
+    '  "workspaces": {',
+    '    "": {',
+    '      "dependencies": {',
+    `        "@vilnacrm/ui-toolkit": "${spec}",`,
+    '      },',
+    '    },',
+    '  },',
+    '  "packages": {',
+    `    "@vilnacrm/ui-toolkit": ["@vilnacrm/ui-toolkit@${spec}", { "peerDependencies": {} }],`,
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
+
 function rawArchive(files: Files): Buffer {
   return gunzipSync(npmTarball(files));
 }
@@ -461,7 +487,7 @@ describe('UiToolkitChecksumsBuilder against the verified tarball', () => {
   });
 
   it('writes digests from the tarball, honouring pax paths and skipping non-files', async () => {
-    const tree: Files = { ...installed('0.6.0'), 'CHANGELOG.md': 'changes' };
+    const tree: Files = installed('0.6.0');
     const asset = tarball([
       { name: 'package', type: '5' },
       { name: 'pax_global_header', type: 'g', body: paxRecord('comment', 'npm pack') },
@@ -477,7 +503,6 @@ describe('UiToolkitChecksumsBuilder against the verified tarball', () => {
       { name: 'Golos-OFL.txt', prefix: 'package/build', body: 'font licence' },
       { name: 'package/build/link.mjs', type: '2' },
       { name: 'package/package.json', body: tree['package.json'] ?? '' },
-      { name: 'package/CHANGELOG.md', body: 'changes' },
       { name: 'package/LICENSE', body: 'another licence text' },
       { name: 'package/README.md', body: 'another readme text' },
       { name: 'outside/package.json', body: 'not part of the package' },
@@ -490,6 +515,39 @@ describe('UiToolkitChecksumsBuilder against the verified tarball', () => {
     expect(writtenManifest(result.writeFile).artifacts).toEqual(
       EXPECTED_PATHS.map((path) => ({ path, sha256: sha256(tree[path] ?? '') }))
     );
+  });
+
+  it('refuses a release file that is neither an artifact nor unhashed as [extra]', async () => {
+    const tree: Files = { ...installed('0.6.0'), 'CHANGELOG.md': 'changes' };
+
+    const result = await runAgainst(tree, npmTarball(tree));
+
+    expectRefusal(result, 'extra');
+    expect(result.stderr).toContain(
+      `CHANGELOG.md is in the release but neither an artifact for ${CHECKSUMS_PATH} nor ` +
+        'unhashed, so the verifier would reject the install'
+    );
+  });
+
+  it('writes a manifest the integrity verifier accepts for the same install', async () => {
+    const tree = installed('0.6.0');
+    const built = await runAgainst(tree, npmTarball(tree));
+    const spec = releaseUrl('0.6.0');
+    const [, manifestText] = built.writeFile.mock.calls[0] as [string, string];
+    const { readFile, readDir } = fileSystem({
+      ...repository('0.6.0', spec, tree),
+      [LOCKFILE_PATH]: lockfileFor(spec),
+      [LOCKFILE_GATE_PATH]: `#!/usr/bin/env sh\nTOOLKIT_URL='${spec}'\n`,
+      [CHECKSUMS_PATH]: manifestText,
+    });
+    const stdout = { write: jest.fn() };
+    const stderr = { write: jest.fn() };
+
+    const code = new UiToolkitIntegrityVerifier({ readFile, readDir }).run({ stdout, stderr });
+
+    expect(built.code).toBe(0);
+    expect(stderr.write.mock.calls.join('')).toBe('');
+    expect(code).toBe(0);
   });
 
   it('refuses a verified body that is not gzip as [download] naming the tarball URL', async () => {

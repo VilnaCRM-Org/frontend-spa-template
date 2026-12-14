@@ -33,7 +33,7 @@ describe('pluginSpaFallbackDocument (issue #309)', () => {
   it('names the documents a static host serves for the shell and for a missing key', () => {
     expect(SPA_SHELL_DOCUMENT).toBe('index.html');
     expect(SPA_FALLBACK_DOCUMENT).toBe('404.html');
-    expect(pluginSpaFallbackDocument().name).toBe('crm:spa-fallback-document');
+    expect(pluginSpaFallbackDocument().name).toBe('app:spa-fallback-document');
   });
 
   it('writes nothing until the build has emitted its assets', () => {
