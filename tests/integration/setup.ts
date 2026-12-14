@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import '@testing-library/react';
 
-import { seedFaker } from '@tests/builders/seed';
+import seedFaker from '@tests/builders/seed';
 import { installConsoleGate } from '@tests/console-gate/install';
 
 seedFaker();

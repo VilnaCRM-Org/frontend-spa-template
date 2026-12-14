@@ -52,6 +52,11 @@ export default class Utils {
     return raw.replace(/\/+$/, '');
   }
 
+  shouldSkipTlsVerify() {
+    const host = /^https?:\/\/([^/:]+)/.exec(this.baseUrl)?.[1] ?? '';
+    return this.isLocalHost(host);
+  }
+
   isLocalHost(host) {
     return host === 'localhost' || /^127\./.test(host) || !host.includes('.');
   }

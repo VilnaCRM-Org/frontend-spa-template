@@ -8,10 +8,8 @@ on:
       - 'src/**'
       - 'public/**'
       - 'rsbuild.config.ts'
-      # Build inputs rsbuild.config.ts reads: the chunk groups, the SPA fallback document and the
-      # browser-support polyfill policy decide what is emitted, so editing them alone must re-run
-      # the gate.
-      - 'scripts/auth-forms-chunk-group.ts'
+      # Build inputs rsbuild.config.ts reads: the SPA fallback document and the browser-support
+      # polyfill policy decide what is emitted, so editing them alone must re-run the gate.
       - 'scripts/spa-fallback-document-plugin.ts'
       - 'config/browser-support.json'
       - 'config/browser-support.schema.json'

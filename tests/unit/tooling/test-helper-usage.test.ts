@@ -29,6 +29,7 @@ const RESOLVE_SUFFIXES = [
 ];
 const ALIASES: readonly (readonly [string, string])[] = [
   ['@tests/', 'tests/'],
+  ['@stories/', '.storybook/'],
   ['@/', 'src/'],
   ['<rootDir>/', ''],
 ];
@@ -42,6 +43,13 @@ interface RuntimeEntry {
 }
 
 const RUNTIME_ENTRIES: readonly RuntimeEntry[] = [
+  { file: '.storybook/main.ts', via: 'Makefile', evidence: '$(BUNX) storybook build' },
+  { file: '.storybook/preview.tsx', via: 'Makefile', evidence: '$(BUNX) storybook dev' },
+  {
+    file: '.storybook/svg-url-loader.cjs',
+    via: '.storybook/main.ts',
+    evidence: "path.resolve(import.meta.dirname, 'svg-url-loader.cjs')",
+  },
   { file: 'tests/load/homepage.js', via: 'Makefile', evidence: '/loadTests/homepage.js' },
   { file: 'tests/load/error-pages.js', via: 'Makefile', evidence: '/loadTests/error-pages.js' },
   {
@@ -65,6 +73,7 @@ const isRuntimeEntry = (file: string): boolean =>
 interface Edge {
   target: string;
   names: string[];
+  forwardedBy?: string;
 }
 
 const walk = (directory: string): string[] =>
@@ -77,11 +86,12 @@ const walk = (directory: string): string[] =>
 const rootFiles = readdirSync(ROOT).filter(
   (entry) => CODE_FILE.test(entry) && statSync(path.join(ROOT, entry)).isFile()
 );
-const codeFiles = [...CORPUS_ROOTS.flatMap(walk), ...rootFiles].filter((file) =>
-  CODE_FILE.test(file)
+const SELF = 'tests/unit/tooling/test-helper-usage.test.ts';
+const codeFiles = [...CORPUS_ROOTS.flatMap(walk), ...rootFiles].filter(
+  (file) => CODE_FILE.test(file) && file !== SELF
 );
 
-const helpers = walk('tests').filter(
+const helpers = [...walk('tests'), ...walk('.storybook')].filter(
   (file) =>
     CODE_FILE.test(file) &&
     NOT_A_HELPER.every((pattern) => !pattern.test(file)) &&
@@ -128,9 +138,22 @@ const exportClauseNames = (node: ts.ExportDeclaration): string[] => {
     : [ALL_NAMES];
 };
 
+const isBareStarExport = (node: ts.ExportDeclaration): boolean => node.exportClause === undefined;
+
 const isLoaderCall = (node: ts.CallExpression, source: ts.SourceFile): boolean =>
   node.expression.kind === ts.SyntaxKind.ImportKeyword ||
   LOADER_CALLS.has(node.expression.getText(source));
+
+const destructuredNames = (call: ts.CallExpression): string[] => {
+  const declaration = call.parent;
+  if (!ts.isVariableDeclaration(declaration) || !ts.isObjectBindingPattern(declaration.name)) {
+    return [ALL_NAMES];
+  }
+  return declaration.name.elements.map((element) => {
+    const key = element.propertyName ?? element.name;
+    return ts.isIdentifier(key) ? key.text : ALL_NAMES;
+  });
+};
 
 const isModuleSpecifierPosition = (node: ts.Node): boolean =>
   ts.isImportDeclaration(node.parent) ||
@@ -141,9 +164,11 @@ const edgesOf = (file: string): Edge[] => {
   const text = readFileSync(path.join(ROOT, file), 'utf8');
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
   const edges: Edge[] = [];
-  const add = (specifier: string, names: string[]): void => {
+  const add = (specifier: string, names: string[], forwardedBy?: string): void => {
     const target = resolveSpecifier(file, specifier);
-    if (target && target !== file) edges.push({ target, names });
+    if (target && target !== file) {
+      edges.push(forwardedBy === undefined ? { target, names } : { target, names, forwardedBy });
+    }
   };
 
   const visit = (node: ts.Node): void => {
@@ -154,10 +179,14 @@ const edgesOf = (file: string): Edge[] => {
       node.moduleSpecifier &&
       ts.isStringLiteral(node.moduleSpecifier)
     ) {
-      add(node.moduleSpecifier.text, exportClauseNames(node));
+      if (isBareStarExport(node)) {
+        add(node.moduleSpecifier.text, [], file);
+      } else {
+        add(node.moduleSpecifier.text, exportClauseNames(node));
+      }
     } else if (ts.isCallExpression(node) && isLoaderCall(node, source)) {
       const [first] = node.arguments;
-      if (first && ts.isStringLiteralLike(first)) add(first.text, [ALL_NAMES]);
+      if (first && ts.isStringLiteralLike(first)) add(first.text, destructuredNames(node));
     } else if (ts.isStringLiteralLike(node) && !isModuleSpecifierPosition(node)) {
       add(node.text, [ALL_NAMES]);
     }
@@ -168,11 +197,18 @@ const edgesOf = (file: string): Edge[] => {
 };
 
 const usage = new Map<string, Set<string>>();
-codeFiles.flatMap(edgesOf).forEach(({ target, names }) => {
+const markUsed = (target: string, names: Iterable<string>): boolean => {
   const used = usage.get(target) ?? new Set<string>();
-  names.forEach((name) => used.add(name));
+  const before = used.size;
+  [...names].forEach((name) => used.add(name));
   usage.set(target, used);
-});
+  return used.size !== before;
+};
+const allEdges = codeFiles.flatMap(edgesOf);
+const starForwards = allEdges.filter(
+  (edge): edge is Edge & { forwardedBy: string } => edge.forwardedBy !== undefined
+);
+allEdges.forEach(({ target, names }) => markUsed(target, names));
 
 const modifierKinds = (node: ts.Node): ts.SyntaxKind[] =>
   ts.canHaveModifiers(node) ? (ts.getModifiers(node) ?? []).map((modifier) => modifier.kind) : [];
@@ -212,6 +248,23 @@ const exportedValues = (file: string): string[] => {
   });
 };
 
+const forwardStarUsage = (): void => {
+  let changed = true;
+  while (changed) {
+    changed = starForwards
+      .map(({ target, forwardedBy }) => {
+        const barrelUsage = usage.get(forwardedBy) ?? new Set<string>();
+        const own = new Set(exportedValues(forwardedBy));
+        return markUsed(
+          target,
+          [...barrelUsage].filter((name) => name !== 'default' && !own.has(name))
+        );
+      })
+      .some(Boolean);
+  }
+};
+forwardStarUsage();
+
 const unreferencedExports = (file: string): string[] => {
   const used = usage.get(file) ?? new Set<string>();
   if (used.has(ALL_NAMES)) return [];
@@ -232,6 +285,16 @@ describe('test helpers are live', () => {
     expect(usage.has('tests/utils/assert-result.ts')).toBe(true);
   });
 
+  it('credits a name re-exported through export * only when an importer takes it', () => {
+    expect(usage.get('tests/builders/primitives.ts')?.has(ALL_NAMES)).toBe(false);
+    expect(usage.get('tests/builders/primitives.ts')?.has('buildToken')).toBe(true);
+  });
+
+  it('checks the Storybook helpers as well as the ones under tests/', () => {
+    expect(helpers).toContain('.storybook/story-callbacks.ts');
+    expect(helpers).not.toContain('.storybook/main.ts');
+  });
+
   it('reads default exports and re-exports as exported values', () => {
     expect(exportedValues('tests/e2e/mobile/utils/layout.ts')).toEqual(['default']);
   });
@@ -244,7 +307,7 @@ describe('test helpers are live', () => {
     }
   );
 
-  it('reaches every helper module under tests/ through an import or a configured path', () => {
+  it('reaches every helper module through an import or a configured path', () => {
     expect(helpers.filter((file) => !usage.has(file))).toEqual([]);
   });
 

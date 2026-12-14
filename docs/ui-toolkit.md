@@ -261,7 +261,6 @@ has no `sm` rule.
 | `ui-button`, `ui-link-button`                                       | local   | R2 R3 R13 R14 |
 | `ui-footer`                                                         | local   | R16           |
 | `ui-link`                                                           | local   | R2 R5 R17     |
-| `ui-color-theme`                                                    | local   | R9            |
 | `error-boundary`                                                    | local   | R7            |
 | `ui-live-status`                                                    | local   | R8            |
 | `ui-offline-notice`                                                 | local   | R8            |
@@ -270,8 +269,8 @@ has no `sm` rule.
 | `render-with-theme`                                                 | local   | R8            |
 | `src/styles/theme.ts` (app theme)                                   | local   | R8            |
 
-`ui-color-theme` stays local until a consumer reads a toolkit-only palette key, or upstream
-ships a distinct palette; either one reverses R9.
+The template ships no local `ui-color-theme`: the app palette lives in `src/styles/colors.ts`
+and `src/styles/theme.ts`, and the toolkit's `ui-color-theme` subpath stays forbidden (R9).
 
 What each adopted row renders, and what it changes:
 

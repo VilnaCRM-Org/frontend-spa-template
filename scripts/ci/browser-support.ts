@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import browserslist from 'browserslist';
 
 export interface BrowserFamilyPolicy {
@@ -332,10 +334,6 @@ const isFamilyPolicy = (value: unknown): value is BrowserFamilyPolicy => {
 };
 
 /**
- * Fail fast rather than let a malformed policy silently disable the gate — an unreadable
- * matrix would leave the declared browser range unenforced (issue #153).
- */
-/**
  * Mirrors `properties.polyfill.enum` in config/browser-support.schema.json, which is the source
  * of truth `rsbuild.config.ts` reads at build time. A unit test pins this list to that enum, so
  * the two cannot drift apart silently.
@@ -403,4 +401,29 @@ export const parsePolicy = (raw: unknown, source: string): BrowserSupportPolicy 
   }
 
   return candidate as unknown as BrowserSupportPolicy;
+};
+
+export const readJson = (path: string): unknown => {
+  const raw = readFileSync(path, 'utf8');
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`${path} is not valid JSON: ${String(error)}`, { cause: error });
+  }
+};
+
+// Every entry must already be a string: `String(["chrome >= 111"])` would coerce a nested
+// array into a query that compares equal to the policy while meaning something else.
+export const readDeclaredQueries = (path: string): string[] => {
+  const manifest = readJson(path) as { browserslist?: { production?: unknown } };
+  const declared = manifest.browserslist?.production;
+
+  if (!Array.isArray(declared) || !declared.every((query) => typeof query === 'string')) {
+    throw new Error(
+      `${path}: "browserslist.production" must be an array of strings. ` +
+        'Refusing to run with an undeclared browser matrix.'
+    );
+  }
+
+  return declared;
 };

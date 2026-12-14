@@ -3,7 +3,7 @@ import '@testing-library/jest-dom';
 import '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
 
-import { seedFaker } from './tests/builders/seed';
+import seedFaker from './tests/builders/seed';
 import { installConsoleGate } from './tests/console-gate/install';
 
 seedFaker();

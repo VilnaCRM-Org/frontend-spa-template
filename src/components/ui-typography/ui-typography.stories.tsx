@@ -7,29 +7,12 @@ const meta: Meta<typeof UITypography> = {
   component: UITypography,
   tags: ['autodocs'],
   args: {
-    children: 'Ласкаво просимо до VilnaCRM',
+    children: 'Welcome to the template',
   },
   argTypes: {
     variant: {
       control: 'select',
-      options: [
-        'h1',
-        'h2',
-        'h3',
-        'h4',
-        'h5',
-        'h6',
-        'medium16',
-        'medium15',
-        'medium14',
-        'regular16',
-        'bodyText18',
-        'bodyText16',
-        'bold22',
-        'demi18',
-        'button',
-        'mobileText',
-      ],
+      options: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'button'],
     },
     component: { control: false },
     children: { control: 'text' },
@@ -39,8 +22,9 @@ const meta: Meta<typeof UITypography> = {
       description: {
         component:
           'Text primitive from @vilnacrm/ui-toolkit rendered with `inheritTheme`, so it uses ' +
-          'the CRM theme variants. `variant` sets the look and `component` the element, which ' +
-          'is how a heading keeps the right level whatever its size.',
+          'the variants of the app theme in `src/styles/theme.ts`. `variant` sets the look and ' +
+          '`component` the element, which is how a heading keeps the right level whatever its ' +
+          'size.',
       },
     },
   },
@@ -50,18 +34,14 @@ export default meta;
 
 type Story = StoryObj<typeof UITypography>;
 
-export const Body: Story = {
-  args: { variant: 'bodyText16' },
-};
-
 export const Heading: Story = {
   args: { variant: 'h4', component: 'h2' },
 };
 
-export const Medium: Story = {
-  args: { variant: 'medium16' },
+export const SmallHeading: Story = {
+  args: { variant: 'h6', component: 'h3' },
 };
 
-export const Bold: Story = {
-  args: { variant: 'bold22' },
+export const ButtonText: Story = {
+  args: { variant: 'button', component: 'span' },
 };

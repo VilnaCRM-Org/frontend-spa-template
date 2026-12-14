@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 
-export const DEFAULT_FAKER_SEED = 20260624;
+const DEFAULT_FAKER_SEED = 20260624;
 
 function resolveFakerSeed(): number {
   const raw = process.env.FAKER_SEED;
@@ -8,7 +8,7 @@ function resolveFakerSeed(): number {
   return Number.isInteger(parsed) ? parsed : DEFAULT_FAKER_SEED;
 }
 
-export function seedFaker(seed: number = resolveFakerSeed()): number {
+export default function seedFaker(seed: number = resolveFakerSeed()): number {
   faker.seed(seed);
   if (!process.env.FAKER_SEED_REPORTED) {
     process.env.FAKER_SEED_REPORTED = '1';

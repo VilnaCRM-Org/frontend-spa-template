@@ -789,12 +789,6 @@ module.exports = {
     doNotFollow: {
       path: ['node_modules'],
     },
-    // Generated API contract artifacts are build output: keep them out of the graph the
-    // same way generated i18n JSON is excluded from the source gates. Consumers still
-    // import them normally; dependency-cruiser just does not scrutinize the generated code.
-    exclude: {
-      path: '^src/api/generated/',
-    },
     detectProcessBuiltinModuleCalls: true,
     tsPreCompilationDeps: true,
     combinedDependencies: true,

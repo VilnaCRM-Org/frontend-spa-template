@@ -5,14 +5,7 @@
   "mode": "mild",
   "format": ["typescript", "tsx", "javascript", "jsx"],
   "path": ["src"],
-  "ignore": [
-    "**/*.test.*",
-    "**/*.spec.*",
-    "**/*.stories.*",
-    "**/*.d.ts",
-    "**/i18n/**",
-    "**/api/generated/**"
-  ],
+  "ignore": ["**/*.test.*", "**/*.spec.*", "**/*.stories.*", "**/*.d.ts", "**/i18n/**"],
   "reporters": ["consoleFull"],
   "gitignore": true
 }

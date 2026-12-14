@@ -6,6 +6,8 @@ import {
   checkReadme,
   checkResolution,
   parsePolicy,
+  readDeclaredQueries,
+  readJson,
   resolveFamilies,
 } from './browser-support';
 import { reportViolations } from './violation-table';
@@ -17,31 +19,6 @@ const ROOT = process.cwd();
 const POLICY_PATH = resolve(ROOT, 'config', 'browser-support.json');
 const PACKAGE_PATH = resolve(ROOT, 'package.json');
 const README_PATH = resolve(ROOT, 'README.md');
-
-const readJson = (path: string): unknown => {
-  const raw = readFileSync(path, 'utf8');
-  try {
-    return JSON.parse(raw);
-  } catch (error) {
-    throw new Error(`${path} is not valid JSON: ${String(error)}`, { cause: error });
-  }
-};
-
-const readDeclaredQueries = (path: string): string[] => {
-  const manifest = readJson(path) as { browserslist?: { production?: unknown } };
-  const declared = manifest.browserslist?.production;
-
-  // Every entry must already be a string: `String(["chrome >= 111"])` would coerce a nested
-  // array into a query that compares equal to the policy while meaning something else.
-  if (!Array.isArray(declared) || !declared.every((query) => typeof query === 'string')) {
-    throw new Error(
-      `${path}: "browserslist.production" must be an array of strings. ` +
-        'Refusing to run with an undeclared browser matrix.'
-    );
-  }
-
-  return declared;
-};
 
 const policy = parsePolicy(readJson(POLICY_PATH), POLICY_PATH);
 const violations = [

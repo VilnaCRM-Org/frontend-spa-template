@@ -14,6 +14,25 @@ const apiConfigSource = JSON.stringify({
   endpoints: { ...committedConfig.endpoints, api: { host: 'mockoon', port: '8080' } },
 });
 
+const tlsSkippedFor = async (env: Record<string, string | undefined>): Promise<boolean> => {
+  k6.__ENV = env;
+  k6.open = (file: string): string => {
+    if (file === 'config.json') throw new Error('absent');
+    return apiConfigSource;
+  };
+  jest.resetModules();
+  const { default: Utils } = (await import('../../load/utils/utils.js')) as {
+    default: new (endpoint?: string) => object;
+  };
+  const { default: ScenarioUtils } = (await import('../../load/utils/scenario-utils.js')) as {
+    default: new (
+      utils: object,
+      scenario: string
+    ) => { getOptions(): { insecureSkipTLSVerify: boolean } };
+  };
+  return new ScenarioUtils(new Utils('homepage'), 'homepage').getOptions().insecureSkipTLSVerify;
+};
+
 const baseUrlOf = async (
   endpoint: string,
   env: Record<string, string | undefined>
@@ -151,6 +170,14 @@ describe('k6 budgets are calibrated and documented (issue #148)', () => {
     expect(thresholds['http_req_failed{scenario:average}']).toEqual(['rate<=0.01']);
     expect(thresholds['checks{scenario:smoke}']).toEqual(['rate>=0.99']);
     expect(thresholds['checks{scenario:average}']).toEqual(['rate>=0.99']);
+  });
+
+  it.each([
+    ['the local prod container', {}, true],
+    ['a localhost override', { LOAD_TARGET_URL: 'http://localhost:3001' }, true],
+    ['a remote https override', { LOAD_TARGET_URL: 'https://staging.vilnacrm.example' }, false],
+  ])('skips TLS verification only for local hosts: %s', async (_name, env, skipped) => {
+    expect(await tlsSkippedFor(env)).toBe(skipped);
   });
 
   it('passes the target overrides through the k6 compose service', () => {

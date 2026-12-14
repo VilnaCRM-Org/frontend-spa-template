@@ -1,4 +1,5 @@
-import { readFileSync } from 'fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import os from 'os';
 import path from 'path';
 
 import Ajv from 'ajv';
@@ -16,6 +17,8 @@ import {
   parsePolicy,
   parseVersion,
   POLYFILL_MODES,
+  readDeclaredQueries,
+  readJson,
   resolveFamilies,
 } from '../../../scripts/ci/browser-support';
 
@@ -536,5 +539,59 @@ describe('config/browser-support.json', () => {
     };
 
     expect(manifest.browserslist.production).toEqual(readPolicy().queries);
+  });
+});
+
+describe('package.json matrix reader', () => {
+  let sandbox: string;
+
+  const manifestWith = (contents: string): string => {
+    const file = path.join(sandbox, 'package.json');
+    writeFileSync(file, contents);
+    return file;
+  };
+
+  beforeEach(() => {
+    sandbox = mkdtempSync(path.join(os.tmpdir(), 'browser-support-'));
+  });
+
+  afterEach(() => {
+    rmSync(sandbox, { recursive: true, force: true });
+  });
+
+  it('returns the declared production queries', () => {
+    const file = manifestWith(JSON.stringify({ browserslist: { production: ['chrome >= 111'] } }));
+
+    expect(readDeclaredQueries(file)).toEqual(['chrome >= 111']);
+  });
+
+  it.each([
+    ['a nested array', { browserslist: { production: [['chrome >= 111']] } }],
+    ['a string instead of an array', { browserslist: { production: 'chrome >= 111' } }],
+    ['a missing production key', { browserslist: {} }],
+    ['a missing browserslist', {}],
+  ])('refuses %s', (_case, manifest) => {
+    const file = manifestWith(JSON.stringify(manifest));
+
+    expect(() => readDeclaredQueries(file)).toThrow(
+      `${file}: "browserslist.production" must be an array of strings. ` +
+        'Refusing to run with an undeclared browser matrix.'
+    );
+  });
+
+  it('refuses a manifest that is not valid JSON, keeping the parser error as the cause', () => {
+    const file = manifestWith('{ "browserslist": ');
+    const caught = ((): unknown => {
+      try {
+        readJson(file);
+      } catch (error) {
+        return error;
+      }
+      return undefined;
+    })();
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain(`${file} is not valid JSON: SyntaxError`);
+    expect((caught as Error).cause).toBeInstanceOf(SyntaxError);
   });
 });

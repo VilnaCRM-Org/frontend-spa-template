@@ -31,7 +31,6 @@ ignore:
   - '**/*.d.ts'
   - '**/*.stories.ts'
   - '**/*.stories.tsx'
-  - 'src/api/generated/**'
   - 'tests/**'
 
 comment:

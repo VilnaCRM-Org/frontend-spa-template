@@ -51,7 +51,7 @@ targets need the host's Docker socket and run from a host terminal — see CONTR
 
 ```bash
 make build          # Build inside Docker
-make build-out      # Extract build artifacts to ./dist
+make build-out      # Extract build artifacts to ./out
 make build-analyze  # Run with bundle analyzer
 ```
 

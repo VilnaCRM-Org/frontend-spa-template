@@ -2,23 +2,7 @@ import { SxProps, Theme } from '@mui/material';
 
 interface BaseTypographyProps {
   sx?: SxProps<Theme>;
-  variant?:
-    | 'h1'
-    | 'h2'
-    | 'h3'
-    | 'h4'
-    | 'h5'
-    | 'h6'
-    | 'medium16'
-    | 'medium15'
-    | 'medium14'
-    | 'regular16'
-    | 'bodyText18'
-    | 'bodyText16'
-    | 'bold22'
-    | 'demi18'
-    | 'button'
-    | 'mobileText';
+  variant?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'button';
   children: React.ReactNode;
   id?: string;
   role?: React.AriaRole;

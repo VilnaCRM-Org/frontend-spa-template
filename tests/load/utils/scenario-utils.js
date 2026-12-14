@@ -32,7 +32,7 @@ export default class ScenarioUtils {
   getOptions() {
     return {
       setupTimeout: this.setupTimeout,
-      insecureSkipTLSVerify: true,
+      insecureSkipTLSVerify: this.utils.shouldSkipTlsVerify(),
       scenarios: this.getScenarios(),
       thresholds: this.getThresholds(),
     };

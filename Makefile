@@ -276,7 +276,7 @@ MARKDOWNLINT_BIN_DIND       = $(BUNX_DIND) markdownlint
 
 RCA_VERSION                 = 0.0.25
 RCA_SCOPE                   = src/
-RCA_EXCLUDES                = **/node_modules/** **/dist/** **/coverage/** **/.storybook/** **/tests/** **/api/generated/**
+RCA_EXCLUDES                = **/node_modules/** **/dist/** **/coverage/** **/.storybook/** **/tests/**
 METRICS_POLICY_PATH         = config/metrics-policy.json
 RCA_BIN                     = ./bin/rust-code-analysis-cli
 
@@ -459,7 +459,7 @@ lint-md: ## This command executes Markdown linter
 	$(MARKDOWNLINT_BIN) $(MD_LINT_ARGS)
 
 lint-deps: ## This command executes dependency-cruiser
-	$(BUNX) depcruise --exclude '^\.stryker-tmp/|^src/api/generated/' .
+	$(BUNX) depcruise --exclude '^\.stryker-tmp/' .
 
 lint-dup: ## Run the jscpd copy/paste duplication gate (thresholds in .jscpd.json)
 	$(BUNX) jscpd

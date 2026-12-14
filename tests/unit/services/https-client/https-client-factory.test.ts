@@ -13,20 +13,20 @@ const createMockClient = (options: MockClientOptions = {}): new () => HttpsClien
       return returnValue as T;
     }
 
-    public async post<T, R>(url: string, data: T): Promise<R> {
-      return (url && data ? returnValue : returnValue) as R;
+    public async post<R>(): Promise<R> {
+      return returnValue as R;
     }
 
-    public async patch<T, R>(url: string, data: T): Promise<R> {
-      return (url && data ? returnValue : returnValue) as R;
+    public async patch<R>(): Promise<R> {
+      return returnValue as R;
     }
 
-    public async put<T, R>(url: string, data: T): Promise<R> {
-      return (url && data ? returnValue : returnValue) as R;
+    public async put<R>(): Promise<R> {
+      return returnValue as R;
     }
 
-    public async delete<T, R>(url: string, data?: T): Promise<R> {
-      return (url || data ? returnValue : returnValue) as R;
+    public async delete<R>(): Promise<R> {
+      return returnValue as R;
     }
   };
 };

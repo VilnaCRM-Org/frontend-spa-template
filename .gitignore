@@ -10,9 +10,6 @@
 /release/
 /dist/
 
-# Transient codegen input cache (fetched specs). Generated output under
-# src/api/generated/ IS committed; only the fetched spec inputs are cached here.
-/.codegen-cache/
 
 
 .DS_Store

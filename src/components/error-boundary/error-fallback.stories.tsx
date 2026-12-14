@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import type { RecoverableError } from '@/lib/reliability/types/recoverable-error';
-import { noop } from '@stories/story-callbacks';
+import noop from '@stories/story-callbacks';
 
 import ErrorFallback from './error-fallback';
 

@@ -5,6 +5,8 @@
 import fs from 'fs';
 import path from 'path';
 
+import { parse } from 'yaml';
+
 const repoRoot = path.resolve(__dirname, '..', '..', '..');
 
 const readRepoFile = (relativePath: string): string =>
@@ -174,5 +176,32 @@ describe('binding YAML format gate (issue #161)', () => {
     expect(readRepoFile('Makefile')).toMatch(
       /^PRETTIER_FILE_GLOB\s+= "\*\*\/\*\.\{[^"]*,yml,yaml\}"$/m
     );
+  });
+});
+
+describe('workflow path filters', () => {
+  type PathFilter = { paths?: string[]; 'paths-ignore'?: string[] };
+  const GLOB = /[*?[\]!]/;
+
+  const literalFilters = (): string[] =>
+    workflowEntries().flatMap(([name, contents]) => {
+      const triggers = (parse(contents) as { on?: Record<string, PathFilter | null> }).on ?? {};
+      return Object.values(triggers).flatMap((trigger) =>
+        [...(trigger?.paths ?? []), ...(trigger?.['paths-ignore'] ?? [])]
+          .filter((entry) => !GLOB.test(entry))
+          .map((entry) => `${name}: ${entry}`)
+      );
+    });
+
+  it('finds literal path filters to check, so the guard cannot pass vacuously', () => {
+    expect(literalFilters()).toContain('bundle-size.yml: rsbuild.config.ts');
+  });
+
+  it('names only files that exist, so no filter is left pointing at a deleted input', () => {
+    const missing = literalFilters().filter(
+      (filter) => !fs.existsSync(path.join(repoRoot, filter.slice(filter.indexOf(': ') + 2)))
+    );
+
+    expect(missing).toEqual([]);
   });
 });

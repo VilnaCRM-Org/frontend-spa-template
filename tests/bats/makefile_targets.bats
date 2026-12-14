@@ -109,7 +109,7 @@ lint-i18n|node scripts/ci/check-i18n-parity.mjs|
 i18n-generate|node scripts/ci/check-i18n-parity.mjs --write|
 lint-ui-toolkit|docker compose exec -T dev node scripts/ci/verify-ui-toolkit.mjs|
 update-ui-toolkit|docker compose exec -T dev node scripts/ci/update-ui-toolkit.mjs|
-lint-metrics-run|lint-metrics.sh RCA_BIN=./bin/rust-code-analysis-cli RCA_VERSION=0.0.25 RCA_SCOPE=src/ RCA_EXCLUDES=**/node_modules/** **/dist/** **/coverage/** **/.storybook/** **/tests/** **/api/generated/** METRICS_POLICY=config/metrics-policy.json|
+lint-metrics-run|lint-metrics.sh RCA_BIN=./bin/rust-code-analysis-cli RCA_VERSION=0.0.25 RCA_SCOPE=src/ RCA_EXCLUDES=**/node_modules/** **/dist/** **/coverage/** **/.storybook/** **/tests/** METRICS_POLICY=config/metrics-policy.json|
 husky|bun x husky|
 storybook-start|bun x storybook dev -p 6006 --host 0.0.0.0 --no-open|
 storybook-build|bun x storybook build|

@@ -298,7 +298,7 @@ builder returns domain-VALID data by construction (passing the app's email, pass
 name validators) and accepts an `overrides` object to pin specific fields:
 
 - `buildCredentials(overrides?)` → `{ email, password }`.
-- `buildEmail()` / `buildFullName()` / `buildNamePart()` / `buildPassword()` → a single valid field.
+- `buildEmail()` / `buildPassword()` → a single valid field.
 - `buildToken()` → an opaque JWT-shaped token; `buildResetToken()` → a 32-character
   alphanumeric token.
 - `buildHttpUrl(path?)` → an `http(s)` URL; `buildAppConfigValues(overrides?)` → a valid
@@ -1572,18 +1572,21 @@ docs(readme): update installation steps
 
 ### Pre-commit Hooks
 
-Husky runs automatically:
+Husky runs `.husky/pre-commit` on every commit (see CONTRIBUTING.md, "Commit your update"):
 
-1. ESLint on staged files
-2. TypeScript type checking
-3. Prettier formatting
+1. Refuse the commit while any path has both staged and unstaged changes.
+2. `make fmt-prettier` over the whole tree, then restage only the paths that were staged.
+3. `make lint` on the host, or `make lint-in-dev` inside the dev container, which has no Docker
+   CLI and so skips the four lint gates that start their own container.
+4. `make test-unit-all`.
+
+`.husky/commit-msg` lints the message with `make lint-commit-message`.
 
 **Bypass (not recommended)**: `git commit --no-verify`
 
 ### Branch Strategy
 
 - `main` - Production-ready code
-- `develop` - Integration branch
 - `feature/*` - New features
 - `fix/*` - Bug fixes
 - `tests/*` - Test improvements
@@ -1848,7 +1851,7 @@ make format             # Prettier and Qlty format
 
 ```bash
 make build              # Build in Docker
-make build-out          # Extract build to ./build
+make build-out          # Extract build to ./out
 make build-analyze      # Bundle analyzer (writes dist/bundle-report.html + dist/bundle-stats.json)
 make perf-budget        # Build + enforce gzip byte budgets (config/performance-budget.json)
 make check-security-headers  # Build the production image and assert the security-header baseline

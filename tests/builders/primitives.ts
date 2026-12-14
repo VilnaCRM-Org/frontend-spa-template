@@ -5,16 +5,6 @@ export interface CredentialsData {
   readonly password: string;
 }
 
-const NAME_PART = /[A-Za-z]{3,10}/;
-
-export function buildNamePart(): string {
-  return faker.helpers.fromRegExp(NAME_PART);
-}
-
-export function buildFullName(): string {
-  return `${buildNamePart()} ${buildNamePart()}`;
-}
-
 export function buildEmail(): string {
   return faker.internet.email({ allowSpecialCharacters: false }).toLowerCase();
 }

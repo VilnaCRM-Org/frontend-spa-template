@@ -121,10 +121,11 @@ Values must be an absolute `http(s)` origin with an optional path prefix — no 
 string, fragment, or whitespace (a trailing slash is stripped); anything else aborts the run
 before the first request. Plain `http://` is accepted only for `localhost`, `127.x` and
 single-label container hosts (`prod`, `mockoon`); a remote target must be `https://` or the run
-aborts. The Makefile targets still boot the local `prod` container (the k6 service depends on a
-healthy `prod`), so a remote run costs one local build. Budgets were measured against the local
-stack: a deployed origin adds real network latency, so treat a first remote run as a baseline to
-record here before tightening anything for that environment.
+aborts. TLS certificates are verified for every remote target; verification is skipped only for
+those local hosts. The Makefile targets still boot the local `prod` container (the k6 service
+depends on a healthy `prod`), so a remote run costs one local build. Budgets were measured
+against the local stack: a deployed origin adds real network latency, so treat a first remote run
+as a baseline to record here before tightening anything for that environment.
 
 ## Prerequisites
 

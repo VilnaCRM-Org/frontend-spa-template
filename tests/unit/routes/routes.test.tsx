@@ -99,9 +99,6 @@ jest.mock('@/features/home', () => ({
 }));
 
 describe('routes', () => {
-  const RouterProvider =
-    jest.requireActual<typeof import('react-router')>('react-router').RouterProvider;
-
   type RenderAtOptions = { onCaughtError?: jest.Mock; onError?: typeof onRouteError };
 
   const renderAt = (path: string, { onCaughtError, onError }: RenderAtOptions = {}): void => {
@@ -141,7 +138,6 @@ describe('routes', () => {
     renderAt('/');
     expect(await screen.findByText('home page')).toBeInTheDocument();
     expect(screen.getByRole('main')).toContainElement(screen.getByText('home page'));
-    void RouterProvider;
   });
 
   it.each([

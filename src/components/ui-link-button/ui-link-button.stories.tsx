@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import UILinkButton from '@/components/ui-link-button';
-import { noop } from '@stories/story-callbacks';
+import noop from '@stories/story-callbacks';
 
 const meta: Meta<typeof UILinkButton> = {
   title: 'Components/Inputs/UILinkButton',
