@@ -184,6 +184,32 @@ describe('performance serving config', () => {
     expect(rsbuildConfigSource).not.toContain('preload: true');
   });
 
+  it('preloads only the three Golos weights the home page paints with', () => {
+    const rsbuildConfigSource = readFile('rsbuild.config.ts');
+    const preload = /preload: \{\s*type: '([^']+)',\s*include: \[\/(.+)\/\],\s*\}/.exec(
+      rsbuildConfigSource
+    );
+    const include = new RegExp(preload?.[2] ?? '(?!)');
+
+    expect(preload?.[1]).toBe('initial');
+    expect(
+      [
+        'static/font/golos-text-regular.2164d6851e61f5db.woff2',
+        'static/font/golos-text-semi-bold.32b28e4dfd8e3b25.woff2',
+        'static/font/golos-text-bold.396338c5cc35a2e3.woff2',
+      ].every((file) => include.test(file))
+    ).toBe(true);
+    expect(
+      [
+        'static/font/golos-text-extra-bold.0a1b2c3d4e5f6a7b.woff2',
+        'static/font/golos-text-medium.0a1b2c3d4e5f6a7b.woff2',
+        'static/font/golos-text-black.0a1b2c3d4e5f6a7b.woff2',
+        'static/font/inter-regular.0a1b2c3d4e5f6a7b.woff2',
+        'static/js/index.0a1b2c3d.js',
+      ].some((file) => include.test(file))
+    ).toBe(false);
+  });
+
   it('does not enable global async chunk prefetching for the HTML shell', () => {
     const rsbuildConfigSource = readFile('rsbuild.config.ts');
 

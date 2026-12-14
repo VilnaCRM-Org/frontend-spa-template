@@ -1871,6 +1871,14 @@ make build-analyze  # Prod build + analyzer → dist/bundle-report.html + dist/b
 make perf-budget    # Prod build + enforce the gzip byte budgets (fails on breach)
 ```
 
+**Font preloading:** `performance.preload` in `rsbuild.config.ts` emits `<link rel="preload">`
+for exactly three initial assets, the Golos regular, semi-bold and bold faces. The fonts are
+`font-display: swap`, and the browser otherwise requests them only after the JS bundle renders
+text; on the long home page the late swap re-wrapped lines on mobile and shifted the sections
+below (CLS 0.24, the home mobile performance score at 0.84–0.86 against the 0.85 floor).
+`tests/unit/tooling/performance-serving.test.ts` pins the filter to those three files; widen it
+only for a face a route actually paints with on first render.
+
 **PR size report:** `.github/workflows/bundle-size.yml` builds the PR and base bundles,
 diffs per-entrypoint and per-named-chunk gzip sizes, and posts/updates a sticky comment.
 Its report step fails the job when a `config/performance-budget.json` **gzip** budget is

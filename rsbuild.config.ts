@@ -140,6 +140,10 @@ export default defineConfig({
     buildCache: true,
     printFileSize: true,
     removeConsole: !isDev,
+    preload: {
+      type: 'initial',
+      include: [/golos-text-(regular|semi-bold|bold)\.[0-9a-f]+\.woff2$/],
+    },
   },
   output: {
     inlineStyles: !isDev,

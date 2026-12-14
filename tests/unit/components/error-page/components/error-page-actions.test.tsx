@@ -11,12 +11,20 @@ import { styleRuleFor, winningMediaValueFor } from '@tests/unit/utils/emotion-st
 const HOME = 'На головну';
 const REQUEST_ACCESS = 'Запросити доступ';
 
-function renderActions(variant: ErrorPageVariantId): RenderResult {
-  return render(
-    <I18nextProvider i18n={createLocaleI18n('uk')}>
-      <ErrorPageActions variant={variant} />
-    </I18nextProvider>
-  );
+type Mount = 'standalone' | 'routed';
+
+const MOUNTS: Mount[] = ['standalone', 'routed'];
+
+function renderActions(variant: ErrorPageVariantId, mount: Mount = 'standalone'): RenderResult {
+  const actions = <ErrorPageActions variant={variant} />;
+  const tree =
+    mount === 'routed' ? (
+      <RouterProvider router={createMemoryRouter([{ path: '*', element: actions }])} />
+    ) : (
+      actions
+    );
+
+  return render(<I18nextProvider i18n={createLocaleI18n('uk')}>{tree}</I18nextProvider>);
 }
 
 function actionsRow(): HTMLElement | undefined {
@@ -79,8 +87,19 @@ describe('ErrorPageActions', () => {
     }
   );
 
-  it('stretches both forbidden actions to the row width below the mobile breakpoint', () => {
-    renderActions('forbidden');
+  it.each<[ErrorPageVariantId, string]>([
+    ['notFound', '#FFFFFF'],
+    ['forbidden', '#1B2327'],
+  ])('keeps the %s home label colour on a visited link inside a router', (variant, colour) => {
+    renderActions(variant, 'routed');
+
+    const home = screen.getByRole('link', { name: HOME });
+
+    expect(styleRuleFor(home, ':visited')?.color).toBe(colour);
+  });
+
+  it.each(MOUNTS)('stretches both forbidden actions to the row width on mobile (%s)', (mount) => {
+    renderActions('forbidden', mount);
 
     const home = screen.getByRole('link', { name: HOME });
     const requestAccess = screen.getByRole('button', { name: REQUEST_ACCESS });
@@ -89,16 +108,20 @@ describe('ErrorPageActions', () => {
     expect(winningMediaValueFor(requestAccess, MOBILE_QUERY, 'width')).toBe('100%');
   });
 
-  it.each<ErrorPageVariantId>(['notFound', 'serverError'])(
-    'keeps the single %s home link at its own width on mobile',
-    (variant) => {
-      renderActions(variant);
+  it.each(
+    MOUNTS.flatMap((mount) =>
+      (['notFound', 'serverError'] as const).map((variant): [ErrorPageVariantId, Mount] => [
+        variant,
+        mount,
+      ])
+    )
+  )('keeps the single %s home link at its own width on mobile (%s)', (variant, mount) => {
+    renderActions(variant, mount);
 
-      const home = screen.getByRole('link', { name: HOME });
+    const home = screen.getByRole('link', { name: HOME });
 
-      expect(winningMediaValueFor(home, MOBILE_QUERY, 'width')).toBeUndefined();
-    }
-  );
+    expect(winningMediaValueFor(home, MOBILE_QUERY, 'width')).toBeUndefined();
+  });
 
   it('renders only the home link on mobile for notFound', () => {
     mockViewport(true);
