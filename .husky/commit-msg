@@ -1,3 +1,5 @@
 #!/usr/bin/env sh
+set -e
 
-bunx commitlint --edit "$1"
+make -s ensure-dev >/dev/null
+make -s lint-commit-message < "$1"

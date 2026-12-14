@@ -8,7 +8,7 @@ if [ -n "$partial" ]; then
   exit 1
 fi
 
-make ensure-dev format
+make ensure-dev fmt-prettier
 git diff --cached --name-only -z --diff-filter=ACMR \
   | git -c advice.addEmptyPathspec=false add --pathspec-from-file=- --pathspec-file-nul
 make lint
