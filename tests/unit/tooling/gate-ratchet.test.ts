@@ -227,6 +227,47 @@ describe('gate ratchet — numeric directions', () => {
     ]);
   });
 
+  it.each([
+    ['budget_mb', 215, 230],
+    ['tolerance_pct', 10, 20],
+  ])('fails when a Dockerfile image %s ceiling is raised', (field, base, head) => {
+    const perf = (value: number): string =>
+      JSON.stringify([
+        { name: 'production', budget_mb: 215, tolerance_pct: 10, [field]: value },
+        { name: 'load-k6', budget_mb: 66, tolerance_pct: 15 },
+      ]);
+    const findings = snapshotPair(
+      'dockerfile-perf.json',
+      'dockerfile-perf-budgets',
+      perf(base),
+      perf(head)
+    );
+    expect(findings).toEqual([
+      expect.objectContaining({ key: `production.${field}`, base, head, rule: 'max' }),
+    ]);
+  });
+
+  it('fails when a Dockerfile image drops out of the size budgets', () => {
+    const both = JSON.stringify([
+      { name: 'production', budget_mb: 215, tolerance_pct: 10 },
+      { name: 'load-k6', budget_mb: 66, tolerance_pct: 15 },
+    ]);
+    const one = JSON.stringify([{ name: 'production', budget_mb: 215, tolerance_pct: 10 }]);
+    expect(
+      snapshotPair('dockerfile-perf.json', 'dockerfile-perf-budgets', both, one).map(
+        (finding: { key: string }) => finding.key
+      )
+    ).toEqual(expect.arrayContaining(['images']));
+  });
+
+  it('passes when a Dockerfile image budget is tightened', () => {
+    const perf = (budget: number): string =>
+      JSON.stringify([{ name: 'production', budget_mb: budget, tolerance_pct: 10 }]);
+    expect(
+      snapshotPair('dockerfile-perf.json', 'dockerfile-perf-budgets', perf(215), perf(200))
+    ).toEqual([]);
+  });
+
   it('fails when a metrics-policy FLOOR (_min key) is lowered', () => {
     const findings = snapshotPair(
       'metrics.json',
@@ -927,6 +968,7 @@ describe('gate ratchet — manifest integrity', () => {
         'config/metrics-policy.json',
         '.jscpd.json',
         'config/performance-budget.json',
+        '.github/dockerfile-perf.json',
         'tests/load/config.json.dist',
         'tests/load/utils/thresholds-builder.js',
       ])

@@ -8,9 +8,18 @@ if [ -n "$partial" ]; then
   exit 1
 fi
 
-make ensure-dev fmt-prettier
+if command -v docker >/dev/null 2>&1; then
+  make ensure-dev
+  set --
+  lint_target=lint
+else
+  set -- EXEC_DEV_TTYLESS= UNIT_TESTS=env
+  lint_target=lint-in-dev
+fi
+
+make "$@" fmt-prettier
 git diff --cached --name-only -z --diff-filter=ACMR \
   | git -c advice.addEmptyPathspec=false add --pathspec-from-file=- --pathspec-file-nul
-make lint
+make "$@" "$lint_target"
 
-make test-unit-all
+make "$@" test-unit-all

@@ -1184,7 +1184,7 @@ with a recorded, concrete justification (see Step 3) — never by silent omissio
 **Every test you write must be alive and asserting (issue #167).** `make lint-eslint` fails
 on a skipped (`.skip` / `.fixme` / `xit`), focused, or assertion-free test, and on `expect`
 nested inside a conditional. To narrow a discriminated union, use the throwing helpers in
-`tests/utils/assert-result.ts` (`assertOk`, `assertError`, `assertInstanceOf`) instead of
+`tests/utils/assert-result.ts` (`assertInstanceOf`, `assertDefined`, `elementAt`) instead of
 an `if`; for throwing calls use `expect(...).toThrow(...)` /
 `await expect(...).rejects.toThrow(...)`, or capture the error unconditionally with
 `.catch((caught: unknown) => caught)` and assert on it. A shared assertion helper is

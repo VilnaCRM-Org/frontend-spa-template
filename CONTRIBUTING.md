@@ -134,10 +134,16 @@ Don't forget to self-review to speed up the review process:zap:.
 
 Our commits are based on [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
-Both hooks run their tools inside the `dev` container through `make`, so the host needs only
-Docker, Compose and Make. `.husky/commit-msg` pipes the message to `make lint-commit-message`.
-Committing from inside the dev container runs no hooks, because it has no Docker CLI; CI lints
-the commits and the pull-request title either way.
+Both hooks run their tools inside the `dev` container through `make`, so the host needs Docker,
+Compose, Make and Node: `make lint` runs `lint-i18n`, `lint-lockfile` and `check-env-sync` on
+the host, outside any container. `.husky/commit-msg` pipes the message to
+`make lint-commit-message`.
+
+Committing from inside the dev container (VS Code, Codespaces) also runs both hooks. There is no
+Docker CLI there, so the hooks call the tools directly instead of through `docker compose exec`:
+the commit message is linted in full, and pre-commit runs `make lint-in-dev`, every `make lint`
+gate except the four that start a container of their own (`lint-metrics`, `lint-shell`,
+`lint-actionlint`, `lint-compose`). CI runs all of them on the pull request.
 
 `.husky/pre-commit` runs `make fmt-prettier` over the whole working tree (`make format` also
 runs `qlty fmt`, which needs a host install of [qlty](https://qlty.sh) and is therefore left out

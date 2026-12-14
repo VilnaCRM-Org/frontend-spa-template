@@ -33,9 +33,18 @@ module.exports = {
         // Resource-weight budgets (issue #117): fail CI on large byte regressions
         // independent of the category scores above, which are preserved unchanged.
         // Values sourced from config/performance-budget.json (single source of truth).
-        'resource-summary:script:size': ['error', { maxNumericValue: lh.scriptSizeBytes }],
-        'resource-summary:total:size': ['error', { maxNumericValue: lh.totalSizeBytes }],
-        'resource-summary:script:count': ['warn', { maxNumericValue: lh.scriptCountWarn }],
+        'resource-summary:script:size': [
+          'error',
+          { maxNumericValue: lh.scriptSizeBytes, aggregationMethod: 'pessimistic' },
+        ],
+        'resource-summary:total:size': [
+          'error',
+          { maxNumericValue: lh.totalSizeBytes, aggregationMethod: 'pessimistic' },
+        ],
+        'resource-summary:script:count': [
+          'warn',
+          { maxNumericValue: lh.scriptCountWarn, aggregationMethod: 'pessimistic' },
+        ],
       },
     },
   },

@@ -247,6 +247,8 @@ endif
 CI_SETUP_CMD                = $(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) up $(CI_SETUP_UP_FLAGS) $(CI_SETUP_SERVICES) && make wait-for-dev && make wait-for-mockoon
 CI_LINT_TARGETS             = check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers
 CI_LINT_RUNNER              = ./scripts/ci/run-parallel-lint.sh
+DOCKER_ONLY_LINT_TARGETS    = lint-metrics lint-shell lint-actionlint lint-compose
+DEV_LINT_TARGETS            = $(filter-out $(DOCKER_ONLY_LINT_TARGETS),$(CI_LINT_TARGETS))
 CI_TEST_TARGETS             = ci-test-unit-client ci-test-integration
 CI_TEST_PROD_TARGETS        = ci-test-e2e ci-test-visual ci-test-memory-leak ci-test-load ci-test-lighthouse-desktop ci-test-lighthouse-mobile
 CI_TEST_RUNNER              = ./scripts/ci/run-parallel-tests.sh
@@ -655,6 +657,9 @@ verify-scaffold: ensure-dev ## Generate a throwaway module, run the static gates
 # Both halves always run so one bump reports every unapproved break; either failing fails the target.
 
 lint: check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers ## Runs all linters: env-sync, browser-support, ESLint, TypeScript, Markdown, documentation drift, dependency-cruiser, jscpd duplication, rust-code-analysis metrics, Prettier formatting, ShellCheck, actionlint, compose validation, the bun.lock provenance gate, the dependency license-policy gate, the ui-toolkit digest gate, the i18n locale-parity gate, and the serve.json security-header drift gate.
+
+lint-in-dev: ## Run every linter that needs no Docker of its own, calling the tools directly (for Git hooks inside the dev container)
+	$(MAKE) EXEC_DEV_TTYLESS= $(DEV_LINT_TARGETS)
 
 # ESLint suppression inventory policy. Standalone during MVP: intentionally not
 # wired into aggregate `lint` until the suppression baseline decision

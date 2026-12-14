@@ -132,6 +132,19 @@ function jsonBudgetMax(absolutePath) {
   return snapshot;
 }
 
+function dockerfilePerfBudgets(absolutePath) {
+  const images = readJson(absolutePath);
+  const snapshot = emptySnapshot();
+  const names = [];
+  for (const image of Array.isArray(images) ? images : []) {
+    names.push(String(image.name));
+    addNumeric(snapshot, `${image.name}.budget_mb`, image.budget_mb, 'max');
+    addNumeric(snapshot, `${image.name}.tolerance_pct`, image.tolerance_pct, 'max');
+  }
+  addSet(snapshot, 'images', names, 'no-shrink');
+  return snapshot;
+}
+
 // Only compiler options whose `true` value makes the type checker STRICTER. Disabling one is a
 // weakening; options like `skipLibCheck` or `allowJs` are excluded because `true` loosens them.
 const TSCONFIG_STRICT_FLAGS = [
@@ -216,6 +229,7 @@ export const EXTRACTORS = {
   'metrics-policy-hard': metricsPolicyHard,
   jscpd,
   'json-budget-max': jsonBudgetMax,
+  'dockerfile-perf-budgets': dockerfilePerfBudgets,
   'tsconfig-strict-flags': tsconfigStrictFlags,
   'manifest-self': manifestSelf,
   'load-config-thresholds': loadConfigThresholds,

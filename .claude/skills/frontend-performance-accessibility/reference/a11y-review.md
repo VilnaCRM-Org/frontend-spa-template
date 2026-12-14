@@ -4,7 +4,8 @@
 
 - [ ] Buttons and links have accessible names.
 - [ ] Inputs have labels and error associations.
-- [ ] Dialogs trap focus and have titles.
+- [ ] Modal dialogs have titles, trap focus while open and return it to the trigger on close;
+      non-modal dialogs never trap focus.
 - [ ] Icon-only controls expose labels.
 - [ ] Color contrast is at least 4.5:1 for text and 3:1 for large text and UI boundaries.
 - [ ] Keyboard interaction works for menus and forms, with a visible focus indicator.

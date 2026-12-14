@@ -2,7 +2,7 @@ import { Page, expect } from '@playwright/test';
 
 import { currentLanguage, ScreenSize } from './constants';
 import stabilizePage from './stabilize-page';
-import { SNAPSHOT_OPTIONS } from './take-stable-snapshot';
+import SNAPSHOT_OPTIONS from './take-stable-snapshot';
 
 async function takeVisualSnapshot(
   page: Page,

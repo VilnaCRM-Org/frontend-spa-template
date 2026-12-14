@@ -40,6 +40,47 @@ describe('agent process wiring (issue #146)', () => {
     expect(readRepoFile('CLAUDE.md')).toContain(`sh ${HOOK_SCRIPT}`);
   });
 
+  it('asks before any make target that publishes, files issues, or rewrites pinned digests', () => {
+    const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
+      permissions: { ask: string[] };
+    };
+    const SIDE_EFFECT = new RegExp(
+      [
+        'gh issue (?:create|edit|comment|close)',
+        'gh release (?:create|upload)',
+        'upsert-audit',
+        'docker push',
+      ].join('|')
+    );
+    const mutatingScripts = fs
+      .readdirSync(path.join(repoRoot, 'scripts', 'ci'))
+      .filter(
+        (name) =>
+          name.endsWith('.sh') &&
+          SIDE_EFFECT.test(readRepoFile(path.posix.join('scripts', 'ci', name)))
+      );
+    const makefile = readRepoFile('Makefile');
+    const scriptVariables = [...makefile.matchAll(/^(\w+)\s*=\s*scripts\/ci\/([\w.-]+)$/gm)]
+      .filter(([, , script]) => mutatingScripts.includes(script as string))
+      .map(([, variable]) => `$(${variable})`);
+    const recipes = makefile.split(/\n(?=[a-z][\w-]*:)/);
+    const mutatingTargets = recipes
+      .filter((recipe) =>
+        recipe
+          .split('\n')
+          .slice(1)
+          .some((line) => scriptVariables.some((variable) => line.includes(variable)))
+      )
+      .map((recipe) => recipe.slice(0, recipe.indexOf(':')));
+
+    expect(mutatingTargets).toEqual(
+      expect.arrayContaining(['publish-image', 'report-dependency-audit', 'check-release-health'])
+    );
+    [...mutatingTargets, 'update-ui-toolkit'].forEach((target) => {
+      expect(settings.permissions.ask).toContain(`Bash(make ${target}:*)`);
+    });
+  });
+
   it('ships a diagnostic that reports and never blocks', () => {
     const script = readRepoFile(HOOK_SCRIPT);
 

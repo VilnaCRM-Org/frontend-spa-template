@@ -31,5 +31,3 @@ export function installConsoleGate({ failOnWarn = true }: { failOnWarn?: boolean
     allowMessage: isConsoleAllowed,
   });
 }
-
-export default installConsoleGate;

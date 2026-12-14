@@ -7,8 +7,6 @@ import { MemoryRouter } from 'react-router';
 
 import testI18n from '@tests/i18n/test-i18n';
 
-export { testI18n };
-
 export const testTheme = createTheme({
   spacing: 8,
   palette: {

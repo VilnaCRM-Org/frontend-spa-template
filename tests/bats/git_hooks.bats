@@ -34,7 +34,20 @@ STUB
 printf 'bunx %s\n' "$*" >> "${COMMAND_LOG:?}"
 exit 1
 STUB
-  chmod +x "$STUB_BIN_DIR/make" "$STUB_BIN_DIR/bunx"
+  printf '#!/usr/bin/env bash\nexit 0\n' > "$STUB_BIN_DIR/docker"
+  chmod +x "$STUB_BIN_DIR/make" "$STUB_BIN_DIR/bunx" "$STUB_BIN_DIR/docker"
+}
+
+dev_container_path() {
+  local tools="$BATS_TEST_TMPDIR/dev-container-bin"
+  local tool
+  mkdir -p "$tools"
+  for tool in bash sh env git sort uniq cat grep; do
+    ln -sf "$(command -v "$tool")" "$tools/$tool"
+  done
+  ln -sf "$STUB_BIN_DIR/make" "$tools/make"
+  ln -sf "$STUB_BIN_DIR/in-dir" "$tools/in-dir"
+  printf '%s' "$tools"
 }
 
 run_hook() {
@@ -67,7 +80,8 @@ run_hook() {
   git -C "$REPO_DIR" diff --cached -- tracked.txt | grep -q '^+formatted$'
   [ -z "$(git -C "$REPO_DIR" diff --name-only -- tracked.txt)" ]
   [ -z "$(git -C "$REPO_DIR" diff --cached --name-only -- scratch.txt)" ]
-  assert_log_contains 'make ensure-dev fmt-prettier'
+  assert_log_contains 'make ensure-dev'
+  assert_log_contains 'make fmt-prettier'
   assert_log_contains 'make lint'
   assert_log_contains 'make test-unit-all'
   run grep -E '^make (.* )?format( |$)' "$COMMAND_LOG"
@@ -112,4 +126,48 @@ STUB
   [ "$status" -ne 0 ]
   assert_log_contains 'make -s lint-commit-message'
   assert_log_contains 'stdin not conventional'
+}
+
+@test "pre-commit inside the dev container calls the tools directly and skips Docker-only gates" {
+  printf 'staged\n' >> "$REPO_DIR/tracked.txt"
+  git -C "$REPO_DIR" add tracked.txt
+  local path_without_docker
+  path_without_docker="$(dev_container_path)"
+
+  PATH="$path_without_docker" run_hook pre-commit
+
+  [ "$status" -eq 0 ]
+  git -C "$REPO_DIR" diff --cached -- tracked.txt | grep -q '^+formatted$'
+  assert_log_contains 'make EXEC_DEV_TTYLESS= UNIT_TESTS=env fmt-prettier'
+  assert_log_contains 'make EXEC_DEV_TTYLESS= UNIT_TESTS=env lint-in-dev'
+  assert_log_contains 'make EXEC_DEV_TTYLESS= UNIT_TESTS=env test-unit-all'
+  run grep -F 'ensure-dev' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "commit-msg inside the dev container lints the message without Docker" {
+  printf 'feat(#1): add a thing\n' > "$BATS_TEST_TMPDIR/msg"
+  local path_without_docker
+  path_without_docker="$(dev_container_path)"
+
+  PATH="$path_without_docker" run_hook commit-msg "$BATS_TEST_TMPDIR/msg"
+
+  [ "$status" -eq 0 ]
+  assert_log_contains 'make -s EXEC_DEV_TTYLESS= lint-commit-message'
+  assert_log_contains 'stdin feat(#1): add a thing'
+  run grep -F 'ensure-dev' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
+}
+
+@test "lint-in-dev runs every CI lint target except the ones that start their own container" {
+  PATH="${PATH#"$STUB_BIN_DIR:"}" run make --no-print-directory -C "$PROJECT_ROOT" -n lint-in-dev
+
+  [ "$status" -eq 0 ]
+  assert_output_contains 'EXEC_DEV_TTYLESS= check-env-sync'
+  assert_output_contains 'lint-eslint lint-tsc'
+  assert_output_contains 'lint-i18n lint-security-headers'
+  [[ "$output" != *lint-metrics* ]]
+  [[ "$output" != *lint-shell* ]]
+  [[ "$output" != *lint-actionlint* ]]
+  [[ "$output" != *lint-compose* ]]
 }

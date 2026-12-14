@@ -1,0 +1,17 @@
+import { container } from 'tsyringe';
+
+import {{camelCase module}}ModuleRegistrar from '@/modules/{{module}}/config/di';
+import {{constantCase module}}_TOKENS from '@/modules/{{module}}/config/tokens';
+import { {{pascalCase feature}}RepositoryImpl } from '@/modules/{{module}}/features/{{feature}}/repositories';
+
+describe('{{camelCase module}}ModuleRegistrar', () => {
+  it('registers the {{feature}} repository as a singleton under its module token', () => {
+    const scope = container.createChildContainer();
+
+    {{camelCase module}}ModuleRegistrar.register(scope);
+    const repository = scope.resolve({{constantCase module}}_TOKENS.{{pascalCase feature}}Repository);
+
+    expect(repository).toBeInstanceOf({{pascalCase feature}}RepositoryImpl);
+    expect(scope.resolve({{constantCase module}}_TOKENS.{{pascalCase feature}}Repository)).toBe(repository);
+  });
+});

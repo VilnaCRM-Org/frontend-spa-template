@@ -146,6 +146,7 @@ done
 printf '\n== verify-scaffold: unit suite of %s at 100%% coverage ==\n' "$SRC_DIR"
 if ! docker compose exec -T dev env TEST_ENV=client bun x jest --maxWorkers=2 --coverage \
   --coverageDirectory=/tmp/verify-scaffold-coverage \
+  --roots=tests/unit "--roots=$SRC_DIR" \
   "--collectCoverageFrom=$SRC_DIR/**/*.{ts,tsx}" \
   '--collectCoverageFrom=!src/**/types/**' \
   '--collectCoverageFrom=!src/**/*.stories.tsx' \

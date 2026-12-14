@@ -1,9 +1,11 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+
+import ts from 'typescript';
 
 const ROOT = process.cwd();
 
-const SOURCE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
+const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
 const NOT_A_HELPER = [
   /\.(?:test|spec)\.[cm]?[jt]sx?$/,
   /\.d\.ts$/,
@@ -11,9 +13,59 @@ const NOT_A_HELPER = [
   /\.fixture\.[cm]?[jt]sx?$/,
   /(?:^|\/)setup\.ts$/,
 ];
-const CORPUS_ROOTS = ['src', 'tests', 'scripts', '.storybook', 'config', 'docs', 'lighthouse'];
-const ROOT_CORPUS_FILE = /\.(?:[cm]?[jt]sx?|md|json)$/;
+const CORPUS_ROOTS = ['src', 'tests', 'scripts', '.storybook', 'config', 'lighthouse'];
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'coverage', 'dist']);
+const RESOLVE_SUFFIXES = [
+  '',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '/index.ts',
+  '/index.tsx',
+  '/index.js',
+];
+const ALIASES: readonly (readonly [string, string])[] = [
+  ['@tests/', 'tests/'],
+  ['@/', 'src/'],
+  ['<rootDir>/', ''],
+];
+const ALL_NAMES = '*';
+const LOADER_CALLS = new Set(['require', 'jest.mock', 'jest.requireActual', 'jest.doMock']);
+
+interface RuntimeEntry {
+  file: string;
+  via: string;
+  evidence: string;
+}
+
+const RUNTIME_ENTRIES: readonly RuntimeEntry[] = [
+  { file: 'tests/load/homepage.js', via: 'Makefile', evidence: '/loadTests/homepage.js' },
+  { file: 'tests/load/error-pages.js', via: 'Makefile', evidence: '/loadTests/error-pages.js' },
+  {
+    file: 'tests/memory-leak/utils/scenario-worker.js',
+    via: 'tests/memory-leak/run-memlab-tests.js',
+    evidence: "path.join(__dirname, 'utils', 'scenario-worker.js')",
+  },
+];
+const DISCOVERED_DIRECTORIES: readonly RuntimeEntry[] = [
+  {
+    file: 'tests/memory-leak/tests/',
+    via: 'tests/memory-leak/run-memlab-tests.js',
+    evidence: "path.join(memoryLeakDir, 'tests')",
+  },
+];
+
+const isRuntimeEntry = (file: string): boolean =>
+  RUNTIME_ENTRIES.some((entry) => entry.file === file) ||
+  DISCOVERED_DIRECTORIES.some((entry) => file.startsWith(entry.file));
+
+interface Edge {
+  target: string;
+  names: string[];
+}
 
 const walk = (directory: string): string[] =>
   readdirSync(path.join(ROOT, directory)).flatMap((entry) => {
@@ -23,49 +75,147 @@ const walk = (directory: string): string[] =>
   });
 
 const rootFiles = readdirSync(ROOT).filter(
-  (entry) => ROOT_CORPUS_FILE.test(entry) && statSync(path.join(ROOT, entry)).isFile()
+  (entry) => CODE_FILE.test(entry) && statSync(path.join(ROOT, entry)).isFile()
 );
-const corpus = new Map(
-  [...CORPUS_ROOTS.flatMap(walk), ...rootFiles]
-    .filter((file) => ROOT_CORPUS_FILE.test(file))
-    .map((file) => [file, readFileSync(path.join(ROOT, file), 'utf8')] as const)
+const codeFiles = [...CORPUS_ROOTS.flatMap(walk), ...rootFiles].filter((file) =>
+  CODE_FILE.test(file)
 );
 
 const helpers = walk('tests').filter(
-  (file) => SOURCE_EXTENSION.test(file) && NOT_A_HELPER.every((pattern) => !pattern.test(file))
+  (file) =>
+    CODE_FILE.test(file) &&
+    NOT_A_HELPER.every((pattern) => !pattern.test(file)) &&
+    !isRuntimeEntry(file)
 );
 
-const othersThan = (file: string): string[] =>
-  [...corpus].filter(([other]) => other !== file).map(([, text]) => text);
-
-const escape = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-const moduleName = (file: string): string =>
-  path.posix.basename(file).replace(SOURCE_EXTENSION, '');
-
-const isImported = (file: string): boolean => {
-  const name = escape(moduleName(file));
-  const specifier = new RegExp(`['"\`](?:[^'"\`\\n]*/)?${name}(?:\\.[cm]?[jt]sx?)?['"\`]`);
-  const directoryIndex = moduleName(file) === 'index';
-  const directory = escape(path.posix.basename(path.posix.dirname(file)));
-  const indexSpecifier = new RegExp(`['"\`][^'"\`\\n]*/${directory}['"\`]`);
-  return othersThan(file).some(
-    (text) => specifier.test(text) || (directoryIndex && indexSpecifier.test(text))
-  );
+const isFile = (candidate: string): boolean => {
+  const absolute = path.join(ROOT, candidate);
+  return existsSync(absolute) && statSync(absolute).isFile();
 };
 
-const exportedValues = (file: string): string[] =>
-  [
-    ...readFileSync(path.join(ROOT, file), 'utf8').matchAll(
-      /^export (?:async )?(?:function\*?|const|let|class) (\w+)/gm
-    ),
-  ].map((match) => match[1] as string);
+const resolveSpecifier = (from: string, specifier: string): string | undefined => {
+  const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
+  let base: string;
+  if (alias) {
+    base = alias[1] + specifier.slice(alias[0].length);
+  } else if (specifier.startsWith('.')) {
+    base = path.posix.join(path.posix.dirname(from), specifier);
+  } else if (specifier.startsWith('tests/')) {
+    base = specifier;
+  } else {
+    return undefined;
+  }
+  const normalized = path.posix.normalize(base);
+  return [normalized, normalized.replace(/\.[cm]?js$/, '')]
+    .flatMap((candidate) => RESOLVE_SUFFIXES.map((suffix) => candidate + suffix))
+    .find(isFile);
+};
+
+const importClauseNames = (clause: ts.ImportClause | undefined): string[] => {
+  if (!clause) return [ALL_NAMES];
+  const bindings = clause.namedBindings;
+  if (bindings && ts.isNamespaceImport(bindings)) return [ALL_NAMES];
+  const named = bindings
+    ? bindings.elements.map((element) => (element.propertyName ?? element.name).text)
+    : [];
+  return clause.name ? ['default', ...named] : named;
+};
+
+const exportClauseNames = (node: ts.ExportDeclaration): string[] => {
+  const clause = node.exportClause;
+  return clause && ts.isNamedExports(clause)
+    ? clause.elements.map((element) => (element.propertyName ?? element.name).text)
+    : [ALL_NAMES];
+};
+
+const isLoaderCall = (node: ts.CallExpression, source: ts.SourceFile): boolean =>
+  node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+  LOADER_CALLS.has(node.expression.getText(source));
+
+const isModuleSpecifierPosition = (node: ts.Node): boolean =>
+  ts.isImportDeclaration(node.parent) ||
+  ts.isExportDeclaration(node.parent) ||
+  ts.isCallExpression(node.parent);
+
+const edgesOf = (file: string): Edge[] => {
+  const text = readFileSync(path.join(ROOT, file), 'utf8');
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  const edges: Edge[] = [];
+  const add = (specifier: string, names: string[]): void => {
+    const target = resolveSpecifier(file, specifier);
+    if (target && target !== file) edges.push({ target, names });
+  };
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      add(node.moduleSpecifier.text, importClauseNames(node.importClause));
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      add(node.moduleSpecifier.text, exportClauseNames(node));
+    } else if (ts.isCallExpression(node) && isLoaderCall(node, source)) {
+      const [first] = node.arguments;
+      if (first && ts.isStringLiteralLike(first)) add(first.text, [ALL_NAMES]);
+    } else if (ts.isStringLiteralLike(node) && !isModuleSpecifierPosition(node)) {
+      add(node.text, [ALL_NAMES]);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return edges;
+};
+
+const usage = new Map<string, Set<string>>();
+codeFiles.flatMap(edgesOf).forEach(({ target, names }) => {
+  const used = usage.get(target) ?? new Set<string>();
+  names.forEach((name) => used.add(name));
+  usage.set(target, used);
+});
+
+const modifierKinds = (node: ts.Node): ts.SyntaxKind[] =>
+  ts.canHaveModifiers(node) ? (ts.getModifiers(node) ?? []).map((modifier) => modifier.kind) : [];
+
+const declaredNames = (statement: ts.Statement): string[] => {
+  if (ts.isVariableStatement(statement)) {
+    return statement.declarationList.declarations.flatMap((declaration) =>
+      ts.isIdentifier(declaration.name) ? [declaration.name.text] : []
+    );
+  }
+  if (
+    (ts.isFunctionDeclaration(statement) ||
+      ts.isClassDeclaration(statement) ||
+      ts.isEnumDeclaration(statement)) &&
+    statement.name
+  ) {
+    return [statement.name.text];
+  }
+  return [];
+};
+
+const reExportedNames = (statement: ts.ExportDeclaration): string[] => {
+  const clause = statement.exportClause;
+  if (statement.isTypeOnly || !clause || !ts.isNamedExports(clause)) return [];
+  return clause.elements.filter((element) => !element.isTypeOnly).map((e) => e.name.text);
+};
+
+const exportedValues = (file: string): string[] => {
+  const text = readFileSync(path.join(ROOT, file), 'utf8');
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+  return source.statements.flatMap((statement): string[] => {
+    if (ts.isExportAssignment(statement)) return ['default'];
+    if (ts.isExportDeclaration(statement)) return reExportedNames(statement);
+    const kinds = modifierKinds(statement);
+    if (!kinds.includes(ts.SyntaxKind.ExportKeyword)) return [];
+    return kinds.includes(ts.SyntaxKind.DefaultKeyword) ? ['default'] : declaredNames(statement);
+  });
+};
 
 const unreferencedExports = (file: string): string[] => {
-  const others = othersThan(file);
-  return exportedValues(file).filter(
-    (name) => !others.some((text) => new RegExp(`\\b${escape(name)}\\b`).test(text))
-  );
+  const used = usage.get(file) ?? new Set<string>();
+  if (used.has(ALL_NAMES)) return [];
+  return exportedValues(file).filter((name) => !used.has(name));
 };
 
 describe('test helpers are live', () => {
@@ -74,11 +224,31 @@ describe('test helpers are live', () => {
     expect(helpers).toContain('tests/utils/assert-result.ts');
   });
 
-  it('imports every helper module under tests/ from somewhere', () => {
-    expect(helpers.filter((file) => !isImported(file))).toEqual([]);
+  it('counts only resolved edges, never a bare name in prose', () => {
+    expect(resolveSpecifier('tests/unit/a.test.ts', 'assert-result')).toBeUndefined();
+    expect(resolveSpecifier('tests/unit/a.test.ts', '@tests/utils/assert-result')).toBe(
+      'tests/utils/assert-result.ts'
+    );
+    expect(usage.has('tests/utils/assert-result.ts')).toBe(true);
   });
 
-  it('references every exported helper value outside its own module', () => {
+  it('reads default exports and re-exports as exported values', () => {
+    expect(exportedValues('tests/e2e/mobile/utils/layout.ts')).toEqual(['default']);
+  });
+
+  it.each([...RUNTIME_ENTRIES, ...DISCOVERED_DIRECTORIES])(
+    'keeps the runtime entry $file loaded by $via',
+    ({ file, via, evidence }) => {
+      expect(existsSync(path.join(ROOT, file))).toBe(true);
+      expect(readFileSync(path.join(ROOT, via), 'utf8')).toContain(evidence);
+    }
+  );
+
+  it('reaches every helper module under tests/ through an import or a configured path', () => {
+    expect(helpers.filter((file) => !usage.has(file))).toEqual([]);
+  });
+
+  it('uses every exported helper value, defaults and re-exports included, elsewhere', () => {
     const unused = helpers.flatMap((file) =>
       unreferencedExports(file).map((name) => `${file}: ${name}`)
     );

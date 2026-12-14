@@ -21,6 +21,7 @@
 // NOT in-process: jest.config.ts runs CJS Jest with no --experimental-vm-modules, and ESLint v9
 // loads the flat eslint.config.mjs via a native dynamic import() that fails inside Jest's vm.
 import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const LOGIC_TS = 'src/services/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX =
@@ -454,34 +455,66 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
 });
 
 describe('ESLint coverage of repository tooling', () => {
-  const lintedProbes = [
+  const LINTED_EXTENSION = /\.(?:[cm]?js|tsx?)$/;
+  const toolingFiles = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const file = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        return toolingFiles(file);
+      }
+      return LINTED_EXTENSION.test(entry.name) && !entry.name.endsWith('.d.ts') ? [file] : [];
+    });
+  const scripts = toolingFiles('scripts');
+  const storybook = toolingFiles('.storybook');
+  const RUNTIME_IMAGE_SCRIPTS = [
     'scripts/render-app-config.js',
-    'scripts/ci/check-flakes.ts',
-    'scripts/ci/gate-ratchet/extractors.mjs',
-    'scripts/docs/lint-docs.ts',
-    'scripts/spa-fallback-document-plugin.ts',
-    '.storybook/main.ts',
-    '.storybook/preview.tsx',
+    'scripts/render-security-headers.js',
+    'scripts/security-headers.js',
+  ];
+  const SINK_RULES = [
+    'no-eval',
+    'no-implied-eval',
+    'no-new-func',
+    'security/detect-eval-with-expression',
+  ];
+  const RUNTIME_RULES = [
+    'no-unsanitized/method',
+    'no-unsanitized/property',
+    'security/detect-unsafe-regex',
   ];
   const probeScript = `
     import { ESLint } from 'eslint';
+    import { readFileSync } from 'node:fs';
     const eslint = new ESLint({ cwd: process.cwd() });
-    const files = JSON.parse(process.argv[1]);
+    const { files, rules } = JSON.parse(readFileSync(0, 'utf8'));
     const result = {};
     for (const file of files) {
       const ignored = await eslint.isPathIgnored(file);
       const config = ignored ? null : await eslint.calculateConfigForFile(file);
-      result[file] = { ignored, rules: config ? config.rules : {} };
+      result[file] = {
+        ignored,
+        severities: Object.fromEntries(
+          rules.map((rule) => {
+            const entry = config ? config.rules[rule] : undefined;
+            return [rule, Array.isArray(entry) ? entry[0] : (entry ?? null)];
+          })
+        ),
+      };
     }
     process.stdout.write(JSON.stringify(result));
   `;
-  const resolved: Record<string, { ignored: boolean; rules: Record<string, unknown> }> = JSON.parse(
-    execFileSync('node', ['--input-type=module', '-e', probeScript, JSON.stringify(lintedProbes)], {
-      encoding: 'utf8',
-      maxBuffer: 1024 * 1024 * 16,
-    })
-  );
-  const probe = (file: string): { ignored: boolean; rules: Record<string, unknown> } => {
+  const resolved: Record<string, { ignored: boolean; severities: Record<string, unknown> }> =
+    JSON.parse(
+      execFileSync('node', ['--input-type=module', '-e', probeScript], {
+        encoding: 'utf8',
+        input: JSON.stringify({
+          files: [...scripts, ...storybook],
+          rules: [...SINK_RULES, ...RUNTIME_RULES],
+        }),
+        maxBuffer: 1024 * 1024 * 16,
+      })
+    );
+  const probe = (file: string): { ignored: boolean; severities: Record<string, unknown> } => {
     const entry = resolved[file];
     if (!entry) {
       throw new Error(`No ESLint probe result for ${file}`);
@@ -489,33 +522,40 @@ describe('ESLint coverage of repository tooling', () => {
     return entry;
   };
 
-  it('lints scripts/ and .storybook/ instead of ignoring them', () => {
-    lintedProbes.forEach((file) => {
-      expect({ file, ignored: probe(file).ignored }).toEqual({ file, ignored: false });
-    });
+  it('finds the tooling trees it guards', () => {
+    expect(scripts.length).toBeGreaterThan(50);
+    expect(storybook.length).toBeGreaterThan(5);
+    expect(scripts).toEqual(expect.arrayContaining(RUNTIME_IMAGE_SCRIPTS));
+  });
+
+  it('names exactly the JavaScript the production image copies into its scripts/ directory', () => {
+    const copied = readFileSync('Dockerfile', 'utf8')
+      .split('\n')
+      .filter((line) => line.startsWith('COPY ') && line.trim().endsWith(' ./scripts/'))
+      .flatMap((line) => line.split(/\s+/).filter((token) => /^scripts\/.+\.js$/.test(token)));
+
+    expect(copied.sort()).toEqual([...RUNTIME_IMAGE_SCRIPTS].sort());
+  });
+
+  it('lints every file under scripts/ and .storybook/ instead of ignoring it', () => {
+    expect([...scripts, ...storybook].filter((file) => probe(file).ignored)).toEqual([]);
   });
 
   it('bans code-execution sinks in every script', () => {
-    ['scripts/ci/check-flakes.ts', 'scripts/ci/gate-ratchet/extractors.mjs'].forEach((file) => {
-      const { rules } = probe(file);
-      ['no-eval', 'no-implied-eval', 'no-new-func', 'security/detect-eval-with-expression'].forEach(
-        (rule) => {
-          expect({ file, rule, severity: severityOf(rules[rule]) }).toEqual({
-            file,
-            rule,
-            severity: 2,
-          });
-        }
-      );
-    });
+    const gaps = scripts.flatMap((file) =>
+      SINK_RULES.filter((rule) => probe(file).severities[rule] !== 2).map(
+        (rule) => `${file} ${rule}`
+      )
+    );
+    expect(gaps).toEqual([]);
   });
 
-  it('applies the unsanitized-sink and ReDoS rules to the scripts the runtime image runs', () => {
-    const { rules } = probe('scripts/render-app-config.js');
-    ['no-unsanitized/method', 'no-unsanitized/property', 'security/detect-unsafe-regex'].forEach(
-      (rule) => {
-        expect({ rule, severity: severityOf(rules[rule]) }).toEqual({ rule, severity: 2 });
-      }
+  it('applies the unsanitized-sink and ReDoS rules to every script the runtime image runs', () => {
+    const gaps = RUNTIME_IMAGE_SCRIPTS.flatMap((file) =>
+      RUNTIME_RULES.filter((rule) => probe(file).severities[rule] !== 2).map(
+        (rule) => `${file} ${rule}`
+      )
     );
+    expect(gaps).toEqual([]);
   });
 });

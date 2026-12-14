@@ -1347,7 +1347,9 @@ flags, which must not shrink — this is what stops a later PR silently deleting
 flags), the k6 load budgets (`tests/load/config.json.dist` p99 latency ceilings **and** its
 per-endpoint `thresholds.errorRate` / `thresholds.checkPassRate` overrides, plus the fallback
 tables in `tests/load/utils/thresholds-builder.js` that apply to every endpoint which does not
-override them), and the manifest itself.
+override them), the per-image `budget_mb` / `tolerance_pct` ceilings in
+`.github/dockerfile-perf.json` that the `dockerfile performance` workflow enforces, and the
+manifest itself.
 
 Direction is derived **per key**, never per file — `_max` keys are ceilings (raising weakens),
 `_min` keys are floors (lowering weakens). A per-file direction would score a drop of
@@ -1608,7 +1610,7 @@ recognizes the `take*Snapshot` visual-spec convention and the `expect*` mobile-l
 
 Narrowing a discriminated union is not a reason to nest `expect` in an `if`. Use the
 throwing helpers in [`tests/utils/assert-result.ts`](tests/utils/assert-result.ts)
-(`assertOk`, `assertError`, `assertInstanceOf`) so the negative branch fails loudly
+(`assertInstanceOf`, `assertDefined`, `elementAt`) so the negative branch fails loudly
 instead of skipping the assertions; for throwing calls prefer
 `expect(...).toThrow(...)` / `await expect(...).rejects.toThrow(...)`, or capture the
 error unconditionally with `.catch((caught: unknown) => caught)` and then assert.

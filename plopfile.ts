@@ -104,6 +104,10 @@ export const FEATURE_FILES: ScaffoldFile[] = [
     template: 'tests/unit/panel.test.tsx.hbs',
     path: `${UNIT_ROOT}/components/{{feature}}-panel.test.tsx`,
   },
+  {
+    template: 'tests/unit/repository-registration.test.ts.hbs',
+    path: `${UNIT_ROOT}/repositories/{{feature}}-repository-registration.test.ts`,
+  },
   { template: 'tests/unit/routes.test.ts.hbs', path: `${UNIT_ROOT}/routes/index.test.ts` },
   { template: 'tests/unit/stores.test.ts.hbs', path: `${UNIT_ROOT}/stores/index.test.ts` },
   { template: 'tests/e2e/feature.spec.ts.hbs', path: `${E2E_ROOT}/{{feature}}.spec.ts` },

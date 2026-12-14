@@ -1,8 +1,16 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { FEATURE_FILES, MODULE_FILES, fillPath, routePath } from '../../../plopfile';
+import moduleShape from '../../../config/module-shape.json';
+import {
+  FEATURE_FILES,
+  MODULE_FILES,
+  featurePaths,
+  fillPath,
+  modulePaths,
+  routePath,
+} from '../../../plopfile';
 
 const ROOT = process.cwd();
 const MODULE = 'example';
@@ -14,23 +22,115 @@ const HELPERS: readonly (readonly [string, string])[] = [
   ['{{pascalCase feature}}', 'ExampleList'],
   ['{{camelCase feature}}', 'exampleList'],
   ['{{pascalCase module}}', 'Example'],
+  ['{{camelCase module}}', 'example'],
   ['{{snakeCase feature}}', 'example_list'],
   ['{{feature}}', FEATURE],
   ['{{module}}', MODULE],
 ];
 
-const EDITED_AFTER_GENERATION: Readonly<Record<string, string>> = {
-  'src/modules/example/package.json': 'the owner placeholder is filled from CODEOWNERS',
-  'src/modules/example/README.md': 'the owner placeholder is filled from CODEOWNERS',
-  'src/modules/example/features/example-list/i18n/en.json':
-    'the title reads "Examples" and the catalog adds the formatting demo keys',
-  'src/modules/example/features/example-list/i18n/uk.json':
-    'the title is translated and the catalog adds the formatting demo keys',
-  'src/modules/example/features/example-list/routes/index.ts':
-    'the path is wired to the ROUTE_PATHS.exampleList key the app shell links to',
-  'tests/e2e/modules/example/features/example-list/example-list.spec.ts':
-    'the spec reads its copy from the catalog and adds the arrival-focus check',
+interface HandEdit {
+  reason: string;
+  edits: readonly (readonly [string, string])[];
+}
+
+const OWNER = '@Kravalg';
+const FORMATTING_KEYS_EN = `  },
+  "formatting": {
+    "updated_at": "Last updated {{value, datetime}}",
+    "price": "Price: {{value, currency}}"
+  }
+}`;
+const FORMATTING_KEYS_UK = `  },
+  "formatting": {
+    "updated_at": "Оновлено {{value, datetime}}",
+    "price": "Ціна: {{value, currency}}"
+  }
+}`;
+
+const EDITED_AFTER_GENERATION: Readonly<Record<string, HandEdit>> = {
+  'src/modules/example/package.json': {
+    reason: 'the owner placeholder is filled from CODEOWNERS',
+    edits: [['"{{owner}}"', `"${OWNER}"`]],
+  },
+  'src/modules/example/README.md': {
+    reason: 'the owner is filled and the intro names this test',
+    edits: [
+      [
+        'feature=example-list`. This document is\n',
+        'feature=example-list`; every file is that\n' +
+          "generator's output except the hand edits named in\n" +
+          '`tests/unit/tooling/example-module-generated.test.ts`, which fails when the two ' +
+          'drift. This\n' +
+          'document is\n',
+      ],
+      ['Owner: `{{owner}}`', `Owner: \`${OWNER}\``],
+    ],
+  },
+  'src/modules/example/features/example-list/i18n/en.json': {
+    reason: 'the title reads "Examples" and the catalog adds the formatting demo keys',
+    edits: [
+      ['"title": "{{titleCase feature}}"', '"title": "Examples"'],
+      ['"loaded": "{{titleCase feature}} loaded"', '"loaded": "Examples loaded"'],
+      ['  }\n}', FORMATTING_KEYS_EN],
+    ],
+  },
+  'src/modules/example/features/example-list/i18n/uk.json': {
+    reason: 'the title is translated and the catalog adds the formatting demo keys',
+    edits: [
+      ['"title": "{{titleCase feature}}"', '"title": "Приклади"'],
+      ['  }\n}', FORMATTING_KEYS_UK],
+    ],
+  },
+  'src/modules/example/features/example-list/routes/index.ts': {
+    reason: 'the path is wired to the ROUTE_PATHS.exampleList key the app shell links to',
+    edits: [
+      [
+        'import type { RouteModule }',
+        "import ROUTE_PATHS from '@/routes/route-paths';\nimport type { RouteModule }",
+      ],
+      ["path: '/example/example-list',", 'path: ROUTE_PATHS.exampleList,'],
+    ],
+  },
+  'tests/e2e/modules/example/features/example-list/example-list.spec.ts': {
+    reason: 'the spec reads its copy from the catalog and adds the arrival-focus check',
+    edits: [
+      [
+        "import { test, expect } from '@tests/e2e/utils/fixtures';\n",
+        "import ROUTE_PATHS from '@/routes/route-paths';\n" +
+          "import { test, expect } from '@tests/e2e/utils/fixtures';\n" +
+          "import { t } from '@tests/e2e/utils/initialize-localization';\n",
+      ],
+      [
+        "const exampleListPath = '/example/example-list';",
+        'const exampleListPath = ROUTE_PATHS.exampleList;',
+      ],
+      [
+        'const status = \'[role="status"]\';\n',
+        'const status = \'[role="status"]\';\n' +
+          "const loadingCopy: string = t('example_list.loading');\n" +
+          "const errorCopy: string = t('example_list.error');\n",
+      ],
+      ["test.describe('{{titleCase feature}} page'", "test.describe('Example-List page'"],
+      [
+        "  test('announces a settled status",
+        "  test('focuses the panel heading on arrival', async ({ page }) => {\n" +
+          '    await page.goto(exampleListPath);\n\n' +
+          '    await expect(page.locator(`${panel} h1`)).toBeFocused();\n' +
+          "    await expect(page.locator(`${panel} h1`)).toHaveAttribute('tabindex', '-1');\n" +
+          '  });\n\n' +
+          "  test('announces a settled status",
+      ],
+      ['.not.toHaveText(/^(?:Loading…|Завантаження…)$/);', '.not.toHaveText(loadingCopy);'],
+      ['.not.toHaveText(/went wrong|Щось пішло не так/);', '.not.toHaveText(errorCopy);'],
+    ],
+  },
 };
+
+const applyEdits = (text: string, edits: HandEdit['edits']): string =>
+  edits.reduce((current, [from, to]) => {
+    expect(current.split(from)).toHaveLength(2);
+    return current.replace(from, () => to);
+  }, text);
 
 const PRETTIER = path.join(ROOT, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
 
@@ -68,13 +168,24 @@ describe('the example module is make new-module output', () => {
   );
 
   it.each(Object.entries(EDITED_AFTER_GENERATION))(
-    'keeps %s on the edited list only while it really differs (%s)',
-    (file) => {
+    'reproduces %s from the rendered template plus its named hand edits',
+    (file, { edits }) => {
       const entry = generated.find((candidate) => candidate.file === file);
       expect(entry).toBeDefined();
 
-      const source = fillTemplate((entry as { template: string }).template);
-      expect(formatted(source, file)).not.toBe(readFileSync(path.join(ROOT, file), 'utf8'));
+      const rendered = formatted(fillTemplate((entry as { template: string }).template), file);
+      expect(rendered).not.toBe(readFileSync(path.join(ROOT, file), 'utf8'));
+      expect(applyEdits(rendered, edits)).toBe(readFileSync(path.join(ROOT, file), 'utf8'));
     }
   );
+
+  it.each(
+    [
+      ...modulePaths(moduleShape, MODULE, FEATURE),
+      ...featurePaths(moduleShape, MODULE, FEATURE),
+    ].filter((file) => file.endsWith('/.gitignore'))
+  )('keeps the empty placeholder %s', (file) => {
+    expect(existsSync(path.join(ROOT, file))).toBe(true);
+    expect(readFileSync(path.join(ROOT, file), 'utf8')).toBe('');
+  });
 });

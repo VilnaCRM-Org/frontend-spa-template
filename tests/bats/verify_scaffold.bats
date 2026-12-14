@@ -48,6 +48,7 @@ run_verify() {
   assert_log_contains 'make lint-tsc'
   assert_log_contains 'env TEST_ENV=client bun x jest --maxWorkers=2 --coverage'
   assert_log_contains '--collectCoverageFrom=src/modules/scaffold-probe/**/*.{ts,tsx}'
+  assert_log_contains '--roots=tests/unit --roots=src/modules/scaffold-probe'
   assert_log_contains 'tests/unit/modules/scaffold-probe'
   assert_output_contains 'cleared lint-tsc and its unit coverage gate'
 }

@@ -47,7 +47,7 @@ src/modules/<module>/
 │   ├── types/…                   # type-only files (issue #88)
 │   └── assets/, data-providers/, transformers/, utils/   # kept by an empty .gitignore
 └── hooks/, lib/, store/, transformers/, types/, utils/   # kept by an empty .gitignore
-tests/unit/modules/<module>/features/<feature>/…   # hook, repository, page, panel, routes, stores
+tests/unit/modules/<module>/features/<feature>/…  # hook, repo, registrar, page, panel, routes, stores
 tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton
 .github/CODEOWNERS                                 # one appended ownership line
 ```
