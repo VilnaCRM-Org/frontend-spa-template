@@ -81,6 +81,27 @@ describe('agent process wiring (issue #146)', () => {
     });
   });
 
+  it('asks before any make invocation that can inject a recipe or switch the makefile', () => {
+    const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
+      permissions: { ask: string[] };
+    };
+
+    expect(settings.permissions.ask).toEqual(
+      expect.arrayContaining([
+        'Bash(make *--eval*)',
+        'Bash(make *-E*)',
+        'Bash(make *-f *)',
+        'Bash(make -f*)',
+        'Bash(make *--file*)',
+        'Bash(make *--makefile*)',
+        'Bash(make *-C *)',
+        'Bash(make -C*)',
+        'Bash(make *--directory*)',
+        'Bash(make *=*)',
+      ])
+    );
+  });
+
   it('ships a diagnostic that reports and never blocks', () => {
     const script = readRepoFile(HOOK_SCRIPT);
 

@@ -181,7 +181,7 @@ describe('binding YAML format gate (issue #161)', () => {
 
 describe('workflow path filters', () => {
   type PathFilter = { paths?: string[]; 'paths-ignore'?: string[] };
-  const GLOB = /[*?[\]!]/;
+  const GLOB = /[*?[\]!+]/;
 
   const literalFilters = (): string[] =>
     workflowEntries().flatMap(([name, contents]) => {

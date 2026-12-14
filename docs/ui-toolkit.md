@@ -337,8 +337,9 @@ excludes:
   (R16). Taking the toolkit's darker link colour instead is a separate, design-checked decision.
 - `ui-link` needs a tone that leaves the consumer's colour alone, no fixed 1130 px font-size
   rule (R17), local breakpoints (R2) and the `component` prop with an optional `href` (R5).
-- `ui-color-theme` waits for a distinct palette (R9); ui-toolkit
-  [#186](https://github.com/VilnaCRM-Org/ui-toolkit/pull/186) adds one.
+- The toolkit's `ui-color-theme` subpath stays forbidden while its palette differs from
+  `src/styles/colors.ts` (R9); ui-toolkit
+  [#186](https://github.com/VilnaCRM-Org/ui-toolkit/pull/186) adds a distinct one.
 
 ## Adoption in v0.8.0
 

@@ -294,8 +294,9 @@ hidden assumptions and stops tests from coupling to a specific string.
 ### Builders
 
 Import factories from the `@tests/builders` alias (resolves in Jest and Playwright). Every
-builder returns domain-VALID data by construction (passing the app's email, password, and
-name validators) and accepts an `overrides` object to pin specific fields:
+builder returns well-formed data by construction (a valid email address, a password mixing
+upper case, lower case and digits, an opaque token, an `http(s)` URL) and accepts an
+`overrides` object to pin specific fields:
 
 - `buildCredentials(overrides?)` → `{ email, password }`.
 - `buildEmail()` / `buildPassword()` → a single valid field.

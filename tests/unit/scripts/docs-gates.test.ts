@@ -412,6 +412,22 @@ describe('repositoryMarkdown', () => {
     );
   });
 
+  it('rejects tracked markdown that was replaced by a FIFO', () => {
+    const root = trackRepository(
+      (repo) => {
+        write(repo, 'README.md', '# Repository\n');
+        write(repo, 'docs/guide.md', '# Guide\n');
+      },
+      ['README.md', 'docs/guide.md']
+    );
+    rmSync(path.join(root, 'README.md'));
+    execFileSync('mkfifo', [path.join(root, 'README.md')]);
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      'lint-docs: tracked markdown "README.md" is not a regular file — refusing to read it.'
+    );
+  });
+
   it('rejects a checkout whose every tracked markdown file was deleted', () => {
     const root = trackRepository(
       (repo) => write(repo, 'docs/guide.md', '# Guide\n'),

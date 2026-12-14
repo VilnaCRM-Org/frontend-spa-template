@@ -9,7 +9,7 @@ const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
 interface BinaryAsset {
   path: string;
-  format: 'woff2' | 'ico';
+  format: 'woff2' | 'ico' | 'png';
   bytes: number;
   sha256: string;
   family?: string;
@@ -20,6 +20,8 @@ interface BinaryAsset {
   upstream?: string;
   sizes?: number[];
   bitsPerPixel?: number;
+  width?: number;
+  height?: number;
 }
 
 const manifest = JSON.parse(
@@ -28,6 +30,8 @@ const manifest = JSON.parse(
 
 const fonts = manifest.assets.filter((asset) => asset.format === 'woff2');
 const icons = manifest.assets.filter((asset) => asset.format === 'ico');
+const images = manifest.assets.filter((asset) => asset.format === 'png');
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 const read = (relativePath: string): Buffer => readFileSync(path.join(projectRoot, relativePath));
 
@@ -178,6 +182,7 @@ describe('binary asset provenance', () => {
     const committed = [
       ...filesUnder('src/assets/fonts', '.woff2'),
       ...filesUnder('public', '.ico'),
+      ...filesUnder('public', '.png'),
     ];
 
     expect(manifest.assets.map((asset) => asset.path).sort()).toEqual(committed.sort());
@@ -246,6 +251,20 @@ describe('binary asset provenance', () => {
           })
         );
       });
+    }
+  );
+
+  it.each(images.map((asset) => [asset.path, asset] as const))(
+    '%s is a PNG of the recorded dimensions',
+    (relativePath, asset) => {
+      const data = read(relativePath);
+
+      expect({
+        signature: data.subarray(0, 8).equals(PNG_SIGNATURE),
+        header: data.toString('latin1', 12, 16),
+        width: data.readUInt32BE(16),
+        height: data.readUInt32BE(20),
+      }).toEqual({ signature: true, header: 'IHDR', width: asset.width, height: asset.height });
     }
   );
 });

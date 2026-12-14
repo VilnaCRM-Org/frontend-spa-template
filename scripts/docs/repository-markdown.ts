@@ -45,6 +45,11 @@ const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string[] => {
             'file in the checkout — refusing to read through it.'
         );
       }
+      if (entry !== undefined && !entry.isFile()) {
+        throw new Error(
+          `lint-docs: tracked markdown "${file}" is not a regular file — refusing to read it.`
+        );
+      }
       return entry !== undefined;
     });
   if (present.length === 0) {

@@ -175,6 +175,9 @@ describe('k6 budgets are calibrated and documented (issue #148)', () => {
   it.each([
     ['the local prod container', {}, true],
     ['a localhost override', { LOAD_TARGET_URL: 'http://localhost:3001' }, true],
+    ['a local https override', { LOAD_TARGET_URL: 'https://localhost:3001' }, true],
+    ['a loopback IPv4 https override', { LOAD_TARGET_URL: 'https://127.0.0.1:3001' }, true],
+    ['a host that only starts with 127.', { LOAD_TARGET_URL: 'https://127.example.com' }, false],
     ['a remote https override', { LOAD_TARGET_URL: 'https://staging.vilnacrm.example' }, false],
   ])('skips TLS verification only for local hosts: %s', async (_name, env, skipped) => {
     expect(await tlsSkippedFor(env)).toBe(skipped);

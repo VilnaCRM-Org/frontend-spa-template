@@ -58,7 +58,16 @@ export default class Utils {
   }
 
   isLocalHost(host) {
-    return host === 'localhost' || /^127\./.test(host) || !host.includes('.');
+    return host === 'localhost' || this.isLoopbackIPv4(host) || !host.includes('.');
+  }
+
+  isLoopbackIPv4(host) {
+    const octets = host.split('.');
+    return (
+      octets.length === 4 &&
+      octets[0] === '127' &&
+      octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255)
+    );
   }
 
   getConfig() {
