@@ -300,6 +300,16 @@ describe('repositoryMarkdown', () => {
     );
   });
 
+  it('rejects a scan root that is a regular file instead of skipping it', () => {
+    const root = makeRoot();
+    write(root, 'README.md', '# Repository\n');
+    write(root, 'docs', 'not a directory\n');
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      /scan root "docs" must be a real directory inside the repository/
+    );
+  });
+
   it('skips a scan root the archive does not contain', () => {
     const root = makeRoot();
     write(root, 'README.md', '# Repository\n');

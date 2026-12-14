@@ -98,13 +98,13 @@ const scanRootIsDirectory = (root: string, scanRoot: string): boolean => {
     ? null
     : lstatSync(join(root, scanRoot), { throwIfNoEntry: false });
 
-  if (entry === null || entry?.isSymbolicLink()) {
+  if (entry === null || (entry !== undefined && !entry.isDirectory())) {
     throw new Error(
       `docs-policy: scan root "${scanRoot}" must be a real directory inside the repository. ` +
         'Refusing to lint documentation outside the checkout.'
     );
   }
-  return entry?.isDirectory() ?? false;
+  return entry !== undefined;
 };
 
 const isRegularFile = (absolute: string): boolean => {
