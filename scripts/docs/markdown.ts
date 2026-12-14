@@ -1,5 +1,5 @@
 import { lstatSync, readdirSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 
 import type { DocsScanPolicy } from './docs-policy';
 
@@ -90,6 +90,23 @@ const isDirectory = (absolute: string): boolean => {
   }
 };
 
+const escapesRoot = (relative: string): boolean =>
+  isAbsolute(relative) || relative.split(/[\\/]/).includes('..');
+
+const scanRootIsDirectory = (root: string, scanRoot: string): boolean => {
+  const entry = escapesRoot(scanRoot)
+    ? null
+    : lstatSync(join(root, scanRoot), { throwIfNoEntry: false });
+
+  if (entry === null || entry?.isSymbolicLink()) {
+    throw new Error(
+      `docs-policy: scan root "${scanRoot}" must be a real directory inside the repository. ` +
+        'Refusing to lint documentation outside the checkout.'
+    );
+  }
+  return entry?.isDirectory() ?? false;
+};
+
 const isRegularFile = (absolute: string): boolean => {
   try {
     return lstatSync(absolute).isFile();
@@ -173,7 +190,7 @@ export const listMarkdownFiles = (
   for (const scanRoot of policy.roots) {
     if (scanRoot === '.') {
       rootMarkdown(root, policy, found);
-    } else {
+    } else if (scanRootIsDirectory(root, scanRoot)) {
       walk(join(root, scanRoot), policy, found);
     }
   }

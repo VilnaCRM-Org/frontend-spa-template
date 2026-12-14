@@ -1,5 +1,13 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  readdirSync,
+} from 'node:fs';
+import { basename, isAbsolute, join } from 'node:path';
 
 import type { DocsViolation, ModuleDocsPolicy } from './docs-policy';
 
@@ -13,7 +21,19 @@ interface ModuleEntry {
   symlink: boolean;
 }
 
+const assertContainedRoot = (root: string, moduleRoot: string): void => {
+  const escapes = isAbsolute(moduleRoot) || moduleRoot.split(/[\\/]/).includes('..');
+
+  if (escapes || lstatSync(join(root, moduleRoot), { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Error(
+      `docs-policy moduleDocs: "${moduleRoot}" must be a real directory inside the repository. ` +
+        'Refusing to run with a redirected module root.'
+    );
+  }
+};
+
 const listModules = (root: string, moduleRoot: string): ModuleEntry[] => {
+  assertContainedRoot(root, moduleRoot);
   try {
     return readdirSync(join(root, moduleRoot), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())

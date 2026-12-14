@@ -279,6 +279,36 @@ describe('repositoryMarkdown', () => {
     ]);
   });
 
+  it('rejects a scan root that is a symlink out of the checkout', () => {
+    const root = makeRoot();
+    const outside = makeRoot();
+    write(root, 'README.md', '# Repository\n');
+    write(outside, 'stray.md', '# Outside the checkout\n');
+    symlinkSync(outside, path.join(root, 'docs'));
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      /scan root "docs" must be a real directory inside the repository/
+    );
+  });
+
+  it.each(['../outside', '/etc'])('rejects the escaping scan root %s', (scanRoot) => {
+    const root = makeRoot();
+    write(root, 'README.md', '# Repository\n');
+
+    expect(() => repositoryMarkdown(root, { ...docsPolicy.docs, roots: ['.', scanRoot] })).toThrow(
+      `scan root "${scanRoot}" must be a real directory inside the repository`
+    );
+  });
+
+  it('skips a scan root the archive does not contain', () => {
+    const root = makeRoot();
+    write(root, 'README.md', '# Repository\n');
+
+    expect(repositoryMarkdown(root, { ...docsPolicy.docs, roots: ['.', 'absent'] })).toEqual([
+      'README.md',
+    ]);
+  });
+
   it('rejects an empty archive rather than passing vacuously', () => {
     expect(() => repositoryMarkdown(makeRoot(), docsPolicy.docs)).toThrow(
       /source archive contains no markdown/
@@ -1128,6 +1158,23 @@ describe('checkDocCoverage', () => {
     execFileSync('mkfifo', [path.join(root, 'src/modules/piped/README.md')]);
 
     expect(rulesOf(checkDocCoverage(root, moduleDocs))).toEqual(['missing-module-doc']);
+  });
+
+  it('refuses a module root that is a symlink', () => {
+    const root = makeRoot();
+    write(root, 'elsewhere/documented/README.md', '# Documented elsewhere\n');
+    mkdirSync(path.join(root, 'src'), { recursive: true });
+    symlinkSync('../elsewhere', path.join(root, 'src/modules'));
+
+    expect(() => checkDocCoverage(root, moduleDocs)).toThrow(
+      /Refusing to run with a redirected module root/
+    );
+  });
+
+  it.each(['../modules', '/tmp'])('refuses the escaping module root %s', (moduleRoot) => {
+    expect(() => checkDocCoverage(makeRoot(), { ...moduleDocs, roots: [moduleRoot] })).toThrow(
+      /Refusing to run with a redirected module root/
+    );
   });
 
   it('reports a module directory that is a symlink instead of skipping it', () => {

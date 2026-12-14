@@ -35,7 +35,12 @@ export default function SavePanel({ isSaving, onSave }: SavePanelProps): JSX.Ele
       <Typography component="h2" variant="h6">
         {t('<feature>.save.title')}
       </Typography>
-      <UIButton variant="contained" loading={isSaving} onClick={onSave}>
+      <UIButton
+        variant="contained"
+        loading={isSaving}
+        loadingPosition="center"
+        onClick={onSave}
+      >
         {t('<feature>.save.button')}
       </UIButton>
       <UILiveStatus message={isSaving ? t('<feature>.save.saving') : ''} />
