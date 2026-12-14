@@ -1,13 +1,5 @@
 import { execFileSync } from 'child_process';
-import {
-  chmodSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -392,21 +384,18 @@ describe('repositoryMarkdown', () => {
     );
   });
 
-  it('propagates a permission error instead of treating the file as deleted', () => {
+  it('propagates a filesystem error instead of treating the file as deleted', () => {
     const root = trackRepository(
       (repo) => {
         write(repo, 'README.md', '# Repository\n');
-        write(repo, 'docs/locked/guide.md', '# Guide\n');
+        write(repo, 'docs/looped/guide.md', '# Guide\n');
       },
-      ['README.md', 'docs/locked/guide.md']
+      ['README.md', 'docs/looped/guide.md']
     );
-    chmodSync(path.join(root, 'docs/locked'), 0o000);
+    rmSync(path.join(root, 'docs/looped'), { recursive: true });
+    symlinkSync('looped', path.join(root, 'docs/looped'));
 
-    try {
-      expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(/EACCES/);
-    } finally {
-      chmodSync(path.join(root, 'docs/locked'), 0o755);
-    }
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(/ELOOP/);
   });
 });
 
