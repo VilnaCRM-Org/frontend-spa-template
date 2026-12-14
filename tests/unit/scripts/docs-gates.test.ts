@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import fs, { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -308,6 +308,29 @@ describe('repositoryMarkdown', () => {
     expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
       /scan root "docs" must be a real directory inside the repository/
     );
+  });
+
+  it('refuses a source archive whose nested directory cannot be read', () => {
+    const root = makeRoot();
+    write(root, 'README.md', '# Repository\n');
+    write(root, 'docs/guide.md', '# Guide\n');
+    write(root, 'docs/locked/hidden.md', '# Unreadable\n');
+    const locked = path.join(root, 'docs/locked');
+    const original = fs.readdirSync.bind(fs);
+    jest.spyOn(fs, 'readdirSync').mockImplementation(((directory: fs.PathLike) => {
+      if (String(directory) === locked) {
+        throw Object.assign(new Error(`EACCES: permission denied, scandir '${locked}'`), {
+          code: 'EACCES',
+        });
+      }
+      return original(directory);
+    }) as typeof fs.readdirSync);
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      `lint-docs: cannot read directory "${locked}" — refusing to lint an incomplete ` +
+        'documentation inventory.'
+    );
+    jest.restoreAllMocks();
   });
 
   it('skips a scan root the archive does not contain', () => {

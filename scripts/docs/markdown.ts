@@ -73,8 +73,12 @@ const isIgnored = (name: string, policy: DocsScanPolicy): boolean =>
 const readEntries = (directory: string): string[] => {
   try {
     return readdirSync(directory);
-  } catch {
-    return [];
+  } catch (error) {
+    throw new Error(
+      `lint-docs: cannot read directory "${directory}" — refusing to lint an incomplete ` +
+        'documentation inventory.',
+      { cause: error }
+    );
   }
 };
 
