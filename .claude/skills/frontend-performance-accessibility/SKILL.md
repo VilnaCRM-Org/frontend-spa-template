@@ -32,11 +32,12 @@ Read it before changing UI; the checks below are a summary, not a substitute.
 - Check keyboard interaction for menus, dialogs, forms, and route changes: every control
   reachable and operable by keyboard in reading order, with a visible focus indicator.
 - Keep contrast at 4.5:1 for text and 3:1 for large text and UI boundaries, and pointer
-  targets at least 24 by 24 CSS px (2.5.8).
+  targets at least 24 by 24 CSS px (2.5.8), unless a smaller target is spaced so a 24 px circle
+  centred on it overlaps no other target or its circle.
 - Announce changes that matter through `UILiveStatus`, never through two competing mechanisms.
-- Never fix a violation with `eslint-disable`, an `axe.configure` rule removal, `test.skip` or
-  an unscoped exception; add a scoped `A11Y_EXCEPTIONS` entry with a tracking issue only when
-  the standard's exception process allows it.
+- Never fix a violation with `eslint-disable`, an `axe.configure` rule removal, `test.skip`,
+  `test.fixme` or an unscoped exception; add a scoped `A11Y_EXCEPTIONS` entry with a tracking
+  issue only when the standard's exception process allows it.
 
 ## Rendering Rules
 
@@ -48,9 +49,7 @@ Read it before changing UI; the checks below are a summary, not a substitute.
 ## Verification
 
 ```bash
-make test-a11y
-make test-a11y-unit
-make test-a11y-e2e
+make test-a11y   # both halves; make test-a11y-unit or make test-a11y-e2e runs one alone
 make test-unit-client
 make test-e2e
 make test-visual

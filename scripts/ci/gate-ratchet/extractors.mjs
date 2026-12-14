@@ -176,8 +176,9 @@ function manifestSelf(absolutePath) {
     files.map((entry) => `${entry.path}::${entry.extract}`),
     'no-shrink'
   );
-  // `dependsOn` decides which edits wake the check, `envs` decides which scopes are compared, and
-  // `waiverLabel` decides what waives a finding. Dropping any of them weakens the gate while
+  // `dependsOn` decides which edits wake the check, `envs` decides which scopes are compared,
+  // `formerPaths` decides where a moved config is read on the base side, and `waiverLabel`
+  // decides what waives a finding. Dropping any of them weakens the gate while
   // leaving `guardedFiles` untouched, so each is guarded in its own right.
   addSet(
     snapshot,
@@ -196,6 +197,12 @@ function manifestSelf(absolutePath) {
     files.flatMap((entry) =>
       (entry.envs ?? [{}]).map((env) => `${entry.path}::${canonicalJson(env)}`)
     ),
+    'no-shrink'
+  );
+  addSet(
+    snapshot,
+    'guardedFormerPaths',
+    files.flatMap((entry) => (entry.formerPaths ?? []).map((former) => `${entry.path}::${former}`)),
     'no-shrink'
   );
   addSet(snapshot, 'waiverLabel', [String(manifest.waiverLabel ?? '')], 'no-shrink');

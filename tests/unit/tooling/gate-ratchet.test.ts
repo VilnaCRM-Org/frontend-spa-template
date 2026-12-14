@@ -625,6 +625,28 @@ describe('gate ratchet — set directions', () => {
     expect(snapshotPair('tsconfig.json', 'tsconfig-strict-flags', base, head)).toEqual([]);
   });
 
+  it('fails when a formerPaths entry is removed from the manifest', () => {
+    const manifest = (formerPaths?: string[]): string =>
+      `${JSON.stringify(
+        {
+          waiverLabel: 'gate-relaxation',
+          files: [{ path: 'lighthouse/a.js', extract: 'lhci-assertions', formerPaths }],
+        },
+        null,
+        2
+      )}\n`;
+
+    const findings = snapshotPair('manifest.json', 'manifest-self', manifest(['a.js']), manifest());
+
+    expect(findings).toEqual([
+      expect.objectContaining({
+        key: 'guardedFormerPaths',
+        base: 'lighthouse/a.js::a.js',
+        rule: 'no-shrink',
+      }),
+    ]);
+  });
+
   it('fails when a dependsOn entry is removed from the manifest', () => {
     const withDep = `${JSON.stringify(
       {

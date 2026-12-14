@@ -12,6 +12,7 @@ describe('lighthouse mobile config', () => {
     const { assertions } = mobileConfig.ci.assert;
 
     expect(assertions['categories:accessibility']).toEqual(['error', { minScore: 0.95 }]);
+    expect(assertions['categories:bestPractices']).toEqual(['error', { minScore: 0.95 }]);
     expect(assertions['categories:seo']).toEqual(['error', { minScore: 0.95 }]);
   });
 });

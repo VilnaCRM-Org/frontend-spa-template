@@ -1161,8 +1161,8 @@ Requires a running Docker daemon: the target runs `make lint-metrics-run` inside
 compose service (`docker-compose.yml`, `profiles: [tools]`), whose image (the `rca` stage of the
 `Dockerfile`) installs the pinned `rust-code-analysis-cli` into `/usr/local/bin` at build time,
 from a SHA256-verified release tarball on amd64 or `cargo install` elsewhere. Nothing is
-downloaded at lint time; `scripts/lint-metrics.sh` defaults `RCA_BIN` to `./bin/` only for a
-direct host run, where you must supply the binary yourself.
+downloaded at lint time; `scripts/lint-metrics.sh` defaults `RCA_BIN` to `./bin/rust-code-analysis-cli`
+only for a direct host run, where you must supply the binary yourself.
 
 **Hard-fail metrics:**
 
@@ -2510,9 +2510,9 @@ wiring — it contains no route-array literal and no feature/module page imports
   #88).
 - **Module contract** — `src/modules/<m>/features/<f>/routes/index.ts` exports a `RouteModule` whose
   routes lazy-`load` the feature's pages (per-route code splitting preserved). The example feature
-  registers `/example/example-list` this way. The app's own routes (the legal pages, the 403 and
-  5xx error pages and the 404 catch-all, keyed in `src/routes/route-paths.ts`) live in
-  `src/routes/app-routes.ts`.
+  registers `/example/example-list` this way. The app's own routes (the home index route, the
+  legal pages, the 403 and 5xx error pages and the 404 catch-all, keyed in
+  `src/routes/route-paths.ts`) live in `src/routes/app-routes.ts`.
 - **Registry** — `src/routes/registry.ts` collects the contracts (one-line
   append per new module).
 - **Composer** — `src/routes/route-composer.tsx` (+ `route-mapper.tsx`,
