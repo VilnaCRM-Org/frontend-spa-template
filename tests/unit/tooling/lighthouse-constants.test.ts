@@ -69,4 +69,21 @@ describe('lighthouse constants', () => {
       );
     }
   );
+
+  it('does not echo a rejected target, which may carry a secret', () => {
+    process.env.LHCI_TARGET_URL = 'https://deploy:s3cr3t-token@example.test/?key=abc';
+
+    const failure = ((): unknown => {
+      try {
+        jest.requireActual(constantsModulePath);
+        return undefined;
+      } catch (caught: unknown) {
+        return caught;
+      }
+    })();
+
+    expect(failure).toBeInstanceOf(Error);
+    expect(String(failure)).toContain('is not echoed');
+    expect(String(failure)).not.toMatch(/s3cr3t-token|key=abc|deploy/);
+  });
 });

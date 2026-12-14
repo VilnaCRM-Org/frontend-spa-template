@@ -14,8 +14,8 @@ const target = /^https?:\/\/[^/]/.test(baseUrl) && URL.canParse(baseUrl) ? new U
 
 if (!target || target.search || target.hash || target.username || target.password) {
   throw new Error(
-    `Lighthouse needs an absolute http(s) target URL without a query, fragment or credentials, ` +
-      `got "${baseUrl}"`
+    'Lighthouse needs an absolute http(s) target URL without a query, fragment or credentials; ' +
+      'the configured target was rejected and is not echoed because it may carry a secret'
   );
 }
 

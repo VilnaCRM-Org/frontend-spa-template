@@ -1,5 +1,13 @@
 import { execFileSync } from 'child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -344,16 +352,61 @@ describe('repositoryMarkdown', () => {
     );
   });
 
-  it('retains a tracked dangling symlink so documentation reads can fail', () => {
+  const trackRepository = (setup: (root: string) => void, files: string[]): string => {
     const root = makeRoot();
     execFileSync('git', ['init', '--quiet'], { cwd: root, stdio: 'pipe' });
-    symlinkSync(path.join(root, 'missing.md'), path.join(root, 'README.md'));
-    execFileSync('git', ['-c', `safe.directory=${root}`, 'add', 'README.md'], {
+    setup(root);
+    execFileSync('git', ['-c', `safe.directory=${root}`, 'add', ...files], {
       cwd: root,
       stdio: 'pipe',
     });
+    return root;
+  };
 
-    expect(repositoryMarkdown(root, docsPolicy.docs)).toEqual(['README.md']);
+  it.each([
+    ['dangling', (root: string): string => path.join(root, 'missing.md')],
+    ['device', (): string => '/dev/null'],
+  ])('rejects tracked markdown that is a %s symlink', (_kind, target) => {
+    const root = trackRepository(
+      (repo) => {
+        write(repo, 'docs/guide.md', '# Guide\n');
+        symlinkSync(target(repo), path.join(repo, 'README.md'));
+      },
+      ['README.md', 'docs/guide.md']
+    );
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      /tracked markdown "README.md" is a symlink/
+    );
+  });
+
+  it('rejects a checkout whose every tracked markdown file was deleted', () => {
+    const root = trackRepository(
+      (repo) => write(repo, 'docs/guide.md', '# Guide\n'),
+      ['docs/guide.md']
+    );
+    rmSync(path.join(root, 'docs/guide.md'));
+
+    expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(
+      /every tracked markdown file is missing/
+    );
+  });
+
+  it('propagates a permission error instead of treating the file as deleted', () => {
+    const root = trackRepository(
+      (repo) => {
+        write(repo, 'README.md', '# Repository\n');
+        write(repo, 'docs/locked/guide.md', '# Guide\n');
+      },
+      ['README.md', 'docs/locked/guide.md']
+    );
+    chmodSync(path.join(root, 'docs/locked'), 0o000);
+
+    try {
+      expect(() => repositoryMarkdown(root, docsPolicy.docs)).toThrow(/EACCES/);
+    } finally {
+      chmodSync(path.join(root, 'docs/locked'), 0o755);
+    }
   });
 });
 
@@ -1086,6 +1139,17 @@ describe('checkDocCoverage', () => {
     execFileSync('mkfifo', [path.join(root, 'src/modules/piped/README.md')]);
 
     expect(rulesOf(checkDocCoverage(root, moduleDocs))).toEqual(['missing-module-doc']);
+  });
+
+  it('reports a module directory that is a symlink instead of skipping it', () => {
+    const root = makeRoot();
+    write(root, 'src/modules/user/README.md', '# User module\n');
+    symlinkSync('user', path.join(root, 'src/modules/alias'));
+
+    const violations = checkDocCoverage(root, moduleDocs);
+
+    expect(rulesOf(violations)).toEqual(['symlinked-module']);
+    expect(elementAt(violations, 0).subject).toBe('src/modules/alias');
   });
 
   it('does not accept a README that is a symlink to another module documentation file', () => {

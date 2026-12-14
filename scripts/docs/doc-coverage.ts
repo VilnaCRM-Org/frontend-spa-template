@@ -8,12 +8,17 @@ const isErrnoCode = (cause: unknown, ...codes: string[]): boolean =>
 
 // One syscall per question, never check-then-use: `withFileTypes` classifies each entry from the
 // same directory read, so nothing can change between the test and the use of its result.
-const listModules = (root: string, moduleRoot: string): string[] => {
+interface ModuleEntry {
+  name: string;
+  symlink: boolean;
+}
+
+const listModules = (root: string, moduleRoot: string): ModuleEntry[] => {
   try {
     return readdirSync(join(root, moduleRoot), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort((a, b) => a.localeCompare(b));
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
+      .map((entry) => ({ name: entry.name, symlink: entry.isSymbolicLink() }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   } catch (cause) {
     // ENOENT is the one benign answer: a root that ships no modules yet. A root that is a *file*
     // is a misconfiguration, and swallowing it would pass the gate without checking one module.
@@ -64,7 +69,17 @@ export const checkDocCoverage = (root: string, policy: ModuleDocsPolicy): DocsVi
   }
 
   return policy.roots.flatMap((moduleRoot) =>
-    listModules(root, moduleRoot).flatMap<DocsViolation>((name) => {
+    listModules(root, moduleRoot).flatMap<DocsViolation>(({ name, symlink }) => {
+      if (symlink) {
+        return [
+          {
+            rule: 'symlinked-module',
+            subject: `${moduleRoot}/${name}`,
+            message: 'is a symlink — a module must be a real directory with its own documentation',
+          },
+        ];
+      }
+
       const docPath = `${moduleRoot}/${name}/${policy.requiredFile}`;
       const contents = readDoc(join(root, docPath));
 

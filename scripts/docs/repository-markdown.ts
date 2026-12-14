@@ -34,17 +34,24 @@ export const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string
     );
   }
 
-  // Preserve the checkout gate: omit files deleted from the worktree, but retain
-  // broken symlinks so downstream reads fail rather than silently dropping checks.
-  return listed
+  const present = listed
     .split('\0')
     .filter((file) => file !== '')
     .filter((file) => {
-      try {
-        lstatSync(resolve(root, file));
-        return true;
-      } catch {
-        return false;
+      const entry = lstatSync(resolve(root, file), { throwIfNoEntry: false });
+      if (entry?.isSymbolicLink()) {
+        throw new Error(
+          `lint-docs: tracked markdown "${file}" is a symlink. Documentation must be a regular ` +
+            'file in the checkout — refusing to read through it.'
+        );
       }
+      return entry !== undefined;
     });
+  if (present.length === 0) {
+    throw new Error(
+      'lint-docs: every tracked markdown file is missing from the worktree — ' +
+        'refusing to pass vacuously.'
+    );
+  }
+  return present;
 };

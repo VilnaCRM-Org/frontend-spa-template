@@ -23,7 +23,9 @@ import { useTranslation } from 'react-i18next';
 
 import UIButton from '@/components/ui-button';
 import UILiveStatus from '@/components/ui-live-status';
-import type { SavePanelProps } from '@/modules/<module>/features/<feature>/types/components/save-panel';
+import type {
+  SavePanelProps,
+} from '@/modules/<module>/features/<feature>/types/components/save-panel';
 
 export default function SavePanel({ isSaving, onSave }: SavePanelProps): JSX.Element {
   const { t } = useTranslation();
