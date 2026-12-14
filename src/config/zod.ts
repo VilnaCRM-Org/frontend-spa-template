@@ -2,4 +2,4 @@ import { z } from 'zod';
 
 z.config({ jitless: true });
 
-export default z;
+export { z as default };

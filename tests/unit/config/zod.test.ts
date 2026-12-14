@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import loadIsolated from '../utils/isolated-module';
 
 type ZodModule = typeof import('@/config/zod');
@@ -27,5 +30,12 @@ describe('@/config/zod (issue #113)', () => {
 
     expect(construct).not.toHaveBeenCalled();
     construct.mockRestore();
+  });
+
+  it('re-exports the zod namespace binding so the bundler can tree-shake unused members', () => {
+    const source = readFileSync(path.join(process.cwd(), 'src/config/zod.ts'), 'utf8');
+
+    expect(source).toContain('export { z as default };');
+    expect(source).not.toMatch(/export default z\b/);
   });
 });

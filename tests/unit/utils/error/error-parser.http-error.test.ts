@@ -1,8 +1,17 @@
-import HttpError from '@/services/https-client/http-error';
 import ResponseMessages from '@/services/https-client/response-messages';
-import ErrorParser from '@/utils/error/error-parser';
 
-const errorParser = new ErrorParser();
+import loadIsolated from '../isolated-module';
+
+type Loaded = {
+  HttpError: typeof import('@/services/https-client/http-error').default;
+  ErrorParser: typeof import('@/utils/error/error-parser').default;
+};
+
+const loadParser = (): Promise<Loaded> =>
+  loadIsolated(async () => ({
+    HttpError: (await import('@/services/https-client/http-error')).default,
+    ErrorParser: (await import('@/utils/error/error-parser')).default,
+  }));
 
 describe('ErrorParser with the HTTP client HttpError', () => {
   it.each<[string, number, string, string]>([
@@ -16,15 +25,17 @@ describe('ErrorParser with the HTTP client HttpError', () => {
     ['an internal server error', 500, 'Internal Server Error', 'SERVER_ERROR'],
     ['a gateway timeout', 504, 'Gateway Timeout', 'SERVER_ERROR'],
     ['an unmapped client error', 418, "I'm a teapot", 'HTTP_418'],
-  ])('maps %s (status %i) to %s', (_label, status, message, code) => {
+  ])('maps %s (status %i) to %s', async (_label, status, message, code) => {
+    const { HttpError, ErrorParser } = await loadParser();
     const error = new HttpError({ status, message });
 
-    expect(errorParser.parseHttpError(error)).toEqual({ code, message, cause: error });
+    expect(new ErrorParser().parseHttpError(error)).toEqual({ code, message, cause: error });
   });
 
-  it('classifies an HttpError before the generic Error matcher', () => {
+  it('classifies an HttpError before the generic Error matcher', async () => {
+    const { HttpError, ErrorParser } = await loadParser();
     const error = new HttpError({ status: 503, message: 'Service Unavailable' });
 
-    expect(errorParser.parseHttpError(error).code).not.toBe('JS_ERROR');
+    expect(new ErrorParser().parseHttpError(error).code).not.toBe('JS_ERROR');
   });
 });
