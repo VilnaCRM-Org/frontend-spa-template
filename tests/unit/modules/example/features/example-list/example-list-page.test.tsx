@@ -17,7 +17,7 @@ const loader = exampleListLoader as jest.Mocked<typeof exampleListLoader>;
 const copy = localization.en.translation.example_list;
 
 describe('ExampleList page', () => {
-  it('lists the examples the repository resolves', async () => {
+  it('lists the items the repository resolves', async () => {
     const title = buildToken();
     loader.load.mockResolvedValue({
       list: () => Promise.resolve({ items: [{ id: buildToken(), title }] }),
@@ -45,7 +45,7 @@ describe('ExampleList page', () => {
     expect(document.title).toBe(`${copy.title} - VilnaCRM`);
   });
 
-  it('shows the localized error and no examples when the loader rejects', async () => {
+  it('shows the localized error and no items when the loader rejects', async () => {
     loader.load.mockRejectedValue(new Error(buildToken()));
 
     render(

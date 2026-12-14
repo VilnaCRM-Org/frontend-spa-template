@@ -3,11 +3,13 @@
 # static gate they claim to satisfy (issue #108).
 #
 # `make new-module` emits a module that must pass dependency-cruiser, TypeScript, ESLint,
-# jscpd, markdownlint, Prettier and the rust-code-analysis metrics gate with zero edits.
+# jscpd, markdownlint, Prettier and the rust-code-analysis metrics gate with zero edits, and
+# whose own unit suite covers it at the 100 % threshold jest.config.ts enforces.
 # Nothing else notices when a change to one of those configs makes the templates
 # non-compliant, because the templates are never executed by the normal suite. This gate
-# generates a throwaway module, runs the real targets over the generated tree, and removes
-# every generated path again.
+# generates a throwaway module, runs the real targets over the generated tree, runs the
+# module's unit suite with coverage scoped to the module, and removes every generated path
+# and restores the merged i18n catalog the generator rewrote.
 #
 # The dev container runs as root, so every generated file is root-owned on the host.
 # Removal therefore happens inside the container; doing it on the runner fails with EACCES.
@@ -30,6 +32,7 @@ MODULE="${SCAFFOLD_PROBE_MODULE:-scaffold-probe}"
 FEATURE="${SCAFFOLD_PROBE_FEATURE:-probe-list}"
 TARGETS="${SCAFFOLD_VERIFY_TARGETS:-}"
 CODEOWNERS=".github/CODEOWNERS"
+CATALOG="src/i18n/localization.json"
 
 SRC_DIR="src/modules/$MODULE"
 UNIT_DIR="tests/unit/modules/$MODULE"
@@ -64,10 +67,12 @@ for probe in "$SRC_DIR" "$UNIT_DIR" "$E2E_DIR"; do
   fi
 done
 
-if [ ! -f "$CODEOWNERS" ]; then
-  printf 'FATAL: %s is missing\n' "$CODEOWNERS" >&2
-  exit 2
-fi
+for required in "$CODEOWNERS" "$CATALOG"; do
+  if [ ! -f "$required" ]; then
+    printf 'FATAL: %s is missing\n' "$required" >&2
+    exit 2
+  fi
+done
 
 # The Makefile declares every command-line goal phony, so `make <typo>` reports "Nothing to
 # be done" and exits 0. Without this guard a misspelled entry in SCAFFOLD_VERIFY_TARGETS
@@ -82,6 +87,8 @@ done
 
 BACKUP="$(mktemp)"
 cp "$CODEOWNERS" "$BACKUP"
+CATALOG_BACKUP="$(mktemp)"
+cp "$CATALOG" "$CATALOG_BACKUP"
 
 # Root-owned generated files cannot be unlinked by the CI runner user, so both the removal
 # and the CODEOWNERS restore run inside the same container that created them.
@@ -93,6 +100,7 @@ finish() {
   docker compose exec -T dev sh -c 'rm -rf "$1" "$2" "$3"' _ \
     "$SRC_DIR" "$UNIT_DIR" "$E2E_DIR" >/dev/null 2>&1 || true
   docker compose exec -T dev sh -c 'cat > "$1"' _ "$CODEOWNERS" <"$BACKUP" >/dev/null 2>&1 || true
+  docker compose exec -T dev sh -c 'cat > "$1"' _ "$CATALOG" <"$CATALOG_BACKUP" >/dev/null 2>&1 || true
   for leftover in "$SRC_DIR" "$UNIT_DIR" "$E2E_DIR"; do
     if [ -e "$leftover" ]; then
       printf 'verify-scaffold: could not remove %s; the worktree is dirty\n' "$leftover" >&2
@@ -106,6 +114,13 @@ finish() {
   else
     printf 'verify-scaffold: %s was not restored; recover it from %s\n' \
       "$CODEOWNERS" "$BACKUP" >&2
+    code=1
+  fi
+  if cmp -s "$CATALOG_BACKUP" "$CATALOG"; then
+    rm -f "$CATALOG_BACKUP"
+  else
+    printf 'verify-scaffold: %s was not restored; recover it from %s\n' \
+      "$CATALOG" "$CATALOG_BACKUP" >&2
     code=1
   fi
   exit "$code"
@@ -128,8 +143,21 @@ for target in $TARGETS; do
   fi
 done
 
+printf '\n== verify-scaffold: unit suite of %s at 100%% coverage ==\n' "$SRC_DIR"
+if ! docker compose exec -T dev env TEST_ENV=client bun x jest --maxWorkers=2 --coverage \
+  --coverageDirectory=/tmp/verify-scaffold-coverage \
+  "--collectCoverageFrom=$SRC_DIR/**/*.{ts,tsx}" \
+  '--collectCoverageFrom=!src/**/types/**' \
+  '--collectCoverageFrom=!src/**/*.stories.tsx' \
+  "$UNIT_DIR"; then
+  printf 'verify-scaffold: the generated unit suite failed or left %s below 100%% coverage\n' \
+    "$SRC_DIR" >&2
+  status=1
+fi
+
 if [ "$status" -eq 0 ]; then
-  printf '\nverify-scaffold: %s/%s cleared %s\n' "$MODULE" "$FEATURE" "$TARGETS"
+  printf '\nverify-scaffold: %s/%s cleared %s and its unit coverage gate\n' \
+    "$MODULE" "$FEATURE" "$TARGETS"
 fi
 
 finish "$status"

@@ -296,16 +296,16 @@ show_installation_help() {
 # Check prerequisites with enhanced authentication
 check_dependencies() {
     if ! command -v gh &> /dev/null; then
-        echo "Error: GitHub CLI (gh) is not installed."
-        echo ""
-        show_installation_help
+        log "Error: GitHub CLI (gh) is not installed."
+        log ""
+        show_installation_help >&2
         exit 1
     fi
 
     if ! command -v jq &> /dev/null; then
-        echo "Error: jq is not installed."
-        echo ""
-        echo "Install jq via your package manager (e.g., brew install jq, apt-get install jq)."
+        log "Error: jq is not installed."
+        log ""
+        log "Install jq via your package manager (e.g., brew install jq, apt-get install jq)."
         exit 1
     fi
 
@@ -323,65 +323,65 @@ local temp_auth=false
 
     # Method 1: Environment token (preferred in CI)
     if [[ -n "${GITHUB_TOKEN:-}" || -n "${GH_TOKEN:-}" ]]; then
-        echo "→ Using token from environment"
+        log "→ Using token from environment"
         temp_auth=true
         # Validate by making an authenticated API call
         if ! gh api "${gh_auth_args[@]}" user >/dev/null 2>&1; then
-            echo "Error: Provided token is invalid or lacks permissions for $GITHUB_HOST"
+            log "Error: Provided token is invalid or lacks permissions for $GITHUB_HOST"
             exit 1
         fi
     fi
 
     # Method 2: Existing gh auth state
     if ! $temp_auth && gh auth status "${gh_auth_args[@]}" &>/dev/null; then
-        echo "→ Using existing GitHub CLI authentication"
+        log "→ Using existing GitHub CLI authentication"
     elif ! $temp_auth; then
         # Non-interactive environments: avoid hanging on prompts
         if [[ ! -t 0 ]]; then
-            echo "No GitHub authentication found and no TTY to prompt."
-            echo "Set GITHUB_TOKEN/GH_TOKEN or run 'gh auth login' beforehand."
+            log "No GitHub authentication found and no TTY to prompt."
+            log "Set GITHUB_TOKEN/GH_TOKEN or run 'gh auth login' beforehand."
             exit 1
         fi
         # Method 3: Interactive authentication
-        echo "No GitHub authentication found."
-        echo ""
-        echo "Choose authentication method:"
-        echo "1. Enter Personal Access Token (recommended for automation)"
-        echo "2. Interactive browser login"
-        echo "3. Show token setup help"
-        echo "4. Exit"
+        log "No GitHub authentication found."
+        log ""
+        log "Choose authentication method:"
+        log "1. Enter Personal Access Token (recommended for automation)"
+        log "2. Interactive browser login"
+        log "3. Show token setup help"
+        log "4. Exit"
         read -r -p "Choice (1-4): " choice
 
         case $choice in
             1)
                 read -r -s -p "Enter GitHub Personal Access Token: " token
-                echo ""
+                log ""
                 if printf %s "$token" | gh auth login --with-token "${gh_auth_args[@]}" 2>/dev/null; then
-                    echo "✓ Token authentication successful"
+                    log "✓ Token authentication successful"
                 else
-                    echo "✗ Token authentication failed"
-                    show_token_help
+                    log "✗ Token authentication failed"
+                    show_token_help >&2
                     exit 1
                 fi
                 ;;
             2)
                 if gh auth login "${gh_auth_args[@]}"; then
-                    echo "✓ Interactive authentication successful"
+                    log "✓ Interactive authentication successful"
                 else
-                    echo "✗ Interactive authentication failed"
+                    log "✗ Interactive authentication failed"
                     exit 1
                 fi
                 ;;
             3)
-                show_token_help
+                show_token_help >&2
                 exit 0
                 ;;
             4)
-                echo "Authentication required. Exiting."
+                log "Authentication required. Exiting."
                 exit 1
                 ;;
             *)
-                echo "Invalid choice"
+                log "Invalid choice"
                 exit 1
                 ;;
         esac
@@ -389,12 +389,12 @@ local temp_auth=false
 
     # Final verification (uniform)
     if ! gh api "${gh_auth_args[@]}" user >/dev/null 2>&1; then
-        echo "Error: GitHub authentication verification failed"
+        log "Error: GitHub authentication verification failed"
         exit 1
     fi
     local user
     if user=$(gh api "${gh_auth_args[@]}" user -q '.login' 2>/dev/null); then
-        echo "✓ Authenticated as: $user"
+        log "✓ Authenticated as: $user"
     fi
 }
 
@@ -402,14 +402,14 @@ local temp_auth=false
 auto_detect_pr() {
     local current_branch
     if ! current_branch=$(git branch --show-current 2>/dev/null); then
-        echo "Error: Could not determine current git branch."
-        echo "Make sure you're in a Git repository."
+        log "Error: Could not determine current git branch."
+        log "Make sure you're in a Git repository."
         exit 1
     fi
 
     if [[ -z "$current_branch" ]]; then
-        echo "Error: No current branch detected (you might be in detached HEAD state)."
-        echo "Please specify PR number explicitly or checkout a branch."
+        log "Error: No current branch detected (you might be in detached HEAD state)."
+        log "Please specify PR number explicitly or checkout a branch."
         exit 1
     fi
 
@@ -421,15 +421,15 @@ auto_detect_pr() {
     if [[ "$GITHUB_HOST" == "github.com" ]]; then
         # For github.com, don't use --hostname flag
         if ! pr_data=$(gh pr list --head "$current_branch" --json number --limit 1 2>/dev/null); then
-            echo "Error: Failed to search for PR associated with branch '$current_branch'."
-            echo "Make sure you're authenticated and the branch has an associated PR."
+            log "Error: Failed to search for PR associated with branch '$current_branch'."
+            log "Make sure you're authenticated and the branch has an associated PR."
             exit 1
         fi
     else
         # For GitHub Enterprise, use --hostname
         if ! pr_data=$(gh pr list --hostname "$GITHUB_HOST" --head "$current_branch" --json number --limit 1 2>/dev/null); then
-            echo "Error: Failed to search for PR associated with branch '$current_branch'."
-            echo "Make sure you're authenticated and the branch has an associated PR."
+            log "Error: Failed to search for PR associated with branch '$current_branch'."
+            log "Make sure you're authenticated and the branch has an associated PR."
             exit 1
         fi
     fi
@@ -437,19 +437,19 @@ auto_detect_pr() {
     # Extract PR number from the response
     local detected_pr
     if ! detected_pr=$(echo "$pr_data" | jq -r '.[0].number // empty' 2>/dev/null); then
-        echo "Error: Failed to parse PR data from GitHub API response."
+        log "Error: Failed to parse PR data from GitHub API response."
         exit 1
     fi
 
     if [[ -z "$detected_pr" || "$detected_pr" == "null" ]]; then
-        echo "Error: No PR found for branch '$current_branch'."
-        echo "Please ensure:"
-        echo "  1. The branch has an associated Pull Request"
-        echo "  2. You have proper permissions to access the repository"
-        echo "  3. You're authenticated with GitHub CLI"
-        echo ""
-        echo "Alternatively, specify the PR number explicitly:"
-        echo "  $0 <PR_NUMBER> [FORMAT]"
+        log "Error: No PR found for branch '$current_branch'."
+        log "Please ensure:"
+        log "  1. The branch has an associated Pull Request"
+        log "  2. You have proper permissions to access the repository"
+        log "  3. You're authenticated with GitHub CLI"
+        log ""
+        log "Alternatively, specify the PR number explicitly:"
+        log "  $0 <PR_NUMBER> [FORMAT]"
         exit 1
     fi
 
@@ -462,17 +462,17 @@ detect_repo() {
     if [[ "$GITHUB_HOST" == "github.com" ]]; then
         # For github.com, don't use --hostname flag as it's not supported in all versions
         if ! REPO=$(gh repo view --json owner,name -q '.owner.login + "/" + .name' 2>/dev/null); then
-            echo "Error: Could not detect GitHub repository."
-            echo "Make sure you're in a Git repository with $GITHUB_HOST remote."
-            echo "Or the repository exists on the specified GitHub instance."
+            log "Error: Could not detect GitHub repository."
+            log "Make sure you're in a Git repository with $GITHUB_HOST remote."
+            log "Or the repository exists on the specified GitHub instance."
             exit 1
         fi
     else
         # For GitHub Enterprise, use --hostname if supported
         if ! REPO=$(gh repo view --hostname "$GITHUB_HOST" --json owner,name -q '.owner.login + "/" + .name' 2>/dev/null); then
-            echo "Error: Could not detect GitHub repository."
-            echo "Make sure you're in a Git repository with $GITHUB_HOST remote."
-            echo "Or the repository exists on the specified GitHub instance."
+            log "Error: Could not detect GitHub repository."
+            log "Make sure you're in a Git repository with $GITHUB_HOST remote."
+            log "Or the repository exists on the specified GitHub instance."
             exit 1
         fi
     fi
@@ -482,7 +482,7 @@ detect_repo() {
 # Validate PR number
 validate_pr() {
     if ! [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]; then
-        echo "Error: PR number must be a positive integer, got: $PR_NUMBER"
+        log "Error: PR number must be a positive integer, got: $PR_NUMBER"
         exit 1
     fi
 
@@ -490,13 +490,13 @@ validate_pr() {
     if [[ "$GITHUB_HOST" == "github.com" ]]; then
         # For github.com, don't use --hostname flag as it's not supported in all versions
         if ! gh pr view "$PR_NUMBER" --json number &>/dev/null; then
-            echo "Error: PR #$PR_NUMBER not found in repository $REPO"
+            log "Error: PR #$PR_NUMBER not found in repository $REPO"
             exit 1
         fi
     else
         # For GitHub Enterprise, use --hostname if supported
         if ! gh pr view "$PR_NUMBER" --hostname "$GITHUB_HOST" --json number &>/dev/null; then
-            echo "Error: PR #$PR_NUMBER not found in repository $REPO"
+            log "Error: PR #$PR_NUMBER not found in repository $REPO"
             exit 1
         fi
     fi
@@ -557,8 +557,8 @@ get_pr_comments() {
     fi
 
     if ! pages=$(gh api graphql "${gh_args[@]}" -f query="$graphql_query" 2>/dev/null); then
-        echo "Error: Failed to fetch PR comments via GraphQL. Check your permissions and network connection."
-        echo "Debug: GraphQL query failed. Trying to get error details..."
+        log "Error: Failed to fetch PR comments via GraphQL. Check your permissions and network connection."
+        log "Debug: GraphQL query failed. Trying to get error details..."
         gh api graphql "${gh_args[@]}" -f query="$graphql_query"
         exit 1
     fi

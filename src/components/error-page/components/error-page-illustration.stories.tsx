@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { withErrorPageFrame } from '@stories/error-page-decorators';
+import withErrorPageFrame from '@stories/error-page-decorators';
 
 import ErrorPageIllustration from './error-page-illustration';
 

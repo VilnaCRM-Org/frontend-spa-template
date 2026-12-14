@@ -1,7 +1,9 @@
-import type { Preview } from '@storybook/react-webpack5';
-import type { ViewportMap } from 'storybook/viewport';
-import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
+import type { Preview } from '@storybook/react-webpack5';
+import type { JSX } from 'react';
+import type { ViewportMap } from 'storybook/viewport';
+
 import i18next from '../src/i18n';
 import theme from '../src/styles/theme';
 import '../src/styles/fonts.css';
@@ -56,14 +58,14 @@ const preview: Preview = {
     viewport: { value: 'lg', isRotated: false },
   },
   loaders: [
-    async () => {
+    async (): Promise<Record<string, never>> => {
       await i18nInitPromise;
       document.documentElement.lang = i18next.language;
       return {};
     },
   ],
   decorators: [
-    (Story) => (
+    (Story): JSX.Element => (
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Story />

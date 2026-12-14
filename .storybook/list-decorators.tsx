@@ -8,7 +8,6 @@ export function withStoryList(width: number): Decorator {
     const listWidth: unknown = parameters['listWidth'];
     return (
       <ol
-        role="list"
         style={{
           width: typeof listWidth === 'number' ? listWidth : width,
           margin: 24,

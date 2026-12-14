@@ -221,7 +221,7 @@ const checkTemplate = (root: string, policy: AdrPolicy): DocsViolation[] => {
 };
 
 /** Validate every ADR, the index, and the template against the policy (issue #122). */
-export const lintAdrs = (
+const lintAdrs = (
   root: string,
   policy: AdrPolicy,
   tracked?: readonly string[]
@@ -241,3 +241,5 @@ export const lintAdrs = (
 
   return [...perFile, ...checkIndex(root, names, policy), ...checkTemplate(root, policy)];
 };
+
+export default lintAdrs;

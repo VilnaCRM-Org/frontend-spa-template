@@ -18,10 +18,11 @@ setup() {
 printf 'make %s\n' "$*" >> "${COMMAND_LOG:?}"
 for target in "$@"; do
   case "$target" in
-    format|fmt-prettier)
+    fmt-prettier)
       for file in *.txt; do printf 'formatted\n' >> "$file"; done
       ;;
     lint-commit-message)
+      printf 'stdin %s\n' "$(cat)" >> "${COMMAND_LOG:?}"
       [ "${LINT_REJECTS:-0}" = 1 ] && exit 1
       ;;
   esac
@@ -31,8 +32,7 @@ STUB
   cat > "$STUB_BIN_DIR/bunx" <<'STUB'
 #!/usr/bin/env bash
 printf 'bunx %s\n' "$*" >> "${COMMAND_LOG:?}"
-[ "${LINT_REJECTS:-0}" = 1 ] && exit 1
-exit 0
+exit 1
 STUB
   chmod +x "$STUB_BIN_DIR/make" "$STUB_BIN_DIR/bunx"
 }
@@ -67,8 +67,11 @@ run_hook() {
   git -C "$REPO_DIR" diff --cached -- tracked.txt | grep -q '^+formatted$'
   [ -z "$(git -C "$REPO_DIR" diff --name-only -- tracked.txt)" ]
   [ -z "$(git -C "$REPO_DIR" diff --cached --name-only -- scratch.txt)" ]
+  assert_log_contains 'make ensure-dev fmt-prettier'
   assert_log_contains 'make lint'
   assert_log_contains 'make test-unit-all'
+  run grep -E '^make (.* )?format( |$)' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
 }
 
 @test "pre-commit stops before the unit suite when lint fails" {
@@ -94,6 +97,11 @@ STUB
   run_hook commit-msg "$BATS_TEST_TMPDIR/msg"
 
   [ "$status" -eq 0 ]
+  assert_log_contains 'make -s ensure-dev'
+  assert_log_contains 'make -s lint-commit-message'
+  assert_log_contains 'stdin feat(#1): add a thing'
+  run grep -F 'bunx' "$COMMAND_LOG"
+  [ "$status" -ne 0 ]
 }
 
 @test "commit-msg propagates the commit linter's rejection" {
@@ -102,4 +110,6 @@ STUB
   LINT_REJECTS=1 run_hook commit-msg "$BATS_TEST_TMPDIR/msg"
 
   [ "$status" -ne 0 ]
+  assert_log_contains 'make -s lint-commit-message'
+  assert_log_contains 'stdin not conventional'
 }

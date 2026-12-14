@@ -8,7 +8,8 @@
  * images from that origin, so the same container start that renders it into the HTML shell also
  * allows it in connect-src and img-src here. The served file is always rendered from the immutable
  * baseline the image ships, never from the previous start's output, so an override that is changed
- * or cleared between restarts leaves no stale origin behind. Everything else in the baseline stays byte-identical.
+ * or cleared between restarts leaves no stale origin behind. Everything else in the baseline
+ * stays byte-identical.
  *
  * Run by scripts/docker-entrypoint.sh after render-app-config.js; also runnable directly:
  *   node scripts/render-security-headers.js <baseline serve.json> [<served serve.json>]

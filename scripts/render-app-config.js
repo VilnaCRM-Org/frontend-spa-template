@@ -117,7 +117,8 @@ function parseExistingConfig(json) {
     parsed = JSON.parse(json);
   } catch (error) {
     throw new Error(
-      `the #${CONFIG_ELEMENT_ID} block does not contain valid JSON: ${error.message}`
+      `the #${CONFIG_ELEMENT_ID} block does not contain valid JSON: ${error.message}`,
+      { cause: error }
     );
   }
 

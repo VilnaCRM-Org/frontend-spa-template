@@ -79,7 +79,7 @@ const readDoc = (absolute: string): string | null => {
  * Every module must ship a README describing its purpose and public surface, so a module can
  * never be added undocumented (issue #122).
  */
-export const checkDocCoverage = (root: string, policy: ModuleDocsPolicy): DocsViolation[] => {
+const checkDocCoverage = (root: string, policy: ModuleDocsPolicy): DocsViolation[] => {
   // A policy edit must not be able to point the required file outside the module directory.
   if (policy.requiredFile !== basename(policy.requiredFile) || policy.requiredFile.includes('..')) {
     throw new Error(
@@ -127,3 +127,5 @@ export const checkDocCoverage = (root: string, policy: ModuleDocsPolicy): DocsVi
     })
   );
 };
+
+export default checkDocCoverage;

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -98,6 +99,13 @@ export const FEATURE_FILES: ScaffoldFile[] = [
     template: 'tests/unit/repository-impl.test.ts.hbs',
     path: `${UNIT_ROOT}/repositories/{{feature}}-repository-impl.test.ts`,
   },
+  { template: 'tests/unit/page.test.tsx.hbs', path: `${UNIT_ROOT}/{{feature}}-page.test.tsx` },
+  {
+    template: 'tests/unit/panel.test.tsx.hbs',
+    path: `${UNIT_ROOT}/components/{{feature}}-panel.test.tsx`,
+  },
+  { template: 'tests/unit/routes.test.ts.hbs', path: `${UNIT_ROOT}/routes/index.test.ts` },
+  { template: 'tests/unit/stores.test.ts.hbs', path: `${UNIT_ROOT}/stores/index.test.ts` },
   { template: 'tests/e2e/feature.spec.ts.hbs', path: `${E2E_ROOT}/{{feature}}.spec.ts` },
 ];
 
@@ -113,6 +121,7 @@ const FILLED_FEATURE_FOLDERS = [
 ];
 
 const MAX_LINE_LENGTH = 100;
+const MERGED_CATALOG = join('src', 'i18n', 'localization.json');
 const LINTABLE = ['.ts', '.tsx'];
 
 export function loadModuleShape(root: string = process.cwd()): ModuleShape {
@@ -285,6 +294,7 @@ function instructions(module: string, feature: string, registrar: string, routes
     '',
     `The spec tests/e2e/modules/${module}/features/${feature}/${feature}.spec.ts ships live`,
     '(the suite bans skipped tests) and fails until that route line is added.',
+    'src/i18n/localization.json was regenerated to include the new catalog.',
     'Then run: make format && make lint && make test-unit-all',
     '',
   ].join('\n');
@@ -352,6 +362,17 @@ function guarded<T>(ctx: ScaffoldContext, undo: Undo, step: () => T): () => T {
   };
 }
 
+function regenerateCatalog(root: string): void {
+  execFileSync(
+    process.execPath,
+    [join(root, 'scripts', 'ci', 'check-i18n-parity.mjs'), '--write'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    }
+  );
+}
+
 // The whole body is guarded, not just the formatting: writing the closing instructions can
 // fail too (a closed or broken stdout), and that must not strand a generated tree either.
 async function finalize(
@@ -361,6 +382,7 @@ async function finalize(
   undo: Undo
 ): Promise<string> {
   try {
+    regenerateCatalog(ctx.root);
     await formatGenerated(ctx.root, paths);
     assertLineLength(ctx.root, paths);
     const registrar = `${ctx.camel(data.module)}Registrar`;
@@ -377,6 +399,7 @@ export default function plopfile(plop: NodePlopAPI): void {
   const root = plop.getPlopfilePath();
   const shape = loadModuleShape(root);
   const codeownersPath = join(root, '.github', 'CODEOWNERS');
+  const catalogPath = join(root, MERGED_CATALOG);
   const camel = plop.getHelper('camelCase') as (input: string) => string;
   const pascal = plop.getHelper('pascalCase') as (input: string) => string;
   const constant = plop.getHelper('constantCase') as (input: string) => string;
@@ -450,7 +473,7 @@ export default function plopfile(plop: NodePlopAPI): void {
           `tests/unit/modules/${data.module}`,
           `tests/e2e/modules/${data.module}`,
         ],
-        files: { [codeownersPath]: codeowners },
+        files: { [codeownersPath]: codeowners, [catalogPath]: readFileSync(catalogPath, 'utf8') },
       };
       return [
         guarded(ctx, undo, () => writeGenerated(ctx, [...MODULE_FILES, ...FEATURE_FILES], data)),
@@ -505,7 +528,11 @@ export default function plopfile(plop: NodePlopAPI): void {
           `tests/unit/modules/${data.module}/features/${data.feature}`,
           `tests/e2e/modules/${data.module}/features/${data.feature}`,
         ],
-        files: { [tokensPath]: config.tokens, [diPath]: config.di },
+        files: {
+          [tokensPath]: config.tokens,
+          [diPath]: config.di,
+          [catalogPath]: readFileSync(catalogPath, 'utf8'),
+        },
       };
       return [
         guarded(ctx, undo, () => writeGenerated(ctx, FEATURE_FILES, data)),

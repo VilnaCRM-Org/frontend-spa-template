@@ -23,7 +23,7 @@ const readJson = (path: string): unknown => {
   try {
     return JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${path} is not valid JSON: ${String(error)}`);
+    throw new Error(`${path} is not valid JSON: ${String(error)}`, { cause: error });
   }
 };
 

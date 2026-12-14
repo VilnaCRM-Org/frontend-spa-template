@@ -1,6 +1,9 @@
 # `example` module
 
-Scaffolded with `make new-module name=example feature=example-list`. This document is
+Scaffolded with `make new-module name=example feature=example-list`; every file is that
+generator's output except the hand edits named in
+`tests/unit/tooling/example-module-generated.test.ts`, which fails when the two drift. This
+document is
 the **public API contract** for the module: what other modules and the app shell may
 import, and how the boundary is machine-enforced (issue #107).
 

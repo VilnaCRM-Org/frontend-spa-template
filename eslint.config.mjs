@@ -450,6 +450,11 @@ const componentDiGateIgnores = [
   'src/routes/route-mapper.tsx',
   'src/index.tsx',
 ];
+const runtimeImageScripts = [
+  'scripts/render-app-config.js',
+  'scripts/render-security-headers.js',
+  'scripts/security-headers.js',
+];
 const storyGlobs = ['**/*.stories.js', '**/*.stories.jsx', '**/*.stories.ts', '**/*.stories.tsx'];
 
 // Issue #136 (section E): the curated eslint-plugin-sonarjs bug-pattern set. The plugin's
@@ -604,12 +609,8 @@ export default [
       'stryker.config.mjs',
       'stryker.shard.config.mjs',
       '.stryker-tmp/**',
-      '.storybook/**',
       'storybook-static/**',
       'eslint.config.mjs',
-      'memlab/**',
-      'scripts/**',
-      'checkNodeVersion.js',
       'out/**',
       'docker/**',
       'playwright-report/**',
@@ -914,6 +915,32 @@ export default [
       'no-eval': 'error',
       'no-implied-eval': 'error',
       'no-new-func': 'error',
+    },
+  },
+
+  // Repository CLIs under scripts/: the code-execution sinks are banned everywhere, because a
+  // CLI that evaluates a string runs whatever reached it. The scripts the production image
+  // ships and runs at container start read deploy-time environment variables to render the
+  // served HTML shell and its CSP, so they also carry the ReDoS and unsanitized-sink rules
+  // the src/ block applies. JSX never appears there, so `react/no-danger` does not apply.
+  {
+    files: ['scripts/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.cjs', 'scripts/**/*.ts'],
+    ignores: ['**/*.d.ts'],
+    plugins: { security },
+    rules: {
+      'security/detect-eval-with-expression': 'error',
+      'no-eval': 'error',
+      'no-implied-eval': 'error',
+      'no-new-func': 'error',
+    },
+  },
+  {
+    files: runtimeImageScripts,
+    plugins: { 'no-unsanitized': noUnsanitized, security },
+    rules: {
+      'no-unsanitized/method': 'error',
+      'no-unsanitized/property': 'error',
+      'security/detect-unsafe-regex': 'error',
     },
   },
 
@@ -1305,6 +1332,21 @@ export default [
       // to Playwright's, so a committed `it.only` would silently shrink the CI suite.
       'jest/no-focused-tests': 'error',
       'jest/no-conditional-expect': 'error',
+    },
+  },
+
+  // Repository CLIs under scripts/: their console output is what they produce, and they are
+  // dev tooling, so they import devDependencies by design.
+  {
+    files: ['scripts/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.cjs', 'scripts/**/*.ts'],
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  {
+    files: ['scripts/**/*.ts'],
+    rules: {
+      'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
     },
   },
 

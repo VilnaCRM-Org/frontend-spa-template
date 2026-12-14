@@ -94,7 +94,9 @@ function parseReport(raw: string): PlaywrightReport {
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error(`Playwright report is not valid JSON: ${String(error)}`);
+    throw new Error(`Playwright report is not valid JSON: ${String(error)}`, {
+      cause: error,
+    });
   }
   if (typeof parsed !== 'object' || parsed === null || !('suites' in parsed)) {
     throw new TypeError('Playwright report has no "suites" key; refusing to gate vacuously.');

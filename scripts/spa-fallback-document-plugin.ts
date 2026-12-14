@@ -15,7 +15,7 @@ export const SPA_FALLBACK_DOCUMENT = '404.html';
  */
 export const pluginSpaFallbackDocument = (): RsbuildPlugin => ({
   name: 'crm:spa-fallback-document',
-  setup(api) {
+  setup(api): void {
     api.onAfterBuild(() => {
       const { distPath } = api.context;
       copyFileSync(join(distPath, SPA_SHELL_DOCUMENT), join(distPath, SPA_FALLBACK_DOCUMENT));

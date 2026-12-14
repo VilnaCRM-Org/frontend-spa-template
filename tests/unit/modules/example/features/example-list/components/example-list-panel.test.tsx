@@ -23,7 +23,7 @@ async function renderPanel(
 }
 
 describe('ExampleListPanel', () => {
-  it('renders one list item per example, titled and in order', async () => {
+  it('renders one list item per entry, titled and in order', async () => {
     const items = [
       { id: buildToken(), title: buildToken() },
       { id: buildToken(), title: buildToken() },
@@ -41,7 +41,7 @@ describe('ExampleListPanel', () => {
     expect(screen.getByRole('heading', { level: 1, name: copy.title })).toBeInTheDocument();
   });
 
-  it('announces the loading status and renders no list item while the examples load', async () => {
+  it('announces the loading status and renders no list item while the items load', async () => {
     await renderPanel([], { isLoading: true });
 
     expect(screen.getAllByText(copy.loading).length).toBeGreaterThan(0);

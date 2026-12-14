@@ -21,23 +21,23 @@ export interface BaselineTestFile {
 
 /** A mutant entry; only the test references are rewritten, every other field is kept. */
 export interface BaselineMutant {
+  [field: string]: unknown;
   coveredBy?: string[];
   killedBy?: string[];
-  [field: string]: unknown;
 }
 
 /** A mutated source file entry. */
 export interface BaselineFile {
+  [field: string]: unknown;
   source?: string;
   mutants: BaselineMutant[];
-  [field: string]: unknown;
 }
 
 /** The parts of a Stryker JSON report the baseline reads and writes. */
 export interface BaselineReport {
+  [field: string]: unknown;
   files: Record<string, BaselineFile>;
   testFiles?: Record<string, BaselineTestFile>;
-  [field: string]: unknown;
 }
 
 /** What the union kept, for the job log. */

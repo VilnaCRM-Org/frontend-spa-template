@@ -31,8 +31,7 @@ const config: StorybookConfig = {
     REACT_APP_FALLBACK_LANGUAGE: process.env.REACT_APP_FALLBACK_LANGUAGE ?? 'uk',
   }),
   webpackFinal: async (config) => {
-    config.module = config.module || {};
-    const rules = (config.module.rules || []).map((rule) =>
+    const rules = (config.module?.rules || []).map((rule) =>
       handlesSvg(rule)
         ? {
             ...rule,
@@ -40,7 +39,6 @@ const config: StorybookConfig = {
           }
         : rule
     );
-    config.module.rules = rules;
 
     rules.push(
       {
@@ -75,17 +73,19 @@ const config: StorybookConfig = {
       }
     );
 
-    config.resolve = config.resolve || {};
-    config.resolve.extensions = Array.from(
-      new Set([...(config.resolve.extensions || []), '.ts', '.tsx'])
-    );
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      '@': path.resolve(import.meta.dirname, '../src'),
-      '@stories': import.meta.dirname,
+    return {
+      ...config,
+      module: { ...config.module, rules },
+      resolve: {
+        ...config.resolve,
+        extensions: Array.from(new Set([...(config.resolve?.extensions || []), '.ts', '.tsx'])),
+        alias: {
+          ...config.resolve?.alias,
+          '@': path.resolve(import.meta.dirname, '../src'),
+          '@stories': import.meta.dirname,
+        },
+      },
     };
-
-    return config;
   },
   docs: {},
 };

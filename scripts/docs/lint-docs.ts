@@ -5,12 +5,12 @@ import { resolve } from 'node:path';
 import { reportViolations } from '../ci/violation-table';
 
 import { detectAdrDrift } from './adr-drift';
-import { lintAdrs } from './adr-linter';
-import { checkDocCoverage } from './doc-coverage';
+import lintAdrs from './adr-linter';
+import checkDocCoverage from './doc-coverage';
 import { checkDocLinks } from './doc-links';
 import { checkDocReferences } from './doc-references';
 import { type DocsPolicy, type DocsViolation, loadDocsPolicy } from './docs-policy';
-import { repositoryMarkdown } from './repository-markdown';
+import repositoryMarkdown from './repository-markdown';
 
 /** Fixed repository paths; never taken from argv so the gate stays path-injection safe. */
 const ROOT = process.cwd();

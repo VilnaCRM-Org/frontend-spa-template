@@ -7,8 +7,8 @@
  * them wherever the packing puts the file.
  *
  * Stryker matches tests by file, start position and name, and resolves a mutant's `coveredBy` and
- * `killedBy` ids through the report's own `testFiles`. Each shard numbers its tests from zero, so the
- * union gives every distinct test one new id and rewrites the mutants that point at it.
+ * `killedBy` ids through the report's own `testFiles`. Each shard numbers its tests from zero, so
+ * the union gives every distinct test one new id and rewrites the mutants that point at it.
  */
 
 import { BaselineBuilder, referencedTestFiles, testFileById } from './mutation-baseline-builder';
@@ -38,7 +38,7 @@ export type {
 class CarryForwardPolicy {
   private readonly owners: ReadonlyMap<string, string>;
 
-  public constructor(
+  constructor(
     private readonly previous: BaselineReport,
     private readonly builder: BaselineBuilder,
     private readonly exists: (file: string) => boolean
@@ -92,9 +92,10 @@ function carryForward(
 }
 
 /**
- * Union this run's shard reports into one baseline, then carry forward the previous baseline's files
- * that no shard reported this time (a shard that failed or was cancelled) while their results still
- * hold. Shard reports cover disjoint files; a file reported twice keeps the first report's results.
+ * Union this run's shard reports into one baseline, then carry forward the previous baseline's
+ * files that no shard reported this time (a shard that failed or was cancelled) while their results
+ * still hold. Shard reports cover disjoint files; a file reported twice keeps the first report's
+ * results.
  */
 export function mergeBaseline(
   shardReports: readonly BaselineReport[],

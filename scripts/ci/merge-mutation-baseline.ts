@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { type BaselineReport, isBaselineReport, mergeBaseline } from './mutation-baseline';
-import { restoredBaseline } from './restored-baseline';
+import restoredBaseline from './restored-baseline';
 
 const SHARD_FILE = /^mutation-shard-\d+\.json$/;
 

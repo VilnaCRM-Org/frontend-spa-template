@@ -6,7 +6,7 @@ jest.mock('@/modules/example/features/example-list', () => ({
 }));
 
 describe('example-list route contract', () => {
-  it('lazy-loads the example list page at its path', async () => {
+  it('lazy-loads the example-list page at its path', async () => {
     const [route] = exampleListRoutes.routes;
 
     expect(exampleListRoutes.id).toBe('example.example-list');

@@ -13,7 +13,7 @@ import {
   mergeBaseline,
   sliceBaseline,
 } from '../../scripts/ci/mutation-baseline';
-import { restoredBaseline } from '../../scripts/ci/restored-baseline';
+import restoredBaseline from '../../scripts/ci/restored-baseline';
 
 function test(id: string, name: string, line = 1, column = 2): BaselineTest {
   return { id, name, location: { start: { line, column } } };

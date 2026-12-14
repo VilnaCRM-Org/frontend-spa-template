@@ -15,9 +15,9 @@ mutation-testing gate" and CLAUDE.md → "Mutation testing scope and baseline".
 
 ```bash
 make test-mutation  # full local run (heavy — prefer CI)
-make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=8  # one shard
+make test-mutation-shard MUTATION_SHARD_INDEX=0 MUTATION_SHARD_TOTAL=16  # one shard
 # add MUTATION_INCREMENTAL=1 for PR/incremental mode
-make merge-mutation-reports MUTATION_SHARD_TOTAL=8  # merge shards + enforce gate
+make merge-mutation-reports MUTATION_SHARD_TOTAL=16  # merge shards + enforce gate
 ```
 
 ## Run unit AND integration in one pass
@@ -129,11 +129,13 @@ the scope equals the shards plus the `unsharded` files (those with no runnable m
 shards alone. Never hand-maintain a second file list. The rule itself lives in
 [`CLAUDE.md`](../../../CLAUDE.md#mutation-testing-scope-and-baseline); this skill does not copy it.
 
-`shardMutateFiles` bin-packs by scored-mutant count (longest-processing-time: heaviest file to the
+`shardMutateFiles` bin-packs by **mutant-run cost** (longest-processing-time: heaviest file to the
 lightest shard) rather than slicing round-robin, because a sharded run costs whatever its
 **slowest** shard costs. Round-robin left the worst shard carrying 1.54x the mean mutant load —
-measured 7m47s against a 3m14s best — while mutant-count packing brings the spread to about
-1.15x. It stays deterministic (weight desc, path as tiebreak), so re-running one shard mutates
+measured 7m47s against a 3m14s best. A file weighs its runnable mutants plus one for the dry run,
+times a fan-out factor for the related test files Jest loads on every mutant run, and a shard
+aims to stay within 1.05x the mean runnable mutants. A file with no runnable mutant goes to no
+shard. It stays deterministic (weight desc, path as tiebreak), so re-running one shard mutates
 exactly the same files.
 
 ## Sharded incremental CI

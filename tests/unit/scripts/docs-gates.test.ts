@@ -6,8 +6,8 @@ import path from 'path';
 import { elementAt } from '@tests/utils/assert-result';
 
 import { type DriftContext, detectAdrDrift, matchesAny } from '../../../scripts/docs/adr-drift';
-import { lintAdrs } from '../../../scripts/docs/adr-linter';
-import { checkDocCoverage } from '../../../scripts/docs/doc-coverage';
+import lintAdrs from '../../../scripts/docs/adr-linter';
+import checkDocCoverage from '../../../scripts/docs/doc-coverage';
 import { checkDocLinks, isRemoteTarget } from '../../../scripts/docs/doc-links';
 import {
   checkDocReferences,
@@ -30,7 +30,7 @@ import {
   slugify,
   stripFencedBlocks,
 } from '../../../scripts/docs/markdown';
-import { repositoryMarkdown } from '../../../scripts/docs/repository-markdown';
+import repositoryMarkdown from '../../../scripts/docs/repository-markdown';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const docsPolicyPath = path.join(repoRoot, 'config/docs-policy.json');

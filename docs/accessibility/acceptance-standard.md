@@ -19,17 +19,17 @@ automatically and are part of the definition of done below.
 | Keyboard       | Playwright               | `make test-a11y-e2e`               |
 | Category score | Lighthouse               | `performance testing`, second line |
 
-The component lane calls [`expectNoA11yViolations`][component-helper] over the `UI*` components and
-pages listed in [`tests/unit/a11y/`][unit] and also runs inside `make test-unit-all`. The route lane
-calls [`expectNoAxeViolations`][route-helper] on every route in `src/routes/route-paths.ts` in
-Chromium, Firefox and WebKit, and the keyboard lane uses [`expectTabOrder`][keyboard-helper] to
-assert tab order, `:focus-visible`, a visible focus change and Space/Enter activation; the same
-helper's `expectArrowKeyWalk` walks a roving-focus menu with ArrowDown/ArrowUp (wrapping), Home
-and End, for a module that adds one. Both Playwright
-lanes ride the `accessibility testing` check. Lighthouse keeps its 0.95 desktop / 0.90 mobile
-accessibility scores on every page listed in `lighthouse/constants.js` (home, the example page,
-the legal pages, the error pages and the catch-all 404 probed at `/definitely-not-a-route`) as a
-second signal, not the primary gate.
+The component lane calls [`expectNoA11yViolations`][component-helper] over the `UI*` components
+and pages listed in [`tests/unit/a11y/`][unit] and also runs inside `make test-unit-all`. The
+route lane calls [`expectNoAxeViolations`][route-helper] on every route in
+`src/routes/route-paths.ts` in Chromium, Firefox and WebKit, and the keyboard lane uses
+[`expectTabOrder`][keyboard-helper] to assert tab order, `:focus-visible`, a visible focus change
+and Space/Enter activation. Both Playwright lanes ride
+the `accessibility testing` check. Lighthouse keeps its 0.95 accessibility floor on desktop and
+mobile (set in `lighthouse/lighthouserc.desktop.js` and `lighthouse/lighthouserc.mobile.js`) on
+every page listed in `lighthouse/constants.js` (home, the example page, the legal pages, the error
+pages and the catch-all 404 probed at `/definitely-not-a-route`) as a second signal, not the
+primary gate.
 
 The **rule set** is one constant, [`WCAG_AA_TAGS`][config] = `wcag2a`, `wcag2aa`, `wcag21a`,
 `wcag21aa`, `wcag22aa`; both axe layers import it and no test re-declares it. axe-core tags no

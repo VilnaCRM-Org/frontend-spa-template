@@ -401,20 +401,21 @@ every file in the mutate scope produces scored mutants — unsharded files hold 
 (re-export barrels, token modules, route maps), and a sharded file whose only mutants are static is
 skipped by `ignoreStatic`.
 
-**The merge is ownership-authoritative.** Shard membership is packed by mutant count, so editing a
-file can move it to a different shard. Each shard slices the shared baseline to the files it owns,
-so its report should hold no other file; a report that does carry one (an unsliced or stale
-incremental file) would keep a moved file's old result. Merging on "first occurrence wins" would
-then let a status decided against different source outrank the shard that actually re-ran the file.
+**The merge is ownership-authoritative.** Shard membership is packed by mutant-run cost (runnable
+mutants plus one, times a related-test fan-out factor), so editing a file can move it to a
+different shard. Each shard slices the shared baseline to the files it owns, so its report should
+hold no other file; a report that does carry one (an unsliced or stale incremental file) would
+keep a moved file's old result. Merging on "first occurrence wins" would then let a status decided
+against different source outrank the shard that actually re-ran the file.
 `merge-mutation-reports.ts` therefore rebuilds the same packing through the same
 `packMutateShards` the shard config slices, keeps each file only from the shard that owns it, and
 reports how many stale results it dropped. It also fails when a sharded file is missing from its
 owner's report: that means the merge packed the scope differently from the shards, and keeping
 only owned files would then silently score fewer files than the scope holds. The files the packing
 leaves to no shard stay in its view as `unsharded`: they have no owner, so a result a stale
-incremental report still carries for one is discarded, and the merge prints how many there are.
-Do not "fix" a disagreement between shards by re-running until the ordering favours the answer
-you want.
+incremental report still carries for one is discarded, and the merge prints how many there are. Do
+not "fix" a disagreement between shards by re-running until the ordering favours the answer you
+want.
 
 **One incremental baseline, sliced per shard (issue #409).** The merge job runs
 `make merge-mutation-baseline`, which unions the shard reports into one Stryker incremental report
@@ -1173,6 +1174,7 @@ only for a direct host run, where you must supply the binary yourself.
 - Exit points: `> 3`
 - Function LLOC / PLOC / SLOC: `> 10 / 40 / 45`
 - File LLOC / PLOC / SLOC: `> 120 / 300 / 350`
+- Functions / closures / total per file: `> 10 / 6 / 15`
 - Halstead volume / bugs: function `> 1000 / 0.35`, file `> 8000 / 1.58`
 - Maintainability Index Visual Studio: `< 20`
 - Class WMC / NPM / NPA / COA / CDA: `> 30 / 8 / 2 / 0.60 / 0.25`
@@ -1981,8 +1983,13 @@ The allowed folder names live in **one** place,
 which both the generator and `.dependency-cruiser.js` read;
 `tests/unit/tooling/module-shape.test.ts`
 fails if a second copy ever appears. `make verify-scaffold` (CI check `scaffold`) generates a
-throwaway module, runs the static gates against it, then removes it — so the templates cannot
-silently drift from the policy. Full reference: [`docs/scaffolding.md`](docs/scaffolding.md).
+throwaway module, runs the static gates and the module's own unit suite at 100 % coverage
+against it, then removes it and restores CODEOWNERS and the merged i18n catalog — so the
+templates cannot silently drift from the policy. The generator regenerates
+`src/i18n/localization.json` itself, and the
+[`example-module-generated` test](tests/unit/tooling/example-module-generated.test.ts)
+pins `src/modules/example` to the templates' output plus a named list of hand edits.
+Full reference: [`docs/scaffolding.md`](docs/scaffolding.md).
 
 Repeated generation stays DRY under the zero-tolerance jscpd gate because the shared loading
 state machine lives in `src/hooks/use-async-list.ts` and the shared section chrome (heading,

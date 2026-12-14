@@ -6,7 +6,7 @@ import type { DocsScanPolicy } from './docs-policy';
 import { listMarkdownFiles, toRepoPath } from './markdown';
 
 /** Static inventory only: architecture drift still requires real Git history. */
-export const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string[] => {
+const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string[] => {
   // DinD copies source without .git. Existing metadata, even a broken worktree
   // file or dangling symlink, must not turn a Git failure into an archive scan.
   if (lstatSync(resolve(root, '.git'), { throwIfNoEntry: false }) === undefined) {
@@ -55,3 +55,5 @@ export const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string
   }
   return present;
 };
+
+export default repositoryMarkdown;

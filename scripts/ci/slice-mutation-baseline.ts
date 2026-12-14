@@ -2,8 +2,8 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { sliceBaseline } from './mutation-baseline';
-import { restoredBaseline } from './restored-baseline';
 import { shardMutateFiles } from './mutation-scope.mjs';
+import restoredBaseline from './restored-baseline';
 
 /** Fixed path; never taken from argv so it stays path-injection safe. */
 const BASELINE = resolve(process.cwd(), 'reports', 'mutation-baseline.json');
@@ -31,8 +31,8 @@ if (baseline !== undefined) {
   const slice = sliceBaseline(baseline, files);
   writeFileSync(incrementalFile, JSON.stringify(slice));
   console.log(
-    `Shard ${index} of ${total}: ${Object.keys(slice.files).length} of its ${files.length} file(s) ` +
-      `have reusable results in the baseline.`
+    `Shard ${index} of ${total}: ${Object.keys(slice.files).length} of its ` +
+      `${files.length} file(s) have reusable results in the baseline.`
   );
 } else {
   rmSync(incrementalFile, { force: true });

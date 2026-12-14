@@ -163,7 +163,7 @@ export const loadDocsPolicy = (path: string): DocsPolicy => {
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error(`${path} is not valid JSON: ${String(error)}`);
+    throw new Error(`${path} is not valid JSON: ${String(error)}`, { cause: error });
   }
   return parseDocsPolicy(parsed, path);
 };

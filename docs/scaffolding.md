@@ -47,7 +47,7 @@ src/modules/<module>/
 │   ├── types/…                   # type-only files (issue #88)
 │   └── assets/, data-providers/, transformers/, utils/   # kept by an empty .gitignore
 └── hooks/, lib/, store/, transformers/, types/, utils/   # kept by an empty .gitignore
-tests/unit/modules/<module>/features/<feature>/…   # hook + repository suites
+tests/unit/modules/<module>/features/<feature>/…   # hook, repository, page, panel, routes, stores
 tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton
 .github/CODEOWNERS                                 # one appended ownership line
 ```
@@ -103,8 +103,15 @@ second copy of these lists, or if the generator emits a folder the policy does n
 
 `make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, runs
 `lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`, `lint-md`, `lint-prettier` and
-`lint-metrics` against the generated tree, then deletes every generated path and restores
-`.github/CODEOWNERS`. It fails if the templates drift from any of those configs.
+`lint-metrics` against the generated tree, then runs the module's own unit suite with coverage
+collected from the generated `src/modules/<module>/` tree at the 100 % threshold. It then deletes
+every generated path and restores `.github/CODEOWNERS` and `src/i18n/localization.json`. It
+fails if the templates drift from any of those configs or emit code their own tests leave
+uncovered.
+
+The generator regenerates `src/i18n/localization.json` (`check-i18n-parity.mjs --write`)
+as its first finishing step, because the new feature's `en`/`uk` catalog makes the merged
+catalog stale the moment the files land.
 
 Because the dev container runs as root, the generated files are root-owned on the host; the
 cleanup therefore runs inside the same container. Override the gate list with

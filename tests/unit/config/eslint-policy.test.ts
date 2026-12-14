@@ -452,3 +452,70 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     });
   });
 });
+
+describe('ESLint coverage of repository tooling', () => {
+  const lintedProbes = [
+    'scripts/render-app-config.js',
+    'scripts/ci/check-flakes.ts',
+    'scripts/ci/gate-ratchet/extractors.mjs',
+    'scripts/docs/lint-docs.ts',
+    'scripts/spa-fallback-document-plugin.ts',
+    '.storybook/main.ts',
+    '.storybook/preview.tsx',
+  ];
+  const probeScript = `
+    import { ESLint } from 'eslint';
+    const eslint = new ESLint({ cwd: process.cwd() });
+    const files = JSON.parse(process.argv[1]);
+    const result = {};
+    for (const file of files) {
+      const ignored = await eslint.isPathIgnored(file);
+      const config = ignored ? null : await eslint.calculateConfigForFile(file);
+      result[file] = { ignored, rules: config ? config.rules : {} };
+    }
+    process.stdout.write(JSON.stringify(result));
+  `;
+  const resolved: Record<string, { ignored: boolean; rules: Record<string, unknown> }> = JSON.parse(
+    execFileSync('node', ['--input-type=module', '-e', probeScript, JSON.stringify(lintedProbes)], {
+      encoding: 'utf8',
+      maxBuffer: 1024 * 1024 * 16,
+    })
+  );
+  const probe = (file: string): { ignored: boolean; rules: Record<string, unknown> } => {
+    const entry = resolved[file];
+    if (!entry) {
+      throw new Error(`No ESLint probe result for ${file}`);
+    }
+    return entry;
+  };
+
+  it('lints scripts/ and .storybook/ instead of ignoring them', () => {
+    lintedProbes.forEach((file) => {
+      expect({ file, ignored: probe(file).ignored }).toEqual({ file, ignored: false });
+    });
+  });
+
+  it('bans code-execution sinks in every script', () => {
+    ['scripts/ci/check-flakes.ts', 'scripts/ci/gate-ratchet/extractors.mjs'].forEach((file) => {
+      const { rules } = probe(file);
+      ['no-eval', 'no-implied-eval', 'no-new-func', 'security/detect-eval-with-expression'].forEach(
+        (rule) => {
+          expect({ file, rule, severity: severityOf(rules[rule]) }).toEqual({
+            file,
+            rule,
+            severity: 2,
+          });
+        }
+      );
+    });
+  });
+
+  it('applies the unsanitized-sink and ReDoS rules to the scripts the runtime image runs', () => {
+    const { rules } = probe('scripts/render-app-config.js');
+    ['no-unsanitized/method', 'no-unsanitized/property', 'security/detect-unsafe-regex'].forEach(
+      (rule) => {
+        expect({ rule, severity: severityOf(rules[rule]) }).toEqual({ rule, severity: 2 });
+      }
+    );
+  });
+});

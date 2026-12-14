@@ -50,6 +50,10 @@ export class BaselineBuilder {
 
   private readonly idByKey = new Map<string, string>();
 
+  public get testCount(): number {
+    return this.idByKey.size;
+  }
+
   public hasFile(name: string): boolean {
     return name in this.files;
   }
@@ -120,9 +124,5 @@ export class BaselineBuilder {
       if (file !== undefined) files[name] = file;
     }
     return { ...template, files, testFiles };
-  }
-
-  public get testCount(): number {
-    return this.idByKey.size;
   }
 }

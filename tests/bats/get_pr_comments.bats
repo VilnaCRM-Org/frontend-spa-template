@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+bats_require_minimum_version 1.5.0
+
 load 'test_helper'
 
 setup() {
@@ -43,14 +45,16 @@ page() {
     page false null "$(thread t3 false 'second page open')"
   } > "$GH_PAGES_FILE"
 
-  GITHUB_TOKEN=test-token run "$PROJECT_ROOT/scripts/get-pr-comments.sh" 186 json < /dev/null
+  GITHUB_TOKEN=test-token run --separate-stderr \
+    "$PROJECT_ROOT/scripts/get-pr-comments.sh" 186 json < /dev/null
 
   [ "$status" -eq 0 ]
   assert_log_contains 'reviewThreads(first: 100, after: $endCursor)'
   assert_log_contains '--paginate -f owner=acme -f name=widgets -F number=186'
-  json="$(printf '%s\n' "$output" | sed -n '/^{/,$p')"
-  [ "$(printf '%s' "$json" | jq '.total_comments')" -eq 2 ]
-  [ "$(printf '%s' "$json" | jq -r '[.comments[].body] | join(",")')" = 'first page open,second page open' ]
+  [ "$(printf '%s' "$output" | jq '.total_comments')" -eq 2 ]
+  [ "$(printf '%s' "$output" | jq -r '[.comments[].body] | join(",")')" = 'first page open,second page open' ]
+  [[ "$stderr" == *'Using token from environment'* ]]
+  [[ "$stderr" == *'Authenticated as:'* ]]
 }
 
 @test "get-pr-comments reports no unresolved comments when every page is resolved" {

@@ -112,7 +112,7 @@ class LocalizationGenerator {
       if (file.name === this.localizationFile) return acc;
       const [language] = file.name.split('.');
       const content = fs.readFileSync(path.join(i18nFolderPath, file.name), 'utf8');
-      let parsed = {};
+      let parsed;
       try {
         parsed = JSON.parse(content);
       } catch (e) {

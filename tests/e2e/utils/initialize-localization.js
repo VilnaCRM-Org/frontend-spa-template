@@ -19,7 +19,7 @@ const registerLazyCatalogs = (instance) => {
   });
 };
 
-export const i18nReady = i18n.use(initReactI18next).init(i18nConfig);
+const i18nReady = i18n.use(initReactI18next).init(i18nConfig);
 registerLazyCatalogs(i18n);
 
 export { i18n };

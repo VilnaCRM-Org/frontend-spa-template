@@ -5,7 +5,7 @@ import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
 
 import { NOT_FOUND_URL } from './constants';
-import { expectNoHorizontalOverflow } from './utils/layout';
+import expectNoHorizontalOverflow from './utils/layout';
 import expectTouchTarget from './utils/touch-target';
 
 const homeHeading: string = t('home.heading');

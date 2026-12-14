@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 
 export const DEFAULT_FAKER_SEED = 20260624;
 
-export function resolveFakerSeed(): number {
+function resolveFakerSeed(): number {
   const raw = process.env.FAKER_SEED;
   const parsed = raw === undefined || raw.trim() === '' ? Number.NaN : Number(raw);
   return Number.isInteger(parsed) ? parsed : DEFAULT_FAKER_SEED;
