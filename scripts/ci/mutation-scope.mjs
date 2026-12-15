@@ -12,8 +12,6 @@ const EXCLUDED_PATTERNS = [
   /\.(test|stories)\.(ts|tsx)$/,
   /\/types\.ts$/,
   /\/types\//,
-  /\/styles\//,
-  /\/theme\.ts$/,
   /\/__mocks__\//,
   /\/__fixtures__\//,
   /^src\/test-utils\//,

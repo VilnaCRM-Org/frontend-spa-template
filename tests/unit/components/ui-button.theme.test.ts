@@ -15,6 +15,8 @@ const getContained = (): CssBlock => {
 
 const reducedMotionQuery = '@media (prefers-reduced-motion: reduce)';
 const svgSelector = `& .${circularProgressClasses.svg}`;
+const HOVER_FILL = '#00A3FF';
+const ACTIVE_FILL = '#0399ED';
 
 describe('ui-button contained theme', () => {
   it('shows the disabled grey while loading (no brand-fill loading override)', () => {
@@ -116,5 +118,40 @@ describe('ui-button outlined pill variant', () => {
         },
       },
     ]);
+  });
+});
+
+describe('ui-button style overrides', () => {
+  it('declares every contained and outlined rule with its literal value', async () => {
+    const { default: theme } = await loadIsolated(() => import('@/components/ui-button/theme'));
+
+    expect(theme.components?.MuiButton?.styleOverrides).toEqual({
+      root: { fontFamily: 'Golos, Inter' },
+      contained: {
+        backgroundColor: '#1EAEFF',
+        borderRadius: '57px',
+        padding: '20px 32px',
+        '&:hover': { backgroundColor: HOVER_FILL, boxShadow: 'none' },
+        '&:focus-visible': {
+          backgroundColor: HOVER_FILL,
+          boxShadow: 'none',
+          outline: '2px solid #404142',
+          outlineOffset: '2px',
+        },
+        '&:active': { backgroundColor: ACTIVE_FILL, boxShadow: 'none' },
+        '&&.Mui-disabled': { backgroundColor: '#E1E7EA', color: '#FFFFFF' },
+        '&&.Mui-disabled.MuiButton-loading': { color: 'transparent' },
+        '@media (prefers-reduced-motion: reduce)': {
+          '& .MuiCircularProgress-svg': { animation: 'none' },
+        },
+      },
+      outlined: {
+        padding: '17px 38px',
+        borderRadius: '12px',
+        borderColor: '#E1E7EA',
+        '@media (max-width: 1024px)': { padding: '26px 52px' },
+        '@media (max-width: 375px)': { padding: '17px 65px', marginBottom: '8px' },
+      },
+    });
   });
 });

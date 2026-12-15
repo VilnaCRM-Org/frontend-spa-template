@@ -45,8 +45,6 @@ const config: Config = {
     '<rootDir>/scripts/ci/ui-toolkit/**/*.mjs',
     '!<rootDir>/src/**/types/**',
     '!<rootDir>/src/**/types.ts',
-    '!<rootDir>/src/**/theme.ts',
-    '!<rootDir>/src/**/styles/**',
     '!<rootDir>/src/**/*.d.ts',
     '!<rootDir>/src/**/*.stories.{ts,tsx}',
     '!<rootDir>/src/**/*.test.{ts,tsx}',

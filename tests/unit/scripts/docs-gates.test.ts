@@ -716,6 +716,9 @@ describe('checkDocReferences', () => {
     'make -C docs no-such-target',
     'make --makefile ci.mk no-such-target',
     'make -s -C docs ENV=dev no-such-target',
+    'make -C "docs dir" no-such-target',
+    'make -j 4 no-such-target',
+    'make -E lint no-such-target',
   ])('reports the unknown target of %s, not the option value', (command) => {
     const violations = checkDocReferences(
       referenceRoot(['```bash', command, '```'].join('\n')),
@@ -734,6 +737,13 @@ describe('checkDocReferences', () => {
       'make --directory docs -s lint',
       'make --file=ci.mk lint',
       'make -C docs',
+      'make -C "docs dir" lint',
+      "make -C 'docs dir' lint",
+      'make --eval all lint',
+      'make -j 4',
+      'make -j 4 lint',
+      'make -j lint',
+      'make --jobs 4 -l 2.5 lint',
       'make ENV=dev lint',
       '```',
     ].join('\n');

@@ -757,6 +757,24 @@ describe('gate ratchet — set directions', () => {
       });
     });
 
+    it('inherits a flag only the extended config sets, unless the child turns it off', () => {
+      const parent = { compilerOptions: { noUnusedLocals: true, noImplicitReturns: true } };
+
+      ['./base.jsonc', './tsconfig.base'].forEach((parentPath) => {
+        const parentFile = parentPath.endsWith('.jsonc') ? parentPath : `${parentPath}.json`;
+
+        expect(
+          strictFlags({
+            'tsconfig.json': {
+              extends: parentPath,
+              compilerOptions: { noImplicitReturns: false },
+            },
+            [parentFile]: parent,
+          })
+        ).toEqual(['noUnusedLocals']);
+      });
+    });
+
     it('lets the extending config win over the one it extends', () => {
       expect(
         strictFlags({

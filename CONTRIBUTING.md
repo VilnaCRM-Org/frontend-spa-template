@@ -367,7 +367,7 @@ that PR instead of letting it finish. The release workflow
 plus module UI — repositories, `src/services/**`, stores/state, validation policies, and the
 module `.tsx` surface — not just `src/components/**/*.tsx`. The mutated set is the single source of
 truth in [`scripts/ci/mutation-scope.mjs`](scripts/ci/mutation-scope.mjs), whose exclusions mirror
-`jest.config.ts` `collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n);
+`jest.config.ts` `collectCoverageFrom` (types, stories, generated code, DI-free i18n);
 `stryker.config.mjs` (`mutate`) and `stryker.shard.config.mjs` (via `shardMutateFiles`) both consume
 it, so the scope equals every shard plus the `unsharded` files, those with no runnable mutant (see
 [`CLAUDE.md`](CLAUDE.md#mutation-testing-scope-and-baseline)). Stryker runs a dedicated Jest config
@@ -460,7 +460,7 @@ can kill because the mutated program behaves identically: prefer deleting the so
 proved irrelevant, and only where no such refactor exists annotate it with
 `// Stryker disable next-line <Mutator>: <reason>` carrying the proof. See "Honest mutant
 classification" in [`CLAUDE.md`](CLAUDE.md) for the full rule. Excluding a file from
-`scripts/ci/mutation-scope.mjs` is only legitimate for genuine non-logic (types, styles, stories,
+`scripts/ci/mutation-scope.mjs` is only legitimate for genuine non-logic (types, stories,
 generated code, i18n). The measured per-area baseline is recorded in
 [`CLAUDE.md`](CLAUDE.md) under "Mutation testing scope and baseline".
 

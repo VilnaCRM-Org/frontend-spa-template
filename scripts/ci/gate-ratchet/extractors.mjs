@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import Module, { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -186,7 +187,7 @@ function tsconfigOptions(absolutePath) {
       throw new Error(`gate-ratchet: ${absolutePath} extends "${parent}", not a relative path`);
     }
     const file = path.resolve(path.dirname(absolutePath), parent);
-    return tsconfigOptions(path.extname(file) === '.json' ? file : `${file}.json`);
+    return tsconfigOptions(existsSync(file) ? file : `${file}.json`);
   });
   return Object.assign({}, ...inherited, compilerOptions);
 }

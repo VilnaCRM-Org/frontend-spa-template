@@ -22,15 +22,19 @@ const MAKE_LONG_VALUE_OPTIONS = [
   'what-if',
   'new-file',
   'assume-new',
+  'eval',
 ].join('|');
-const MAKE_VALUE_OPTION = `(?:-[CfIoW]|--(?:${MAKE_LONG_VALUE_OPTIONS}))[ \\t]+`;
+const MAKE_VALUE_OPTION = `(?:-[CfIoWE]|--(?:${MAKE_LONG_VALUE_OPTIONS}))[ \\t]+`;
+const MAKE_NUMBER_OPTION = '(?:-[jl]|--(?:jobs|load-average|max-load))[ \\t]+[\\d.]+(?=[ \\t])';
 const MAKE_PREFIX = [
-  String.raw`${MAKE_VALUE_OPTION}\S+`,
+  String.raw`${MAKE_VALUE_OPTION}(?:"[^"\n]*"|'[^'\n]*'|\S+)`,
+  MAKE_NUMBER_OPTION,
   String.raw`(?!${MAKE_VALUE_OPTION})-\S+`,
   String.raw`[A-Za-z0-9_]+=\S*`,
 ].join('|');
 const MAKE_INVOCATION = new RegExp(
-  String.raw`(?:^|[\s;&|(])make[ \t]+(?:(?:${MAKE_PREFIX})[ \t]+)*([A-Za-z0-9_.-]+)`,
+  String.raw`(?:^|[\s;&|(])make[ \t]+(?:(?:${MAKE_PREFIX})[ \t]+)*` +
+    String.raw`(?![\d.]+(?:\s|$))([A-Za-z0-9_.-]+)`,
   'g'
 );
 // Deliberately does NOT skip leading flags. Which run-flags take a separate value is

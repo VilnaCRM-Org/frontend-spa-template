@@ -274,7 +274,7 @@ Stryker mutates the **logic layer across all modules**, not just `src/components
 (`src/modules/example/**`), application services (`src/services/**`), the reliability and
 connectivity primitives in `src/lib/**`, and the `.tsx` surface. The mutated file list is the
 single source of truth in `scripts/ci/mutation-scope.mjs`, whose exclusions mirror `jest.config.ts`
-`collectCoverageFrom` (types, styles, stories, generated code, DI-free i18n). Stryker runs unit
+`collectCoverageFrom` (types, stories, generated code, DI-free i18n). Stryker runs unit
 **and** integration tests via `jest.mutation.config.ts` — a flat union of both suites, since
 Stryker's jest-runner cannot use Jest `projects` with `perTest` coverage — so repository/service/
 store mutants are killed by the integration tests that assert on them. The mutation config excludes
@@ -1065,7 +1065,7 @@ workflows that read the pull-request payload, and every path-filtered workflow.
 pins the set both ways. The triggers are inert until an admin enables the queue in a `main`
 ruleset whose required status-check contexts are exactly `static testing / static`,
 `unit testing / unit`, `bats testing / bats`, `eslint-suppressions / eslint-suppressions` and
-`dependency cruiser / dependency-cruiser`, after reconciling the eleven contexts the classic rule
+`dependency cruiser / dependency-cruiser`, after reconciling the contexts the classic rule
 requires today — see [`docs/governance/branch-protection.md`](docs/governance/branch-protection.md),
 "Merge queue".
 Never satisfy a waiting queue by giving a heavy workflow a `merge_group:` trigger whose job
@@ -1352,6 +1352,10 @@ override them), the per-image `budget_mb` / `tolerance_pct` ceilings in
 severity of every rule in `.dependency-cruiser.js` (a downgrade from `error` or a deleted
 error-severity rule is a relaxation, since `depcruise` fails only on errors), and the manifest
 itself.
+
+A moved config names its old path in `formerPaths`, as both `lighthouserc` files do.
+`jest.config.ts` does not: the root `jest.config.js` it replaced set no coverage threshold and no
+`collectCoverageFrom`, so a comparison reports every exclusion as new and no threshold as lowered.
 
 Direction is derived **per key**, never per file — `_max` keys are ceilings (raising weakens),
 `_min` keys are floors (lowering weakens). A per-file direction would score a drop of
@@ -1671,8 +1675,9 @@ Notes that matter when touching these:
   of any workflow drifts.
 
 Add `workflow security / zizmor` and `format yaml files / yamlfmt` to the branch-protection
-required checks; until then they are advisory and a PR that trips them stays mergeable (the
-repository currently has no branch protection or ruleset configured at all). Do **not** add
+required checks; until then they are advisory and a PR that trips them stays mergeable.
+[`docs/governance/branch-protection.md`](docs/governance/branch-protection.md) records what the
+rule on `main` requires today. Do **not** add
 `scorecard / analysis`: it has no `pull_request` trigger, so requiring it would leave every PR
 waiting on a check that never reports. #175 asks for it; that part of the issue is not adoptable
 as written, and the scheduled run is the monitor instead.
