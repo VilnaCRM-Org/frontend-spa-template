@@ -40,8 +40,9 @@ Qlty configuration.
 
 ## Fix Rules
 
-- Prefer code changes over disabling rules.
-- Keep TypeScript types honest; avoid `any` unless the boundary requires it.
+- Fix the code; never disable a rule or add a suppression comment.
+- Keep TypeScript types honest; never use `any`. Use a named type, or `unknown` with a
+  narrowing guard.
 - Keep markdown skill frontmatter to `name` and `description`.
 - Split complex components, hooks, and helpers instead of lowering metrics policy.
 - Re-run the failing check after each focused fix.

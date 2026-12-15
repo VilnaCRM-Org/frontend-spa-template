@@ -39,6 +39,12 @@ start_prod_dind() {
     docker compose "${COMPOSE_ARGS[@]}" up -d --wait prod
 }
 
+collect_playwright_reports() {
+    mkdir -p playwright-report test-results
+    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/playwright-report/." "playwright-report/" 2>/dev/null || :
+    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/test-results/." "test-results/" 2>/dev/null || :
+}
+
 run_e2e_tests_dind() {
     setup_docker_network
     make start-prod
@@ -55,10 +61,12 @@ run_e2e_tests_dind() {
         | docker compose "${COMPOSE_ARGS[@]}" exec -T playwright sh -lc 'tar -xf - -C /app'; then
         exit 1
     fi
-    make test-e2e
-    mkdir -p playwright-report test-results
-    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/playwright-report/." "playwright-report/" 2>/dev/null || :
-    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/test-results/." "test-results/" 2>/dev/null || :
+    suite_status=0
+    make test-e2e || suite_status=$?
+    collect_playwright_reports
+    if [ "$suite_status" -ne 0 ]; then
+        exit "$suite_status"
+    fi
 }
 
 run_visual_tests_dind() {
@@ -77,10 +85,12 @@ run_visual_tests_dind() {
         | docker compose "${COMPOSE_ARGS[@]}" exec -T playwright sh -lc 'tar -xf - -C /app'; then
         exit 1
     fi
-    make test-visual
-    mkdir -p playwright-report test-results
-    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/playwright-report/." "playwright-report/" 2>/dev/null || :
-    docker compose "${COMPOSE_ARGS[@]}" cp "playwright:/app/test-results/." "test-results/" 2>/dev/null || :
+    suite_status=0
+    make test-visual || suite_status=$?
+    collect_playwright_reports
+    if [ "$suite_status" -ne 0 ]; then
+        exit "$suite_status"
+    fi
 }
 
 run_load_tests_dind() {
@@ -110,18 +120,18 @@ run_load_tests_dind() {
     trap cleanup_helper EXIT
     docker exec "$k6_helper_container" mkdir -p /loadTests/results
     docker cp "tests/load/." "$k6_helper_container:/loadTests/"
-    if ! make run-load-tests-dind \
+    load_status=0
+    make run-load-tests-dind \
         K6_HELPER_NAME="$k6_helper_container" \
         K6_TEST_SCRIPT="$k6_script" \
-        K6_RESULTS_FILE="$k6_results_file"; then
-        cleanup_helper
-        trap - EXIT
-        exit 1
-    fi
+        K6_RESULTS_FILE="$k6_results_file" || load_status=$?
     mkdir -p tests/load/reports
     docker cp "$k6_helper_container:/loadTests/results/." "tests/load/reports/" 2>/dev/null || :
     cleanup_helper
     trap - EXIT
+    if [ "$load_status" -ne 0 ]; then
+        exit "$load_status"
+    fi
 }
 
 main() {

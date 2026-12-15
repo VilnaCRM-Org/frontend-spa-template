@@ -217,3 +217,28 @@ STUB
   [ "$status" -eq 0 ]
   assert_log_contains 'make start-prod'
 }
+
+@test "Playwright and load batch runs keep their reports when the suite fails" {
+  local compose='docker compose -f docker-compose.yml -f docker-compose.test.yml -f common-healthchecks.yml'
+  local suite
+  for suite in e2e visual; do
+    reset_command_log
+    FAKE_MAKE_FAIL_TARGET="test-$suite" run_ci_script \
+      "$PROJECT_ROOT/scripts/ci/batch_pw_load.sh" "test-playwright-$suite"
+    [ "$status" -eq 37 ]
+    assert_log_contains "$compose cp playwright:/app/playwright-report/. playwright-report/"
+    assert_log_contains "$compose cp playwright:/app/test-results/. test-results/"
+  done
+
+  local load_target load_suite
+  for load_target in test-load test-load-error-pages; do
+    load_suite=homepage
+    [ "$load_target" = test-load ] || load_suite=error-pages
+    reset_command_log
+    FAKE_MAKE_FAIL_TARGET=run-load-tests-dind run_ci_script \
+      "$PROJECT_ROOT/scripts/ci/batch_pw_load.sh" "$load_target"
+    [ "$status" -eq 37 ]
+    assert_log_contains "docker cp crm-k6-helper-$load_suite:/loadTests/results/. tests/load/reports/"
+    assert_log_contains "docker rm -f crm-k6-helper-$load_suite"
+  done
+}

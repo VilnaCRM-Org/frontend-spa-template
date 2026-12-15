@@ -48,6 +48,8 @@
       "Bash(make report-dependency-audit:*)",
       "Bash(make check-release-health:*)",
       "Bash(make update-ui-toolkit:*)",
+      "Bash(make update:*)",
+      "Bash(make test-visual-update:*)",
       "Bash(make *--eval*)",
       "Bash(make *-E*)",
       "Bash(make *-f *)",

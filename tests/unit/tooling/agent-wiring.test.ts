@@ -81,6 +81,32 @@ describe('agent process wiring (issue #146)', () => {
     });
   });
 
+  it('asks before any make target that rewrites the lockfile or the visual baselines', () => {
+    const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
+      permissions: { ask: string[] };
+    };
+    const REWRITE = /\$\(BUN\) (?:update|add)\b|--update-snapshots/;
+    const makefile = readRepoFile('Makefile');
+    const rewritingVariables = [...makefile.matchAll(/^(\w+)\s*[:?]?=\s*(.*)$/gm)]
+      .filter(([, , value]) => REWRITE.test(value as string))
+      .map(([, variable]) => `$(${variable})`);
+    const rewritingTargets = makefile
+      .split(/\n(?=[a-z][\w-]*:)/)
+      .filter((recipe) => {
+        const lines = recipe.split('\n').filter((line) => line.startsWith('\t'));
+        return lines.some(
+          (line) =>
+            REWRITE.test(line) || rewritingVariables.some((variable) => line.includes(variable))
+        );
+      })
+      .map((recipe) => recipe.slice(0, recipe.indexOf(':')));
+
+    expect(rewritingTargets).toEqual(expect.arrayContaining(['update', 'test-visual-update']));
+    rewritingTargets.forEach((target) => {
+      expect(settings.permissions.ask).toContain(`Bash(make ${target}:*)`);
+    });
+  });
+
   it('asks before any make invocation that can inject a recipe or switch the makefile', () => {
     const settings = JSON.parse(readRepoFile('.claude/settings.json')) as {
       permissions: { ask: string[] };
