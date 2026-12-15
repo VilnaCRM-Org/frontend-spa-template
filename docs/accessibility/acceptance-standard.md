@@ -125,8 +125,10 @@ Two kit components that no route renders carry the same kind of gap and need no 
 that starts to render one fails the route scan.
 
 The route-loading spinner in [`RouteFallback`](../../src/components/route-fallback/styles.ts) keeps
-the Figma loader colours: a white ring on the `#E1E7EA` pill, 1.26:1 against the 3:1 that WCAG
-1.4.11 asks of non-text content. axe has no rule for it, so it is recorded here rather than as an
+the Figma loader colours on the `#E1E7EA` pill: the rotating segment is opaque white at 1.25:1 and
+the rest of the ring is 35% white at 1.08:1, against the 3:1 that WCAG 1.4.11 asks of non-text
+content. The repository owner chose to keep the Figma colours, so this is a known gap and not a
+conforming result. axe has no rule for it, so it is recorded here rather than as an
 `A11Y_EXCEPTIONS` entry. The loading state is also announced through a polite live region. Issue
 276 covers text contrast only, so no issue tracks the spinner yet; this paragraph is deleted when
 the loader colours change.

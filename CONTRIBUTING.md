@@ -502,8 +502,8 @@ parallel matrix cells (`lighthouse desktop` / `lighthouse mobile`) instead of se
 job. Both audit the prod container as `http://prod.localhost:3001` (`LHCI_TARGET_URL`), which a
 Chrome host rule in the Makefile maps back to `prod:3001`. Chrome and Lighthouse treat
 `*.localhost` as a secure origin, so the `best-practices` floor scores the app and not the plain
-http of the test stack. The gate ratchet reads the old `bestPractices` spelling of that assertion,
-which Lighthouse never evaluated, as the same guard.
+http of the test stack. Lighthouse never evaluated the old `bestPractices` spelling, so the gate
+ratchet ignores that key, and going back to it is reported as a removed guard.
 
 **Required status checks (maintainer action).** Because the single `mutation testing` and
 `performance testing` checks no longer exist as one job each, a maintainer must update

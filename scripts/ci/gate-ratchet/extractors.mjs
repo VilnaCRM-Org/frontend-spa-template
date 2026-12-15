@@ -26,15 +26,16 @@ export function installEnvOnlyStubs() {
   };
 }
 
-const lhciAssertionName = (name) =>
-  name === 'categories:bestPractices' ? 'categories:best-practices' : name;
+const UNSCORED_LHCI_ASSERTIONS = new Set(['categories:bestPractices']);
 
 function lhciAssertions(absolutePath) {
   const require = createRequire(pathToFileURL(absolutePath));
-  const assertions = require(absolutePath)?.ci?.assert?.assertions ?? {};
+  const declared = require(absolutePath)?.ci?.assert?.assertions ?? {};
+  const assertions = Object.fromEntries(
+    Object.entries(declared).filter(([name]) => !UNSCORED_LHCI_ASSERTIONS.has(name))
+  );
   const snapshot = emptySnapshot();
-  for (const [key, spec] of Object.entries(assertions)) {
-    const name = lhciAssertionName(key);
+  for (const [name, spec] of Object.entries(assertions)) {
     const [level, options] = Array.isArray(spec) ? spec : [spec, {}];
     if (typeof level === 'string' && level in SEVERITY_RANK) {
       addNumeric(snapshot, `${name}.level`, SEVERITY_RANK[level], 'min');
@@ -44,7 +45,7 @@ function lhciAssertions(absolutePath) {
       addNumeric(snapshot, `${name}.maxNumericValue`, options.maxNumericValue, 'max');
     }
   }
-  addSet(snapshot, 'assertions', Object.keys(assertions).map(lhciAssertionName), 'no-shrink');
+  addSet(snapshot, 'assertions', Object.keys(assertions), 'no-shrink');
   return snapshot;
 }
 
