@@ -54,7 +54,7 @@ test.describe('Legal page keyboard contract', () => {
       await page.keyboard.press('Enter');
 
       await expect(page).toHaveURL((url) => url.pathname === ROUTE_PATHS.home);
-      await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toBeFocused();
     });
 
     test(`focuses the ${legalPage.name} heading on load without an outline`, async ({ page }) => {

@@ -87,7 +87,7 @@ test.describe('Error-page keyboard contract (issue #309)', () => {
       await page.keyboard.press('Enter');
 
       await expect(page).toHaveURL((url) => url.pathname === ROUTE_PATHS.home);
-      await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toBeFocused();
     });
 
     test(`focuses the ${errorPage.name} heading on load without an outline`, async ({ page }) => {

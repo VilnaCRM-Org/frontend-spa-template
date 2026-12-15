@@ -263,6 +263,7 @@ test.describe('Error-page home links', () => {
 
       await expect(page).toHaveURL((url) => url.pathname === ROUTE_PATHS.home);
       await expect(page.locator('h1').filter({ hasText: errorPage.title })).toHaveCount(0);
+      await expect(page.locator('h1')).toBeFocused();
     });
   }
 });

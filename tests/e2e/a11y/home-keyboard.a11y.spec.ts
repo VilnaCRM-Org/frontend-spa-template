@@ -19,6 +19,13 @@ test.describe('Home page keyboard contract', () => {
     await expect(page.getByRole('heading', { level: 1, name: homeHeading })).toBeVisible();
   });
 
+  test('focuses the heading on load without an outline', async ({ page }) => {
+    const heading = page.getByRole('heading', { level: 1, name: homeHeading });
+
+    await expect(heading).toBeFocused();
+    await expect(heading).toHaveCSS('outline-style', 'none');
+  });
+
   test('Tab reaches the page links, then the footer links, with a focus ring', async ({ page }) => {
     const main = page.getByRole('main');
     const footer = page.getByRole('contentinfo');

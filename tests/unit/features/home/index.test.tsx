@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { i18n as I18nType } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
@@ -108,6 +109,27 @@ describe('Home page', () => {
       fontWeight: '700',
       fontSize: '1.375rem',
     });
+  });
+
+  it('focuses the heading on arrival as a programmatic focus target', () => {
+    renderHome();
+
+    const heading = screen.getByRole('heading', { level: 1, name: en.heading });
+    expect(heading).toHaveFocus();
+    expect(heading).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('leaves focus where the reader moved it when the language changes', async () => {
+    const i18n = createLocaleI18n('en', ['uk']);
+    renderHome(i18n);
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: en.example.link })).toHaveFocus();
+
+    await act(async () => {
+      await i18n.changeLanguage('uk');
+    });
+
+    expect(screen.getByRole('link', { name: uk.example.link })).toHaveFocus();
   });
 
   it('titles the document from the home.title key', () => {

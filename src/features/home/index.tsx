@@ -10,6 +10,7 @@ import UITextLink from '@/components/ui-text-link';
 import UITypography from '@/components/ui-typography';
 import usePageTitle from '@/hooks/use-page-title';
 import ROUTE_PATHS from '@/routes/route-paths';
+import useFocusOnMount from '@/utils/use-focus-on-mount';
 
 import styles from './styles';
 
@@ -98,11 +99,12 @@ function DocumentationLinks(): JSX.Element {
 export default function Home(): JSX.Element {
   usePageTitle('home.title');
   const { t } = useTranslation();
+  const focusHeading = useFocusOnMount();
 
   return (
     <UIContainer>
       <Box sx={styles.content}>
-        <UITypography component="h1" sx={styles.heading}>
+        <UITypography component="h1" tabIndex={-1} ref={focusHeading} sx={styles.heading}>
           {t('home.heading')}
         </UITypography>
         <UITypography sx={styles.description}>{t('home.description')}</UITypography>

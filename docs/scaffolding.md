@@ -53,7 +53,8 @@ tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton
 ```
 
 `make new-feature` writes the `features/<feature>/` subtree plus its tests, and appends the
-feature's DI token to `config/tokens.ts` and its registration to `config/di.ts`.
+feature's DI token to `config/tokens.ts`, its registration to `config/di.ts` and its public types
+to the module's `index.ts`.
 
 Generated files are run through `eslint --fix` and Prettier before the generator returns, and
 the generator fails if any emitted line would breach the 100-character `max-len` gate — use a
@@ -101,13 +102,13 @@ second copy of these lists, or if the generator emits a folder the policy does n
 
 ## The self-verification gate
 
-`make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, runs
-`lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`, `lint-md`, `lint-prettier` and
-`lint-metrics` against the generated tree, then runs the module's own unit suite with coverage
-collected from the generated `src/modules/<module>/` tree at the 100 % threshold. It then deletes
-every generated path and restores `.github/CODEOWNERS` and `src/i18n/localization.json`. It
-fails if the templates drift from any of those configs or emit code their own tests leave
-uncovered.
+`make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, adds a second
+feature to it with `make new-feature`, runs `lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`,
+`lint-md`, `lint-prettier` and `lint-metrics` against the generated tree, then runs the module's
+own unit suite with coverage collected from the generated `src/modules/<module>/` tree at the 100
+% threshold. It then deletes every generated path and restores `.github/CODEOWNERS` and
+`src/i18n/localization.json`. It fails if the templates drift from any of those configs or emit
+code their own tests leave uncovered.
 
 The generator regenerates `src/i18n/localization.json` (`check-i18n-parity.mjs --write`)
 as its first finishing step, because the new feature's `en`/`uk` catalog makes the merged

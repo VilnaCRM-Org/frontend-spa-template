@@ -1015,52 +1015,56 @@ thin aggregator that only collects the registrars; the example module's root is
 ```typescript
 // 1. Declare the token in the owning area's token module, e.g. src/services/my-area/tokens.ts
 const MY_AREA_TOKENS = Object.freeze({
-  MyService: Symbol('MyService'),
+  CurrencyRateService: Symbol('CurrencyRateService'),
 } as const);
 export default MY_AREA_TOKENS;
 
-// 2. Create the injectable service
+// 2. Create the injectable service, src/services/my-area/currency-rate-service.ts
 import { injectable } from 'tsyringe';
 
 @injectable()
-export class MyService {
-  doSomething() {
-    // Implementation
+export default class CurrencyRateService {
+  public convert(amount: number, rate: number): number {
+    return amount * rate;
   }
 }
 
 // 3. Register it in that area's composition root, src/services/my-area/di.ts
 import type { DependencyContainer } from 'tsyringe';
 import type { ModuleRegistrar } from '@/config/types/module-registrar';
-import MyService from './my-service';
+import CurrencyRateService from './currency-rate-service';
 import MY_AREA_TOKENS from './tokens';
 
 class MyAreaRegistrar implements ModuleRegistrar {
   public register(container: DependencyContainer): void {
-    container.registerSingleton(MY_AREA_TOKENS.MyService, MyService);
+    container.registerSingleton(MY_AREA_TOKENS.CurrencyRateService, CurrencyRateService);
   }
 }
 export default new MyAreaRegistrar();
 // then add `myAreaRegistrar` to the array in src/config/dependency-injection-config.ts (one line)
 
-// 4. Resolve once at the composition root and inject the dependency
-//    (React components, stores, and store actions never call container.resolve themselves)
-const myStoreFactory = new MyStoreFactory();
-export const useMyStore = myStoreFactory.create(container.resolve(MyStoreActions));
+// 4. Consume it: a class takes it through its constructor, a component through useService (below)
+@injectable()
+export default class InvoiceTotalService {
+  constructor(
+    @inject(MY_AREA_TOKENS.CurrencyRateService) private readonly rates: CurrencyRateService
+  ) {}
+}
 ```
 
 #### Components: `useService(token)` is the only bridge (issue #128)
 
 A `.tsx` component obtains a behavioral collaborator through `useService` from
-`@/providers/di` — never `new MyService()`, never a value-import of an injectable class
+`@/providers/di` — never `new CurrencyRateService()`, never a value-import of an injectable class
 (`import type` is fine for annotations):
 
 ```typescript
 import { useService } from '@/providers/di';
+import type CurrencyRateService from '@/services/my-area/currency-rate-service';
 import MY_AREA_TOKENS from '@/services/my-area/tokens';
 
 export default function MyWidget(): JSX.Element {
-  const service = useService<MyService>(MY_AREA_TOKENS.MyService);
+  const rates = useService<CurrencyRateService>(MY_AREA_TOKENS.CurrencyRateService);
   // …
 }
 ```
@@ -1341,9 +1345,9 @@ and [tests/console-gate/README.md](tests/console-gate/README.md).
    A component that calls `useService` is tested the same way, or by mocking
    `@/providers/di/use-service`.
 
-4. **Test coverage requirements**: >80% line coverage on new code is a floor, not the
-   bar. It never substitutes for the scenario-class coverage (positive, negative, edge)
-   required by the Mandatory Test-Scenario Coverage Policy above.
+4. **Test coverage requirements**: `jest.config.ts` enforces 100% statements, branches, functions
+   and lines. That gate never substitutes for the scenario-class coverage (positive, negative,
+   edge) required by the Mandatory Test-Scenario Coverage Policy above.
 
 ### E2E Testing with Playwright
 

@@ -1,4 +1,5 @@
 import { customColors } from '@/styles/colors';
+import pageHeading from '@/styles/page-heading';
 
 export default {
   content: {
@@ -8,16 +9,7 @@ export default {
     gap: '1rem',
     padding: '2rem 0',
   },
-  heading: {
-    margin: 0,
-    color: customColors.text.dark,
-    fontFamily: 'Golos, sans-serif',
-    fontSize: '1.375rem',
-    fontWeight: 700,
-    lineHeight: 'normal',
-    overflowWrap: 'anywhere',
-    '&:focus': { outline: 'none' },
-  },
+  heading: pageHeading,
   body: {
     margin: 0,
     color: customColors.text.dark,

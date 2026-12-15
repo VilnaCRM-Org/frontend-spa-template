@@ -187,6 +187,15 @@ export function addRegistrarBinding(source: string, binding: RegistrarBinding): 
   return lines.join('\n');
 }
 
+export function addPublicTypes(source: string, feature: string, typeBase: string): string {
+  const from = `./features/${feature}/types/${feature}-repository`;
+  if (source.includes(`'${from}'`)) {
+    return source;
+  }
+  const names = `  ${typeBase}Item,\n  ${typeBase}Repository,\n`;
+  return `${source.replace(/\n*$/, '')}\n\nexport type {\n${names}} from '${from}';\n`;
+}
+
 export function codeownersEntry(source: string, module: string, owner: string): string {
   const prefix = `/src/modules/${module}/`;
   if (source.split('\n').some((entry) => entry.trim().startsWith(prefix))) {
@@ -517,7 +526,9 @@ export default function plopfile(plop: NodePlopAPI): void {
       const paths = featurePaths(shape, data.module, data.feature);
       const tokensPath = join(configRoot, 'tokens.ts');
       const diPath = join(configRoot, 'di.ts');
+      const indexPath = join(root, 'src', 'modules', data.module, 'index.ts');
       const config = {
+        index: readFileSync(indexPath, 'utf8'),
         tokens: readFileSync(tokensPath, 'utf8'),
         di: readFileSync(diPath, 'utf8'),
       };
@@ -535,6 +546,7 @@ export default function plopfile(plop: NodePlopAPI): void {
         files: {
           [tokensPath]: config.tokens,
           [diPath]: config.di,
+          [indexPath]: config.index,
           [catalogPath]: readFileSync(catalogPath, 'utf8'),
         },
       };
@@ -544,7 +556,11 @@ export default function plopfile(plop: NodePlopAPI): void {
         guarded(ctx, undo, () => {
           writeFileSync(tokensPath, addTokenEntry(config.tokens, binding.tokenBase));
           writeFileSync(diPath, addRegistrarBinding(config.di, binding));
-          return `wired ${binding.tokenBase} into src/modules/${data.module}/config`;
+          writeFileSync(
+            indexPath,
+            addPublicTypes(config.index, data.feature, pascal(data.feature))
+          );
+          return `wired ${binding.tokenBase} into src/modules/${data.module}`;
         }),
         (): Promise<string> =>
           finalize(
@@ -554,6 +570,7 @@ export default function plopfile(plop: NodePlopAPI): void {
               ...paths,
               `src/modules/${data.module}/config/tokens.ts`,
               `src/modules/${data.module}/config/di.ts`,
+              `src/modules/${data.module}/index.ts`,
             ],
             undo
           ),

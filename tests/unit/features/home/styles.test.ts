@@ -6,6 +6,21 @@ const loadStyles = (): Promise<HomeStylesModule> =>
   loadIsolated(() => import('@/features/home/styles'));
 
 describe('home page styles', () => {
+  it('draws the page heading without an outline when it takes focus', async () => {
+    const { default: styles } = await loadStyles();
+
+    expect(styles.heading).toEqual({
+      margin: 0,
+      color: '#1A1C1E',
+      fontFamily: 'Golos, sans-serif',
+      fontSize: '1.375rem',
+      fontWeight: 700,
+      lineHeight: 'normal',
+      overflowWrap: 'anywhere',
+      '&:focus': { outline: 'none' },
+    });
+  });
+
   it('sets the app font on the description and the lists, not the system stack', async () => {
     const { default: styles } = await loadStyles();
 

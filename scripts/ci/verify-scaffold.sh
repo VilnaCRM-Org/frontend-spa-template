@@ -2,12 +2,13 @@
 # scripts/ci/verify-scaffold.sh - prove the scaffolding templates still satisfy every
 # static gate they claim to satisfy (issue #108).
 #
-# `make new-module` emits a module that must pass dependency-cruiser, TypeScript, ESLint,
-# jscpd, markdownlint, Prettier and the rust-code-analysis metrics gate with zero edits, and
-# whose own unit suite covers it at the 100 % threshold jest.config.ts enforces.
+# `make new-module` emits a module and `make new-feature` adds a feature to it. The result must
+# pass dependency-cruiser, TypeScript, ESLint, jscpd, markdownlint, Prettier and the
+# rust-code-analysis metrics gate with zero edits, and its own unit suite must cover it at the
+# 100 % threshold jest.config.ts enforces.
 # Nothing else notices when a change to one of those configs makes the templates
 # non-compliant, because the templates are never executed by the normal suite. This gate
-# generates a throwaway module, runs the real targets over the generated tree, runs the
+# generates a throwaway module with two features, runs the real targets over the generated tree, runs the
 # module's unit suite with coverage scoped to the module, and removes every generated path
 # and restores the merged i18n catalog the generator rewrote.
 #
@@ -30,6 +31,7 @@ set -eu
 
 MODULE="${SCAFFOLD_PROBE_MODULE:-scaffold-probe}"
 FEATURE="${SCAFFOLD_PROBE_FEATURE:-probe-list}"
+ADDED_FEATURE="${SCAFFOLD_PROBE_ADDED_FEATURE:-probe-item}"
 TARGETS="${SCAFFOLD_VERIFY_TARGETS:-}"
 CODEOWNERS=".github/CODEOWNERS"
 CATALOG="src/i18n/localization.json"
@@ -52,7 +54,7 @@ is_kebab_case() {
   return 1
 }
 
-for probe_name in "$MODULE" "$FEATURE"; do
+for probe_name in "$MODULE" "$FEATURE" "$ADDED_FEATURE"; do
   if ! is_kebab_case "$probe_name"; then
     printf 'FATAL: probe name "%s" is not kebab-case; refusing to pass it to make\n' \
       "$probe_name" >&2
@@ -134,6 +136,9 @@ trap 'finish 143' TERM
 printf '== verify-scaffold: make new-module name=%s feature=%s ==\n' "$MODULE" "$FEATURE"
 make new-module "name=$MODULE" "feature=$FEATURE"
 
+printf '\n== verify-scaffold: make new-feature module=%s feature=%s ==\n' "$MODULE" "$ADDED_FEATURE"
+make new-feature "module=$MODULE" "feature=$ADDED_FEATURE"
+
 status=0
 for target in $TARGETS; do
   printf '\n== verify-scaffold: make %s ==\n' "$target"
@@ -157,8 +162,8 @@ if ! docker compose exec -T dev env TEST_ENV=client bun x jest --maxWorkers=2 --
 fi
 
 if [ "$status" -eq 0 ]; then
-  printf '\nverify-scaffold: %s/%s cleared %s and its unit coverage gate\n' \
-    "$MODULE" "$FEATURE" "$TARGETS"
+  printf '\nverify-scaffold: %s/{%s,%s} cleared %s and its unit coverage gate\n' \
+    "$MODULE" "$FEATURE" "$ADDED_FEATURE" "$TARGETS"
 fi
 
 finish "$status"
