@@ -1,7 +1,7 @@
 import type { Config } from 'jest';
 
 const { TEST_ENV } = process.env;
-const defaultRoots = ['./tests/unit'];
+const defaultRoots = ['./tests/unit', './src', './scripts'];
 const rootsMap: Record<string, string[]> = {
   integration: ['./tests/integration'],
 };

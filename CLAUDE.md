@@ -73,6 +73,14 @@ Test structure:
 - Integration tests: `tests/integration/**`
 - Test environment controlled by `TEST_ENV` variable
 
+Both suites enforce 100% coverage, over different sets of files. The unit suite lists `./src` and
+`./scripts` in Jest `roots`, so a file in `collectCoverageFrom` that no test imports counts as 0%
+and fails the run. Jest only reports an unimported file that sits inside `roots`. The integration
+suite keeps `roots` at `tests/integration` and so measures only the files its tests load: it
+checks the wiring, and the unit suite owns coverage of the whole tree.
+[`tests/unit/tooling/coverage-roots.test.ts`](tests/unit/tooling/coverage-roots.test.ts) pins
+that every `collectCoverageFrom` path lies inside the unit roots.
+
 ### Unexpected console output fails the suite (issue #192)
 
 `jest-fail-on-console` is installed by `installConsoleGate()`
