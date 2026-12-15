@@ -23,7 +23,11 @@
     { "path": ".jscpd.json", "extract": "jscpd" },
     { "path": "config/performance-budget.json", "extract": "json-budget-max" },
     { "path": ".github/dockerfile-perf.json", "extract": "dockerfile-perf-budgets" },
-    { "path": "tsconfig.json", "extract": "tsconfig-strict-flags" },
+    {
+      "path": "tsconfig.json",
+      "extract": "tsconfig-strict-flags",
+      "dependsOn": ["tsconfig.paths.json"]
+    },
     {
       "path": ".dependency-cruiser.js",
       "extract": "depcruise-rule-severities",

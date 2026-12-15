@@ -264,6 +264,8 @@ has no `sm` rule.
 | `error-boundary`                                                    | local   | R7            |
 | `ui-live-status`                                                    | local   | R8            |
 | `ui-offline-notice`                                                 | local   | R8            |
+| `ui-code-snippet`                                                   | local   | R8            |
+| `ui-router-text-link` (routes through the `ui-text-link` seam)      | local   | R8            |
 | `ui-async-section`, `route-fallback`                                | local   | R8            |
 | layouts, not-found, forbidden, server-error, error-page, legal-page | local   | R8            |
 | `render-with-theme`                                                 | local   | R8            |

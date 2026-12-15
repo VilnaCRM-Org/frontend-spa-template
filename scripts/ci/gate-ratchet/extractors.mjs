@@ -1,4 +1,5 @@
 import Module, { createRequire } from 'node:module';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { loadConfigThresholds, loadThresholdFallbacks } from './load-extractors.mjs';
@@ -152,15 +153,21 @@ function dockerfilePerfBudgets(absolutePath) {
 
 // Only compiler options whose `true` value makes the type checker STRICTER. Disabling one is a
 // weakening; options like `skipLibCheck` or `allowJs` are excluded because `true` loosens them.
-const TSCONFIG_STRICT_FLAGS = [
-  'strict',
+const TSCONFIG_STRICT_FAMILY = [
   'noImplicitAny',
+  'noImplicitThis',
   'strictNullChecks',
   'strictFunctionTypes',
   'strictBindCallApply',
+  'strictBuiltinIteratorReturn',
   'strictPropertyInitialization',
   'useUnknownInCatchVariables',
   'alwaysStrict',
+];
+
+const TSCONFIG_STRICT_FLAGS = [
+  'strict',
+  ...TSCONFIG_STRICT_FAMILY,
   'noUncheckedIndexedAccess',
   'noImplicitOverride',
   'noUnusedLocals',
@@ -172,8 +179,24 @@ const TSCONFIG_STRICT_FLAGS = [
   'forceConsistentCasingInFileNames',
 ];
 
+function tsconfigOptions(absolutePath) {
+  const { extends: parents = [], compilerOptions = {} } = readJsonc(absolutePath) ?? {};
+  const inherited = [parents].flat().map((parent) => {
+    if (!parent.startsWith('.')) {
+      throw new Error(`gate-ratchet: ${absolutePath} extends "${parent}", not a relative path`);
+    }
+    const file = path.resolve(path.dirname(absolutePath), parent);
+    return tsconfigOptions(path.extname(file) === '.json' ? file : `${file}.json`);
+  });
+  return Object.assign({}, ...inherited, compilerOptions);
+}
+
 function tsconfigStrictFlags(absolutePath) {
-  const options = readJsonc(absolutePath)?.compilerOptions ?? {};
+  const declared = tsconfigOptions(absolutePath);
+  const implied = Object.fromEntries(
+    TSCONFIG_STRICT_FAMILY.map((flag) => [flag, declared.strict === true])
+  );
+  const options = { ...implied, ...declared };
   const snapshot = emptySnapshot();
   addSet(
     snapshot,
@@ -250,22 +273,20 @@ function manifestSelf(absolutePath) {
   return snapshot;
 }
 
-const ESLINT_SEVERITY_RANK = { off: 0, warn: 1, error: 2 };
-
 function eslintRuleSeverities(absolutePath) {
   const require = createRequire(pathToFileURL(absolutePath));
   const rules = Object.entries(require(absolutePath)).map(([name, entry]) => ({
     name,
-    severity: [entry].flat()[0],
+    severity: SEVERITY_RANK[[entry].flat()[0]] ?? [entry].flat()[0],
   }));
   const snapshot = emptySnapshot();
   for (const { name, severity } of rules) {
-    addNumeric(snapshot, `${name}.severity`, ESLINT_SEVERITY_RANK[severity], 'min');
+    addNumeric(snapshot, `${name}.severity`, severity, 'min');
   }
   addSet(
     snapshot,
     'errorRules',
-    rules.filter(({ severity }) => severity === 'error').map(({ name }) => name),
+    rules.filter(({ severity }) => severity === SEVERITY_RANK.error).map(({ name }) => name),
     'no-shrink'
   );
   return snapshot;

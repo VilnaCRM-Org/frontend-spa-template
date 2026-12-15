@@ -712,8 +712,31 @@ describe('extractCommandText', () => {
 });
 
 describe('checkDocReferences', () => {
+  it.each([
+    'make -C docs no-such-target',
+    'make --makefile ci.mk no-such-target',
+    'make -s -C docs ENV=dev no-such-target',
+  ])('reports the unknown target of %s, not the option value', (command) => {
+    const violations = checkDocReferences(
+      referenceRoot(['```bash', command, '```'].join('\n')),
+      fixtureScan,
+      docsPolicy.commandReferences
+    );
+
+    expect(violations).toHaveLength(1);
+    expect(JSON.stringify(violations)).toContain('no-such-target');
+  });
+
   it('skips make options and variable assignments when naming the target', () => {
-    const doc = ['```bash', 'make -C . lint', 'make ENV=dev lint', '```'].join('\n');
+    const doc = [
+      '```bash',
+      'make -C docs lint',
+      'make --directory docs -s lint',
+      'make --file=ci.mk lint',
+      'make -C docs',
+      'make ENV=dev lint',
+      '```',
+    ].join('\n');
 
     expect(
       checkDocReferences(referenceRoot(doc), fixtureScan, docsPolicy.commandReferences)

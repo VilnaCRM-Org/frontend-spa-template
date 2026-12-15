@@ -338,6 +338,17 @@ describe('gate ratchet — numeric directions', () => {
     expect(keysFor(both)).toEqual([]);
   });
 
+  it('reads numeric ESLint severities like the named ones', () => {
+    const rules = (entry: string): string => `module.exports = { eqeqeq: ${entry} };\n`;
+    const keysFor = (base: string, head: string): string[] =>
+      snapshotPair('carried-rules.js', 'eslint-rule-severities', rules(base), rules(head)).map(
+        (finding: { key: string }) => finding.key
+      );
+
+    expect(keysFor('2', '1')).toEqual(expect.arrayContaining(['eqeqeq.severity', 'errorRules']));
+    expect(keysFor("[2, 'always']", "'error'")).toEqual([]);
+  });
+
   it('fails when a metrics-policy FLOOR (_min key) is lowered', () => {
     const findings = snapshotPair(
       'metrics.json',
@@ -649,7 +660,7 @@ describe('gate ratchet — set directions', () => {
   // line comment with "quotes", and a comma,
   "compilerOptions": {
     /* block comment */
-    "strict": true,
+    "noUnusedLocals": true,
     "noImplicitReturns": true,
     "paths": { "@/*": ["./src/*"] },
   },
@@ -663,14 +674,14 @@ describe('gate ratchet — set directions', () => {
 
     expect(snapshot.sets['compilerOptions.enabledStrictFlags']?.items).toEqual([
       'noImplicitReturns',
-      'strict',
+      'noUnusedLocals',
     ]);
   });
 
   it('reads a JSONC trailing comma that a comment follows', () => {
     const jsonc = `{
   "compilerOptions": {
-    "strict": true, // the only flag
+    "noUnusedLocals": true, // the only flag
   },
   "include": ["./src", /* more later */],
 }`;
@@ -680,7 +691,7 @@ describe('gate ratchet — set directions', () => {
       'tsconfig-strict-flags'
     );
 
-    expect(snapshot.sets['compilerOptions.enabledStrictFlags']?.items).toEqual(['strict']);
+    expect(snapshot.sets['compilerOptions.enabledStrictFlags']?.items).toEqual(['noUnusedLocals']);
   });
 
   it('rejects a JSONC block comment that is never closed', () => {
@@ -708,6 +719,58 @@ describe('gate ratchet — set directions', () => {
         'exactOptionalPropertyTypes',
       ])
     );
+  });
+
+  describe('strict-family overrides', () => {
+    const strictFlags = (files: Record<string, unknown>): string[] => {
+      const root = fixture('tsconfig.json', JSON.stringify(files['tsconfig.json']));
+      Object.entries(files).forEach(([name, contents]) =>
+        writeFileSync(path.join(root, name), JSON.stringify(contents))
+      );
+      const snapshot = extract(root, 'tsconfig.json', 'tsconfig-strict-flags');
+      return snapshot.sets['compilerOptions.enabledStrictFlags']?.items ?? [];
+    };
+
+    it('fails when a flag that strict implies is switched off', () => {
+      const tsconfig = (options: object): string =>
+        JSON.stringify({ compilerOptions: { strict: true, ...options } });
+
+      expect(
+        snapshotPair(
+          'tsconfig.json',
+          'tsconfig-strict-flags',
+          tsconfig({}),
+          tsconfig({ strictNullChecks: false })
+        )
+      ).toEqual([expect.objectContaining({ base: 'strictNullChecks', rule: 'no-shrink' })]);
+    });
+
+    it('reads an override from an extended config, with or without its extension', () => {
+      const parent = { compilerOptions: { noImplicitAny: false } };
+      const child = { extends: './base.json', compilerOptions: { strict: true } };
+
+      [child, { ...child, extends: ['./base'] }].forEach((tsconfig) => {
+        const flags = strictFlags({ 'tsconfig.json': tsconfig, 'base.json': parent });
+
+        expect(flags).toContain('strictNullChecks');
+        expect(flags).not.toContain('noImplicitAny');
+      });
+    });
+
+    it('lets the extending config win over the one it extends', () => {
+      expect(
+        strictFlags({
+          'tsconfig.json': { extends: './base.json', compilerOptions: { noImplicitAny: true } },
+          'base.json': { compilerOptions: { noImplicitAny: false } },
+        })
+      ).toEqual(['noImplicitAny']);
+    });
+
+    it('refuses a package it cannot resolve instead of ignoring it', () => {
+      expect(() => strictFlags({ 'tsconfig.json': { extends: '@tsconfig/strictest' } })).toThrow(
+        'not a relative path'
+      );
+    });
   });
 
   it('fails when exactOptionalPropertyTypes is disabled', () => {

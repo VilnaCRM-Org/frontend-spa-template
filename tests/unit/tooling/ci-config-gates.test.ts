@@ -205,3 +205,19 @@ describe('workflow path filters', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('label-waived gates', () => {
+  const labelReaders = workflowEntries().filter(([, contents]) =>
+    directivesOf(contents).includes('pull_request.labels')
+  );
+
+  it('finds the workflows that read pull-request labels', () => {
+    expect(labelReaders.map(([name]) => name)).toContain('dockerfile-performance.yml');
+  });
+
+  it.each(labelReaders)('%s runs again when a label is added or removed', (_name, contents) => {
+    expect(parse(contents).on.pull_request.types).toEqual(
+      expect.arrayContaining(['opened', 'synchronize', 'reopened', 'labeled', 'unlabeled'])
+    );
+  });
+});

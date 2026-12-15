@@ -12,7 +12,27 @@ const MAKE_TARGET_DEFINITION = /^([A-Za-z0-9_.-]+(?:[ \t]+[A-Za-z0-9_.-]+)*)[ \t
 const INLINE_CODE = /`([^`\n]+)`/g;
 // Options and variable assignments precede the target; skip them so `make -C dir lint` and
 // `make ENV=dev test-e2e` resolve to `lint` and `test-e2e` rather than to `-C` and `ENV=dev`.
-const MAKE_INVOCATION = /(?:^|[\s;&|(])make\s+(?:(?:-\S+|[A-Za-z0-9_]+=\S*)\s+)*([A-Za-z0-9_.-]+)/g;
+const MAKE_LONG_VALUE_OPTIONS = [
+  'directory',
+  'file',
+  'makefile',
+  'include-dir',
+  'old-file',
+  'assume-old',
+  'what-if',
+  'new-file',
+  'assume-new',
+].join('|');
+const MAKE_VALUE_OPTION = `(?:-[CfIoW]|--(?:${MAKE_LONG_VALUE_OPTIONS}))[ \\t]+`;
+const MAKE_PREFIX = [
+  String.raw`${MAKE_VALUE_OPTION}\S+`,
+  String.raw`(?!${MAKE_VALUE_OPTION})-\S+`,
+  String.raw`[A-Za-z0-9_]+=\S*`,
+].join('|');
+const MAKE_INVOCATION = new RegExp(
+  String.raw`(?:^|[\s;&|(])make[ \t]+(?:(?:${MAKE_PREFIX})[ \t]+)*([A-Za-z0-9_.-]+)`,
+  'g'
+);
 // Deliberately does NOT skip leading flags. Which run-flags take a separate value is
 // package-manager specific (`--filter my-app build`, `--env-file .env build`), so skipping them
 // would capture the flag's value as the script name and report a script that was never
