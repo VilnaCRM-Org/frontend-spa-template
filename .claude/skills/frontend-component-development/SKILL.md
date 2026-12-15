@@ -50,7 +50,8 @@ Follow [`docs/state-architecture.md`](../../../docs/state-architecture.md) (ADR-
   only when its slice changes.
 - **DI**: a `.tsx` component resolves a behavioral collaborator only through
   `useService(TOKENS.X)` from `@/providers/di` (issue #128); register the class and its
-  token in the owning area's `di.ts` / `tokens.ts` first.
+  token in the owning area's `di.ts` / `tokens.ts` first. A new area also adds its registrar
+  to `src/config/dependency-injection-config.ts`, or `useService` throws at runtime.
 
 ## Verification
 

@@ -15,7 +15,8 @@ make lint
 `make format` runs:
 
 ```bash
-bun x prettier "**/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml}" --write --ignore-path .prettierignore
+bun x prettier "**/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml}" \
+  --write --ignore-path .prettierignore
 qlty fmt --all --trigger agent --no-progress
 ```
 
