@@ -221,12 +221,15 @@ describe('class-naming policy (issue #129) — wiring and documentation', () => 
     expect(section).toContain('domain-less bare `Service`');
   });
 
-  it('is listed in the mandatory skill check and the decision guide', () => {
-    expect(readRepoFile('.claude/skills/AI-AGENT-GUIDE.md')).toContain('class-naming-policy.js');
-    expect(readRepoFile('.claude/skills/SKILL-DECISION-GUIDE.md')).toContain('role→suffix table');
-    expect(readRepoFile('.claude/skills/architecture/SKILL.md')).toContain(
-      'config/class-naming-policy.js'
+  it('is named in the mandatory skill check and every agent guide', () => {
+    const claude = readRepoFile('CLAUDE.md');
+    const start = claude.indexOf('### Mandatory Skill Check');
+    const skillCheck = claude.slice(start, claude.indexOf('\n### ', start + 1));
+
+    expect(start).toBeGreaterThan(-1);
+    expect(skillCheck).toContain('config/class-naming-policy.js');
+    ['AGENTS.md', '.github/copilot-instructions.md'].forEach((guide) =>
+      expect(readRepoFile(guide)).toContain('config/class-naming-policy.js')
     );
-    expect(readRepoFile('AGENTS.md')).toContain('config/class-naming-policy.js');
   });
 });

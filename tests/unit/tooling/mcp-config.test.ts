@@ -36,14 +36,12 @@ describe('project MCP servers (.mcp.json, issue #152)', () => {
     });
   });
 
-  it('is what the figma-design-check skill and the agent guide point at', () => {
-    const skill = readRepoFile('.claude/skills/figma-design-check/SKILL.md');
+  it('is what the agent guide points at, with the design file and the blocking rule', () => {
     const agents = readRepoFile('AGENTS.md');
 
-    expect(skill).toContain('https://mcp.figma.com/mcp');
-    expect(skill).toContain('BLOCKED');
-    expect(skill).toContain('xZ7ccrH6d4QyqLQsayFSEX');
-    expect(skill).toContain('Offline fallback');
+    expect(agents).toContain('figma-design-check: BLOCKED');
+    expect(agents).toContain('xZ7ccrH6d4QyqLQsayFSEX');
+    expect(agents).toContain('offline fallback');
     expect(agents).toContain('https://mcp.figma.com/mcp');
     expect(readRepoFile('.claude/react-sdlc.yml')).toMatch(/^\s+figma: true$/m);
   });

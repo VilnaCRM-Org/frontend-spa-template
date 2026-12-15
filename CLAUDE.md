@@ -1112,37 +1112,41 @@ Two constraints in this repository are easy to trip over:
   `~/.claude/settings.json`. It is deliberately **not** wired into the committed
   `.claude/settings.json`: a project-level hook runs repository-controlled shell automatically in
   every trusted checkout, so a malicious branch could execute host commands on session start.
-- `.claude/skills`: frontend project skills for implementation, quality,
-  testing, review, documentation, observability, and performance guidance.
+- Project skills come from the [react-frontend-sdlc](https://github.com/VilnaCRM-Org/claude-plugins)
+  plugin, the one source of the frontend workflow skills (implementation, quality, testing,
+  review, documentation, observability, performance). The repository commits no copy of them, so a
+  generated project never carries a stale one. Install it once per machine with
+  `claude plugin marketplace add VilnaCRM-Org/claude-plugins`, then
+  `claude plugin install react-frontend-sdlc@vilnacrm-plugins`.
 - `.mcp.json`: the project-scoped MCP servers — `storybook` (the local Storybook MCP on
   port 6006) and `figma` (Figma's remote server, `https://mcp.figma.com/mcp`, issue #152).
   The Figma server is what the mandatory `figma-design-check` gate runs through; it is
   authenticated by OAuth in the agent client (Claude Code: `/mcp` → `figma`), so no token
   is committed or read from a dotenv file. When it is unreachable the gate reports
-  `BLOCKED` instead of skipping; the skill lists the design file key, the verified nodes,
-  and the only sanctioned offline fallback.
+  `BLOCKED` instead of skipping; "Figma design references" in `AGENTS.md` lists the design file
+  key, the verified nodes, and the only sanctioned offline fallback.
 - `~/.claude/skills` (global, personal): UI/design/motion/a11y skills (from
   [ui-skills.com](https://www.ui-skills.com/skills/)) plus testing, performance, React/TS,
   and browser/audit skills. Catalog and triggers: see "Global Skills" in `AGENTS.md`.
 - `.github/copilot-instructions.md`: mirrors these conventions for GitHub Copilot, which reads
   that file rather than `CLAUDE.md`.
 
-Do not mirror BMAD skills into `.claude/skills`.
+Do not commit skills under `.claude/skills`: neither BMAD skills nor copies of the plugin's.
 
 ### Mandatory Skill Check (Every Task)
 
 **Before any code, doc, or workflow change**, every AI agent (Claude Code,
 Codex, GitHub Copilot, Cursor, OpenAI agents, and any other assistant) MUST:
 
-1. Read [`.claude/skills/AI-AGENT-GUIDE.md`](.claude/skills/AI-AGENT-GUIDE.md).
-2. Read
-   [`.claude/skills/SKILL-DECISION-GUIDE.md`](.claude/skills/SKILL-DECISION-GUIDE.md).
-3. Identify every `.claude/skills/*` skill **and** every relevant global
+1. Read the `react-frontend-sdlc` plugin's skill list and its `SKILL-DECISION-GUIDE.md`. An
+   assistant that cannot load the plugin reads them in the
+   [plugin repository](https://github.com/VilnaCRM-Org/claude-plugins) instead.
+2. Identify every plugin skill **and** every relevant global
    `~/.claude/skills` skill (see "Global Skills" in `AGENTS.md`) for the task,
    then invoke each match before executing.
-4. Apply all relevant skills. Only skip one after recording
+3. Apply all relevant skills. Only skip one after recording
    "Not applicable" with a concrete reason.
-5. Naming a class is a code change and triggers this check: before creating or
+4. Naming a class is a code change and triggers this check: before creating or
    renaming any class in non-React source, apply the role → pattern-suffix table
    in "Class naming convention" below (`config/class-naming-policy.js`).
 
@@ -1955,7 +1959,8 @@ root-cause-not-suppression policy used for ESLint, TypeScript, metrics, and jscp
 
 ### Module Structure
 
-The codebase follows a modular architecture:
+The codebase follows a modular architecture; [`docs/architecture.md`](docs/architecture.md) draws the
+layers a feature is built from:
 
 ```bash
 src/

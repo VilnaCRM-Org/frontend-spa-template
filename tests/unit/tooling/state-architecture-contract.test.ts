@@ -88,7 +88,7 @@ describe('frontend state architecture contract (issues #110, #334, ADR-002)', ()
   });
 
   it('points every contributor guide at the Zustand stores, never at the reactive var', () => {
-    for (const doc of [...CONTRIBUTOR_DOCS, GUIDE, '.claude/skills/AI-AGENT-GUIDE.md']) {
+    for (const doc of [...CONTRIBUTOR_DOCS, GUIDE]) {
       const text = readFile(doc);
 
       expect(text).not.toMatch(/useReactiveVar/);

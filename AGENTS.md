@@ -14,48 +14,70 @@ see `CLAUDE.md`.
   gets its commands under `.claude/commands/`, other agent platforms under `.agents/skills` —
   `bmalph upgrade` refreshes them, `bmalph doctor` checks them, and all three are gitignored.
   A fresh clone has none of them until `bmalph init` runs.
-- `.claude/skills`: non-BMAD frontend project skills.
+- Project skills come from the [react-frontend-sdlc](https://github.com/VilnaCRM-Org/claude-plugins)
+  plugin, the one source of the frontend workflow skills (implementation, quality, testing,
+  review, documentation, observability, performance). The repository commits no copy of them, so a
+  generated project never carries a stale one. Install it once per machine with
+  `claude plugin marketplace add VilnaCRM-Org/claude-plugins`, then
+  `claude plugin install react-frontend-sdlc@vilnacrm-plugins`.
 - `~/.claude/skills` (global, personal): UI/design/motion/a11y skills (from
   [ui-skills.com](https://www.ui-skills.com/skills/)) plus testing, performance, React/TS,
   and browser/audit skills, invoked by name via the Skill tool. See "Global Skills" below.
 - `.github/copilot-instructions.md`: mirrors these conventions for GitHub Copilot, which reads
   that file rather than `CLAUDE.md`.
 
-Do not mirror BMAD skills into `.claude/skills`.
+Do not commit skills under `.claude/skills`: neither BMAD skills nor copies of the plugin's.
 
 ### Mandatory Skill Check (Every Task)
 
 **Before any code, doc, or workflow change**, every AI agent (Claude Code,
 Codex, GitHub Copilot, Cursor, OpenAI agents, and any other assistant) MUST:
 
-1. Read [`.claude/skills/AI-AGENT-GUIDE.md`](.claude/skills/AI-AGENT-GUIDE.md).
-2. Read
-   [`.claude/skills/SKILL-DECISION-GUIDE.md`](.claude/skills/SKILL-DECISION-GUIDE.md).
-3. Identify every `.claude/skills/*` skill **and** every relevant global skill (see
-   "Global Skills" below) for the current task, and invoke each match before executing.
-4. Apply all relevant skills. Only skip one after recording
+1. Read the `react-frontend-sdlc` plugin's skill list and its `SKILL-DECISION-GUIDE.md`. An
+   assistant that cannot load the plugin reads them in the
+   [plugin repository](https://github.com/VilnaCRM-Org/claude-plugins) instead.
+2. Identify every plugin skill **and** every relevant global
+   `~/.claude/skills` skill (see "Global Skills" below) for the task,
+   then invoke each match before executing.
+3. Apply all relevant skills. Only skip one after recording
    "Not applicable" with a concrete reason.
-5. **For any UI / visual change** (component, layout, color, fill, spacing,
+4. **For any UI / visual change** (component, layout, color, fill, spacing,
    typography, sizing, or an interaction state such as default / hover /
    focus-visible / active / disabled / loading): run
-   [`figma-design-check`](.claude/skills/figma-design-check/SKILL.md) to verify the
+   the plugin's `figma-design-check` skill to verify the
    planned change against the Figma design (via the Figma MCP) **before** writing or
    editing the UI code, and run the `accessibility-lead` agent. Ask for the Figma
    reference if none is known; do not guess the design intent. The server is
    registered in [`.mcp.json`](.mcp.json) (`figma` → `https://mcp.figma.com/mcp`) and
    authenticated by OAuth in the agent client — never by a committed token. An
-   unreachable server **blocks** the gate rather than skipping it; the skill documents
-   the known design file and nodes and the only sanctioned offline fallback.
+   unreachable server **blocks** the gate rather than skipping it, which is stricter than the
+   plugin's default; see "Figma design references" below.
 
 This check is non-negotiable. Do not implement, format, lint, test, commit,
 or push until the relevant skills have been consulted.
+
+### Figma design references
+
+| Surface                                       | File key                 | Node        |
+| --------------------------------------------- | ------------------------ | ----------- |
+| CRM design (pages `Design CRM`, `Components`) | `xZ7ccrH6d4QyqLQsayFSEX` | page `0:1`  |
+| Route-fallback loader pill                    | `xZ7ccrH6d4QyqLQsayFSEX` | `439:19256` |
+
+Add a row when a new surface gets a design. A node id from a
+`figma.com/design/<fileKey>/...?node-id=439-19256` URL is written `439:19256`.
+
+When the Figma server is unreachable, report `figma-design-check: BLOCKED` with the client's error
+text and write no UI code until it answers. The offline fallback needs the user's explicit
+acceptance: the design evidence is then the committed baselines under
+`tests/visual/**-snapshots/` plus the theme in `src/styles/`, and the response records which one
+stood in, so a review can re-run the live check.
 
 ### Global Skills (`~/.claude/skills`, personal)
 
 These personal skills are available in every project (not committed in this repo). When a
 task hits a skill's triggers, invoke it **by name** with the Skill tool — alongside the
-project skills above and, for any UI change, the mandatory `accessibility-lead` agent. Use
-the project `.claude/skills/*` workflow skills for process and gates first; reach for these
+plugin skills above and, for any UI change, the mandatory `accessibility-lead` agent. Use
+the plugin's workflow skills for process and gates first; reach for these
 for deeper, technique-level guidance. The UI/design/motion/a11y groups come from
 [ui-skills.com](https://www.ui-skills.com/skills/); the rest were installed earlier.
 
