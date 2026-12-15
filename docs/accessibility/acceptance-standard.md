@@ -141,6 +141,7 @@ design-owned work rather than part of the gate's own pull request.
 - **A new `UI*` component**: add a row to `componentCases` in
   [`tests/unit/a11y/ui-components.a11y.test.tsx`][unit] rendering it in its representative
   states (idle, error, loading). Mock its `.svg` imports the way the file already does.
+  `tests/unit/tooling/a11y-component-coverage.test.ts` fails when a component has no row.
 - **A new route**: add it to `routeScans` in [`tests/e2e/a11y/routes.a11y.spec.ts`][routes] with
   the selector that proves the page has finished rendering, and its manifest row in
   `tests/e2e/route-coverage.tsv`.

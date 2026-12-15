@@ -8,11 +8,18 @@ import RouteErrorFallback from '@/components/error-boundary/route-error-fallback
 import ErrorPage from '@/components/error-page';
 import AppLayout from '@/components/layouts/app-layout';
 import RouteFallback from '@/components/route-fallback';
+import UIAsyncSection from '@/components/ui-async-section';
 import UIBackToMain from '@/components/ui-back-to-main';
 import UIButton from '@/components/ui-button';
+import UICodeSnippet from '@/components/ui-code-snippet';
+import UIContainer from '@/components/ui-container';
+import UIFooter from '@/components/ui-footer';
 import UILink from '@/components/ui-link';
+import UILinkButton from '@/components/ui-link-button';
 import UILiveStatus from '@/components/ui-live-status';
 import UIOfflineNotice from '@/components/ui-offline-notice';
+import UIRouterTextLink from '@/components/ui-router-text-link';
+import UITextLink from '@/components/ui-text-link';
 import UITypography from '@/components/ui-typography';
 import Home from '@/features/home';
 import PrivacyPolicy from '@/features/privacy-policy';
@@ -52,7 +59,35 @@ interface ComponentCase {
   withProviders?: boolean;
 }
 
+const asyncSectionStates = [
+  { state: 'loading', isLoading: true, hasError: false, count: 0 },
+  { state: 'error', isLoading: false, hasError: true, count: 0 },
+  { state: 'empty', isLoading: false, hasError: false, count: 0 },
+  { state: 'loaded', isLoading: false, hasError: false, count: 1 },
+] as const;
+
+const asyncSectionCases: ComponentCase[] = (['h1', 'h2'] as const).flatMap((headingLevel) =>
+  asyncSectionStates.map(({ state, isLoading, hasError, count }) => ({
+    name: `UIAsyncSection while ${state} with an ${headingLevel} heading`,
+    element: (
+      <UIAsyncSection
+        namespace="example_list"
+        isLoading={isLoading}
+        hasError={hasError}
+        count={count}
+        headingLevel={headingLevel}
+      >
+        <ul>
+          <li>First item</li>
+        </ul>
+      </UIAsyncSection>
+    ),
+    withProviders: true,
+  }))
+);
+
 const componentCases: ComponentCase[] = [
+  ...asyncSectionCases,
   { name: 'UIButton as a button', element: <UIButton>Save changes</UIButton> },
   {
     name: 'UIButton as a link',
@@ -73,6 +108,30 @@ const componentCases: ComponentCase[] = [
     ),
   },
   { name: 'UILink', element: <UILink href="/docs">Documentation</UILink> },
+  {
+    name: 'UILinkButton',
+    element: <UILinkButton onClick={noop}>Send again</UILinkButton>,
+  },
+  {
+    name: 'UILinkButton while unavailable',
+    element: (
+      <>
+        <p id="resend-wait">Available in one minute</p>
+        <UILinkButton onClick={noop} unavailable describedBy="resend-wait">
+          Send again
+        </UILinkButton>
+      </>
+    ),
+  },
+  { name: 'UITextLink', element: <UITextLink href="/docs">Documentation</UITextLink> },
+  {
+    name: 'UIRouterTextLink',
+    element: <UIRouterTextLink to="/docs">Documentation</UIRouterTextLink>,
+    withProviders: true,
+  },
+  { name: 'UICodeSnippet', element: <UICodeSnippet>make start</UICodeSnippet> },
+  { name: 'UIContainer', element: <UIContainer>Content</UIContainer> },
+  { name: 'UIFooter', element: <UIFooter />, withProviders: true },
   { name: 'UITypography heading', element: <UITypography component="h1">Title</UITypography> },
   { name: 'UILiveStatus', element: <UILiveStatus message="Saved" /> },
   {
