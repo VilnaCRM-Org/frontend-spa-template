@@ -120,7 +120,14 @@ const EDITED_AFTER_GENERATION: Readonly<Record<string, HandEdit>> = {
           '  });\n\n' +
           "  test('announces a settled status",
       ],
-      ['.not.toHaveText(/^(?:Loading…|Завантаження…)$/);', '.not.toHaveText(loadingCopy);'],
+      [
+        '.not.toHaveText(/^(?:Loading…|Завантаження…)$/);\n    await',
+        '.not.toHaveText(loadingCopy);\n    await',
+      ],
+      [
+        '.not.toHaveText(/^(?:Loading…|Завантаження…)$/);\n\n    await expectNoAxe',
+        '.not.toHaveText(loadingCopy);\n\n    await expectNoAxe',
+      ],
       ['.not.toHaveText(/went wrong|Щось пішло не так/);', '.not.toHaveText(errorCopy);'],
     ],
   },

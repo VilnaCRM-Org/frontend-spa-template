@@ -1,6 +1,8 @@
 import ROUTE_PATHS from '@/routes/route-paths';
 import { test, expect } from '@tests/e2e/utils/fixtures';
 import { t } from '@tests/e2e/utils/initialize-localization';
+import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
+import expectNoPositiveTabindex from '@tests/utils/a11y/expect-no-positive-tabindex';
 
 const exampleListPath = ROUTE_PATHS.exampleList;
 const panel = 'section:has(h1)';
@@ -29,6 +31,15 @@ test.describe('Example-List page', () => {
     await expect(page.locator(status)).not.toBeEmpty();
     await expect(page.locator(status)).not.toHaveText(loadingCopy);
     await expect(page.locator(status)).not.toHaveText(errorCopy);
+  });
+
+  test('has no axe violations and no positive tabindex once settled', async ({ page }) => {
+    await page.goto(exampleListPath);
+    await expect(page.locator(status)).not.toBeEmpty();
+    await expect(page.locator(status)).not.toHaveText(loadingCopy);
+
+    await expectNoAxeViolations(page);
+    await expectNoPositiveTabindex(page);
   });
 
   test('keeps the panel visible at the narrowest supported viewport', async ({ page }) => {

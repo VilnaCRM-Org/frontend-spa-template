@@ -48,7 +48,7 @@ src/modules/<module>/
 │   └── assets/, data-providers/, transformers/, utils/   # kept by an empty .gitignore
 └── hooks/, lib/, store/, transformers/, types/, utils/   # kept by an empty .gitignore
 tests/unit/modules/<module>/features/<feature>/…  # hook, repo, registrar, page, panel, routes, stores
-tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton
+tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton with an axe scan
 .github/CODEOWNERS                                 # one appended ownership line
 ```
 

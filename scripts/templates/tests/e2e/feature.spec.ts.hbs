@@ -1,4 +1,6 @@
 import { test, expect } from '@tests/e2e/utils/fixtures';
+import expectNoAxeViolations from '@tests/utils/a11y/expect-no-axe-violations';
+import expectNoPositiveTabindex from '@tests/utils/a11y/expect-no-positive-tabindex';
 
 const {{camelCase feature}}Path = '{{routePath module feature}}';
 const panel = 'section:has(h1)';
@@ -18,6 +20,15 @@ test.describe('{{titleCase feature}} page', () => {
     await expect(page.locator(status)).not.toBeEmpty();
     await expect(page.locator(status)).not.toHaveText(/^(?:Loading…|Завантаження…)$/);
     await expect(page.locator(status)).not.toHaveText(/went wrong|Щось пішло не так/);
+  });
+
+  test('has no axe violations and no positive tabindex once settled', async ({ page }) => {
+    await page.goto({{camelCase feature}}Path);
+    await expect(page.locator(status)).not.toBeEmpty();
+    await expect(page.locator(status)).not.toHaveText(/^(?:Loading…|Завантаження…)$/);
+
+    await expectNoAxeViolations(page);
+    await expectNoPositiveTabindex(page);
   });
 
   test('keeps the panel visible at the narrowest supported viewport', async ({ page }) => {
