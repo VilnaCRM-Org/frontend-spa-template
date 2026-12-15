@@ -103,38 +103,29 @@ const SHAPE: Record<keyof DocsPolicy, Record<string, FieldKind>> = {
   },
 };
 
-/**
- * Fail fast rather than let a malformed policy silently disable the documentation gates —
- * an unreadable policy would make every check vacuously pass (issue #122).
- */
-export const parseDocsPolicy = (raw: unknown, source: string): DocsPolicy => {
-  const reject = (reason: string): never => {
-    throw new Error(`${source}: ${reason}. Refusing to run with unenforced documentation gates.`);
-  };
+type Reject = (reason: string) => never;
 
-  if (typeof raw !== 'object' || raw === null) {
-    return reject('policy must be a JSON object');
-  }
-  const candidate = raw as Record<string, unknown>;
-
-  for (const [section, fields] of Object.entries(SHAPE)) {
-    const block = candidate[section];
-    if (typeof block !== 'object' || block === null) {
-      reject(`"${section}" must be an object`);
-    }
-
-    const values = block as Record<string, unknown>;
-    for (const [field, kind] of Object.entries(fields)) {
-      if (!isValid(kind, values[field])) {
-        reject(`"${section}.${field}" must be ${EXPECTATION[kind]}`);
-      }
-    }
+const checkSection = (
+  section: string,
+  fields: Record<string, FieldKind>,
+  block: unknown,
+  reject: Reject
+): void => {
+  if (typeof block !== 'object' || block === null) {
+    reject(`"${section}" must be an object`);
   }
 
-  const policy = candidate as unknown as DocsPolicy;
+  const values = block as Record<string, unknown>;
+  for (const [field, kind] of Object.entries(fields)) {
+    if (!isValid(kind, values[field])) {
+      reject(`"${section}.${field}" must be ${EXPECTATION[kind]}`);
+    }
+  }
+};
 
-  // Compile the patterns here so a malformed one fails with the policy's own refusal message
-  // rather than as a raw SyntaxError from inside whichever gate happens to run first.
+// Compile the patterns here so a malformed one fails with the policy's own refusal message
+// rather than as a raw SyntaxError from inside whichever gate happens to run first.
+const checkPatterns = (policy: DocsPolicy, reject: Reject): void => {
   for (const field of ['filePattern', 'titlePattern', 'datePattern'] as const) {
     try {
       RegExp(policy.adr[field]);
@@ -142,10 +133,12 @@ export const parseDocsPolicy = (raw: unknown, source: string): DocsPolicy => {
       reject(`"adr.${field}" is not a valid regular expression: ${String(error)}`);
     }
   }
+};
 
-  // The ADR linter reads `adr.directory` while the drift gate reads `architectureDrift
-  // .adrPathPrefix`. Relocating ADRs by editing only one would leave the drift gate watching a
-  // directory nothing can be written to, making every significant change unsatisfiable.
+// The ADR linter reads `adr.directory` while the drift gate reads `architectureDrift
+// .adrPathPrefix`. Relocating ADRs by editing only one would leave the drift gate watching a
+// directory nothing can be written to, making every significant change unsatisfiable.
+const checkAdrPathPrefix = (policy: DocsPolicy, reject: Reject): void => {
   const expectedPrefix = `${policy.adr.directory}/`;
   if (policy.architectureDrift.adrPathPrefix !== expectedPrefix) {
     reject(
@@ -153,7 +146,29 @@ export const parseDocsPolicy = (raw: unknown, source: string): DocsPolicy => {
         `got "${policy.architectureDrift.adrPathPrefix}"`
     );
   }
+};
 
+/**
+ * Fail fast rather than let a malformed policy silently disable the documentation gates —
+ * an unreadable policy would make every check vacuously pass (issue #122).
+ */
+export const parseDocsPolicy = (raw: unknown, source: string): DocsPolicy => {
+  const reject: Reject = (reason) => {
+    throw new Error(`${source}: ${reason}. Refusing to run with unenforced documentation gates.`);
+  };
+
+  if (typeof raw !== 'object' || raw === null) {
+    return reject('policy must be a JSON object');
+  }
+
+  const candidate = raw as Record<string, unknown>;
+  for (const [section, fields] of Object.entries(SHAPE)) {
+    checkSection(section, fields, candidate[section], reject);
+  }
+
+  const policy = candidate as unknown as DocsPolicy;
+  checkPatterns(policy, reject);
+  checkAdrPathPrefix(policy, reject);
   return policy;
 };
 

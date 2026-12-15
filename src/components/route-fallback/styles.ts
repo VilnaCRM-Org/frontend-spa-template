@@ -18,8 +18,8 @@ export default {
   // same 57px radius and padding as the disabled/loading submit button, wrapping a white
   // spinner. A dependency-free CSS ring (not MUI CircularProgress) keeps the fallback out of
   // the eager bundle — it renders before any route chunk loads, so its weight is initial-load
-  // weight (issue #117). White-on-#E1E7EA (1.26:1) is the design-owner-accepted 1.4.11
-  // deviation already documented for the submit loader; the loading state is announced via the
+  // weight (issue #117). White-on-#E1E7EA (1.26:1) is a design-owner-accepted 1.4.11
+  // deviation: the Figma loader colours are kept, and the loading state is announced via the
   // visually-hidden live region.
   pill: {
     display: 'inline-flex',

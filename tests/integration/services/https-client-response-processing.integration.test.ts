@@ -317,88 +317,26 @@ describe('FetchHttpsClient Response Processing Coverage', () => {
   });
 
   describe('HTTP methods', () => {
-    it('should handle POST requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"success":true}'),
-            json: jest.fn().mockResolvedValue({ success: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ success: true }),
-      } as unknown as Response;
+    it.each([
+      { method: 'post', payload: { success: true } },
+      { method: 'put', payload: { updated: true } },
+      { method: 'patch', payload: { patched: true } },
+      { method: 'delete', payload: { deleted: true } },
+    ] as const)('should handle $method requests with a body', async ({ method, payload }) => {
+      global.fetch = jest.fn().mockResolvedValue(
+        new Response(JSON.stringify(payload), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
 
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
+      const result = await client[method]('/test', { data: 'test' }, { schema: passthrough });
 
-      const result = await client.post('/test', { data: 'test' }, { schema: passthrough });
-
-      expect(result).toEqual({ success: true });
-    });
-
-    it('should handle PUT requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"updated":true}'),
-            json: jest.fn().mockResolvedValue({ updated: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ updated: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
-
-      const result = await client.put('/test', { data: 'test' }, { schema: passthrough });
-
-      expect(result).toEqual({ updated: true });
-    });
-
-    it('should handle PATCH requests', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"patched":true}'),
-            json: jest.fn().mockResolvedValue({ patched: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ patched: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
-
-      const result = await client.patch('/test', { data: 'test' }, { schema: passthrough });
-
-      expect(result).toEqual({ patched: true });
-    });
-
-    it('should handle DELETE requests with body', async () => {
-      const mockResponse = {
-        ok: true,
-        status: 200,
-        headers: new Headers({ 'content-type': 'application/json' }),
-        clone() {
-          return {
-            text: jest.fn().mockResolvedValue('{"deleted":true}'),
-            json: jest.fn().mockResolvedValue({ deleted: true }),
-          };
-        },
-        json: jest.fn().mockResolvedValue({ deleted: true }),
-      } as unknown as Response;
-
-      global.fetch = jest.fn().mockResolvedValue(mockResponse);
-
-      const result = await client.delete('/test', { id: 123 }, { schema: passthrough });
-
-      expect(result).toEqual({ deleted: true });
+      expect(result).toEqual(payload);
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/test',
+        expect.objectContaining({ method: method.toUpperCase(), body: '{"data":"test"}' })
+      );
     });
 
     it('should handle DELETE requests without body', async () => {

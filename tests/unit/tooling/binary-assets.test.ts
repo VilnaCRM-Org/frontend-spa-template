@@ -267,4 +267,18 @@ describe('binary asset provenance', () => {
       }).toEqual({ signature: true, header: 'IHDR', width: asset.width, height: asset.height });
     }
   );
+
+  it('keeps the image-compression bot away from every pinned PNG', () => {
+    const workflow = read('.github/workflows/image-optimization.yml').toString('utf8');
+    const ignoredRoots = (/ignorePaths: '([^']+)'/.exec(workflow)?.[1] ?? '')
+      .split(',')
+      .filter((pattern) => pattern.endsWith('/**'))
+      .map((pattern) => pattern.slice(0, -2));
+    const exposed = images.filter(
+      ({ path: file }) => !ignoredRoots.some((root) => file.startsWith(root))
+    );
+
+    expect(images).not.toHaveLength(0);
+    expect(exposed).toEqual([]);
+  });
 });

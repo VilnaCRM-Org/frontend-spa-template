@@ -25,11 +25,11 @@ import {
   extractHeadings,
   extractLinks,
   fencedBlocks,
-  listMarkdownFiles,
   scanFences,
   slugify,
   stripFencedBlocks,
 } from '../../../scripts/docs/markdown';
+import { listMarkdownFiles } from '../../../scripts/docs/markdown-files';
 import repositoryMarkdown from '../../../scripts/docs/repository-markdown';
 
 const repoRoot = path.resolve(__dirname, '../../..');

@@ -1,67 +1,17 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, normalize, resolve, sep } from 'node:path';
 
+import { type DocumentAnchors, hasAnchor, readAnchors } from './doc-anchors';
 import type { DocsScanPolicy, DocsViolation } from './docs-policy';
-import {
-  extractHeadings,
-  extractLinks,
-  listMarkdownFiles,
-  slugify,
-  stripFencedBlocks,
-  toRepoPath,
-} from './markdown';
+import { extractLinks } from './markdown';
+import { listMarkdownFiles, toRepoPath } from './markdown-files';
 
 const REMOTE_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
 const PROTOCOL_RELATIVE = /^\/\//;
 
 export const isRemoteTarget = (target: string): boolean =>
   REMOTE_SCHEME.test(target) || PROTOCOL_RELATIVE.test(target);
-
-const EXPLICIT_ANCHOR = /<a\s+[^>]*\b(?:name|id)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-
-export interface DocumentAnchors {
-  /** Generated heading slugs: GitHub lowercases these, so the lookup is case-insensitive. */
-  slugs: Set<string>;
-  /** Author-written HTML ids: the DOM matches these exactly, so the lookup is case-sensitive. */
-  ids: Set<string>;
-}
-
-const anchorsOf = (markdown: string): DocumentAnchors => {
-  const slugs = new Set<string>();
-  const ids = new Set<string>();
-  const seen = new Map<string, number>();
-
-  for (const heading of extractHeadings(markdown)) {
-    const base = slugify(heading.text);
-    const occurrence = seen.get(base) ?? 0;
-    seen.set(base, occurrence + 1);
-    slugs.add(occurrence === 0 ? base : `${base}-${occurrence}`);
-  }
-
-  // Scanned over the stripped source: an `<a id=…>` shown inside a fenced example is
-  // illustration, and accepting it would let a link to a non-existent anchor pass.
-  for (const match of stripFencedBlocks(markdown).join('\n').matchAll(EXPLICIT_ANCHOR)) {
-    const id = match[1] ?? match[2];
-    if (id !== undefined && id !== '') {
-      ids.add(id);
-    }
-  }
-
-  return { slugs, ids };
-};
-
-const readAnchors = (path: string, cache: Map<string, DocumentAnchors>): DocumentAnchors => {
-  const cached = cache.get(path);
-  if (cached) {
-    return cached;
-  }
-  const anchors = anchorsOf(readFileSync(path, 'utf8'));
-  cache.set(path, anchors);
-  return anchors;
-};
-
-const hasAnchor = (anchors: DocumentAnchors, fragment: string): boolean =>
-  anchors.ids.has(fragment) || anchors.slugs.has(fragment.toLowerCase());
 
 const within = (root: string, absolute: string): boolean =>
   absolute === resolve(root) || absolute.startsWith(resolve(root) + sep);
@@ -96,53 +46,73 @@ const decode = (value: string): string | null => {
   }
 };
 
+const MALFORMED_ESCAPE = 'link contains a malformed percent-escape';
+
+interface LinkParts {
+  path: string;
+  anchor: string;
+}
+
+// Split at the *first* `#` only. `split('#')` drops everything after a second one, so
+// `guide.md#intro#more` would be validated against the anchor `intro` and pass while its real
+// fragment resolves to nothing. A relative documentation path carries no query string; `?` is
+// part of the file name only in pathological cases, and treating it as a query keeps
+// `./x.md?plain=1` resolvable.
+const splitTarget = (target: string): LinkParts => {
+  const fragmentStart = target.indexOf('#');
+  const beforeAnchor = fragmentStart === -1 ? target : target.slice(0, fragmentStart);
+  const [path = ''] = beforeAnchor.split('?');
+  return { path, anchor: fragmentStart === -1 ? '' : target.slice(fragmentStart + 1) };
+};
+
+const resolveLinkedFile = (
+  root: string,
+  file: string,
+  rawPath: string
+): { path: string } | { failure: string } => {
+  const decoded = decode(rawPath);
+  if (decoded === null) {
+    return { failure: MALFORMED_ESCAPE };
+  }
+
+  const relativeBase = decoded === '' ? file : normalize(join(dirname(file), decoded));
+  const path = containedPath(root, decoded.startsWith('/') ? join(root, decoded) : relativeBase);
+  if (path === null) {
+    return { failure: 'link escapes the repository root' };
+  }
+  return existsSync(path) ? { path } : { failure: 'target path does not exist' };
+};
+
+const anchorFailure = (
+  path: string,
+  rawAnchor: string,
+  cache: Map<string, DocumentAnchors>
+): string | null => {
+  if (!path.endsWith('.md')) {
+    return `anchor "#${rawAnchor}" points at a non-markdown target, which has no headings`;
+  }
+
+  const anchor = decode(rawAnchor);
+  if (anchor === null) {
+    return MALFORMED_ESCAPE;
+  }
+  return hasAnchor(readAnchors(path, cache), anchor)
+    ? null
+    : `no heading anchors to "#${rawAnchor}"`;
+};
+
 const checkFileLink = (
   root: string,
   file: string,
   target: string,
   cache: Map<string, DocumentAnchors>
 ): string | null => {
-  // Split at the *first* `#` only. `split('#')` drops everything after a second one, so
-  // `guide.md#intro#more` would be validated against the anchor `intro` and pass while its real
-  // fragment resolves to nothing.
-  const fragmentStart = target.indexOf('#');
-  const beforeAnchor = fragmentStart === -1 ? target : target.slice(0, fragmentStart);
-  const rawAnchor = fragmentStart === -1 ? undefined : target.slice(fragmentStart + 1);
-  // A relative documentation path carries no query string; `?` is part of the file name only in
-  // pathological cases, and treating it as a query keeps `./x.md?plain=1` resolvable.
-  const [rawPath = ''] = beforeAnchor.split('?');
-  const decoded = decode(rawPath);
-
-  if (decoded === null) {
-    return 'link contains a malformed percent-escape';
+  const { path, anchor } = splitTarget(target);
+  const linked = resolveLinkedFile(root, file, path);
+  if ('failure' in linked) {
+    return linked.failure;
   }
-
-  const base = decoded === '' ? file : normalize(join(dirname(file), decoded));
-  const resolved = decoded.startsWith('/')
-    ? containedPath(root, join(root, decoded))
-    : containedPath(root, base);
-
-  if (resolved === null) {
-    return 'link escapes the repository root';
-  }
-  if (!existsSync(resolved)) {
-    return 'target path does not exist';
-  }
-  if (rawAnchor === undefined || rawAnchor === '') {
-    return null;
-  }
-  if (!resolved.endsWith('.md')) {
-    return `anchor "#${rawAnchor}" points at a non-markdown target, which has no headings`;
-  }
-
-  const anchor = decode(rawAnchor);
-  if (anchor === null) {
-    return 'link contains a malformed percent-escape';
-  }
-
-  return hasAnchor(readAnchors(resolved, cache), anchor)
-    ? null
-    : `no heading anchors to "#${rawAnchor}"`;
+  return anchor === '' ? null : anchorFailure(linked.path, anchor, cache);
 };
 
 /**

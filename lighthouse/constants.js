@@ -12,7 +12,11 @@ const baseUrl =
 
 const target = /^https?:\/\/[^/]/.test(baseUrl) && URL.canParse(baseUrl) ? new URL(baseUrl) : null;
 
-if (!target || target.search || target.hash || target.username || target.password) {
+const hasForbiddenPart =
+  target !== null &&
+  [target.search, target.hash, target.username, target.password].some((part) => part !== '');
+
+if (target === null || hasForbiddenPart) {
   throw new Error(
     'Lighthouse needs an absolute http(s) target URL without a query, fragment or credentials; ' +
       'the configured target was rejected and is not echoed because it may carry a secret'

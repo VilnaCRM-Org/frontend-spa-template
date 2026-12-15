@@ -16,7 +16,7 @@ const allowlistPath = path.join(memoryLeakDir, 'leak-allowlist.json');
 const resultsDir = path.join(memoryLeakDir, 'results');
 const workerPath = path.join(__dirname, 'utils', 'scenario-worker.js');
 
-async function runMemoryLeakTests() {
+async function collectInventory() {
   // Validate the complete inventory and allowlist before launching any browsers.
   new LeakAllowlistLoader().load(allowlistPath);
   await initializeLocalization();
@@ -28,39 +28,46 @@ async function runMemoryLeakTests() {
   if (inventory.length === 0) {
     throw new Error('No memory leak scenarios were executed — the gate would pass vacuously.');
   }
+  return inventory;
+}
 
-  fs.mkdirSync(resultsDir, { recursive: true });
-  let totalLeaks = 0;
-  let failedWorkers = 0;
-  for (const { file, name, index } of inventory) {
-    const workDir = fs.mkdtempSync(path.join(resultsDir, 'scenario-'));
-    logger.info(`\n🧪 Running scenario: ${name} from ${path.basename(file)}`);
-    // stdout/stderr stay live; a separate descriptor carries the completion verdict.
-    // Wait for worker exit before starting another, never sharing MemLab module state.
-    const child = spawnSync(
-      process.execPath,
-      [workerPath, file, String(index), name, workDir, allowlistPath],
-      { stdio: ['ignore', 'inherit', 'inherit', 'pipe'] }
-    );
-    try {
-      if (child.error) throw child.error;
-      if (child.signal) throw new Error(`Worker terminated by ${child.signal}`);
-      const result = JSON.parse(child.output[3].toString());
-      if (
-        result.name !== name ||
-        result.pid !== child.pid ||
-        !Number.isSafeInteger(result.leaks) ||
-        result.leaks < 0 ||
-        child.status !== (result.leaks > 0 ? 1 : 0)
-      ) {
-        throw new Error('Invalid worker completion or exit status');
-      }
-      totalLeaks += result.leaks;
-    } catch (error) {
-      failedWorkers += 1;
-      logger.error(`✗ Failed memory leak test: ${path.basename(file)} (${name})`, error);
-    }
+function readWorkerLeaks(child, name) {
+  if (child.error) throw child.error;
+  if (child.signal) throw new Error(`Worker terminated by ${child.signal}`);
+  const { name: reportedName, pid, leaks } = JSON.parse(child.output[3].toString());
+  const isOwnVerdict = reportedName === name && pid === child.pid;
+  const isLeakCount = Number.isSafeInteger(leaks) && leaks >= 0;
+  const expectedStatus = leaks > 0 ? 1 : 0;
+  if (!isOwnVerdict || !isLeakCount || child.status !== expectedStatus) {
+    throw new Error('Invalid worker completion or exit status');
   }
+  return leaks;
+}
+
+function runScenario({ file, name, index }) {
+  const workDir = fs.mkdtempSync(path.join(resultsDir, 'scenario-'));
+  logger.info(`\n🧪 Running scenario: ${name} from ${path.basename(file)}`);
+  // stdout/stderr stay live; a separate descriptor carries the completion verdict.
+  // Wait for worker exit before starting another, never sharing MemLab module state.
+  const child = spawnSync(
+    process.execPath,
+    [workerPath, file, String(index), name, workDir, allowlistPath],
+    { stdio: ['ignore', 'inherit', 'inherit', 'pipe'] }
+  );
+  try {
+    return { leaks: readWorkerLeaks(child, name), failed: false };
+  } catch (error) {
+    logger.error(`✗ Failed memory leak test: ${path.basename(file)} (${name})`, error);
+    return { leaks: 0, failed: true };
+  }
+}
+
+async function runMemoryLeakTests() {
+  const inventory = await collectInventory();
+  fs.mkdirSync(resultsDir, { recursive: true });
+  const outcomes = inventory.map(runScenario);
+  const totalLeaks = outcomes.reduce((total, { leaks }) => total + leaks, 0);
+  const failedWorkers = outcomes.filter(({ failed }) => failed).length;
 
   if (totalLeaks > 0) {
     logger.error(

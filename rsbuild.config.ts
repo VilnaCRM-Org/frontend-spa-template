@@ -59,8 +59,8 @@ const browserSupport = JSON.parse(
 ) as { polyfill?: unknown };
 
 // The allowed modes are read from the policy's own schema rather than repeated here. The gate in
-// `scripts/ci/browser-support.ts` keeps its own list for purity, and a unit test pins that list
-// to this same enum, so the three cannot drift apart silently.
+// `scripts/ci/browser-support/policy.ts` keeps its own list for purity, and a unit test pins that
+// list to this same enum, so the three cannot drift apart silently.
 const browserSupportSchema = JSON.parse(
   fs.readFileSync(path.resolve(__dirname, 'config/browser-support.schema.json'), 'utf8')
 ) as { properties?: { polyfill?: { enum?: unknown } } };

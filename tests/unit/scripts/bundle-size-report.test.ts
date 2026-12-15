@@ -3,7 +3,7 @@
  */
 import { spawnSync, type SpawnSyncReturns } from 'child_process';
 import { randomBytes } from 'crypto';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import path from 'path';
 
@@ -127,6 +127,11 @@ describe('bundle-size-report gzip budget gate', () => {
     mkdirSync(path.join(sandbox, 'scripts'));
     mkdirSync(path.join(sandbox, 'config'));
     copyFileSync(SCRIPT, path.join(sandbox, 'scripts', 'bundle-size-report.mjs'));
+    cpSync(
+      path.join(REPO_ROOT, 'scripts', 'bundle-size'),
+      path.join(sandbox, 'scripts', 'bundle-size'),
+      { recursive: true }
+    );
     writeFileSync(
       path.join(sandbox, 'config', 'performance-budget.json'),
       JSON.stringify({ gzip: { maxInitialEntrypointBytes: 165000 } })

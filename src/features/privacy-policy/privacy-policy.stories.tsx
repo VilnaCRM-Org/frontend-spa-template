@@ -1,27 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import PrivacyPolicy from '@/features/privacy-policy';
-import { withMemoryRouter } from '@stories/router-decorators';
+import legalPageStory from '@stories/legal-page-story';
 
 const meta: Meta<typeof PrivacyPolicy> = {
+  ...legalPageStory('/privacy-policy'),
   title: 'Pages/PrivacyPolicy',
   component: PrivacyPolicy,
   tags: ['autodocs'],
-  decorators: [withMemoryRouter('/privacy-policy')],
-  parameters: {
-    docs: {
-      description: {
-        component:
-          'The `/privacy-policy` route: the shared legal placeholder page. In the app it renders ' +
-          'inside AppLayout, between the main landmark and the footer.',
-      },
-    },
-    layout: 'fullscreen',
-  },
 };
 
 export default meta;
 
-type Story = StoryObj<typeof PrivacyPolicy>;
-
-export const Default: Story = {};
+export const Default: StoryObj<typeof PrivacyPolicy> = {};

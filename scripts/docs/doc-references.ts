@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { CommandReferencePolicy, DocsScanPolicy, DocsViolation } from './docs-policy';
-import { fencedBlocks, listMarkdownFiles, stripFencedBlocks, toRepoPath } from './markdown';
+import { fencedBlocks, stripFencedBlocks } from './markdown';
+import { listMarkdownFiles, toRepoPath } from './markdown-files';
 
 // A rule may declare several targets before the colon (`a b c: deps`), and each is invocable.
 // Anchored at column zero: recipe lines start with a tab, and matching them would register

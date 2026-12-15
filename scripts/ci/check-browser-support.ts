@@ -1,15 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import {
-  checkQueries,
-  checkReadme,
-  checkResolution,
-  parsePolicy,
-  readDeclaredQueries,
-  readJson,
-  resolveFamilies,
-} from './browser-support';
+import { parsePolicy, readDeclaredQueries, readJson } from './browser-support/policy';
+import { checkReadme } from './browser-support/readme-matrix';
+import { checkQueries, checkResolution, resolveFamilies } from './browser-support/resolution';
 import { reportViolations } from './violation-table';
 
 const GATE = 'browser-support';

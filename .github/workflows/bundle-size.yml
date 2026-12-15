@@ -21,6 +21,7 @@ on:
       - '.env.example'
       - 'config/performance-budget.json'
       - 'scripts/bundle-size-report.mjs'
+      - 'scripts/bundle-size/**'
       - '.github/workflows/bundle-size.yml'
       # The image, its compose service, and the make target define HOW the bundle is built
       # (toolchain versions, build command), so they can move bytes without touching src/.

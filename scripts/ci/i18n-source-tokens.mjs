@@ -69,23 +69,30 @@ function trackBraces(state, char) {
   }
 }
 
-function consumedLiteral(state, source) {
+function consumedComment(state, source) {
   const comment = commentEnd(source, state.cursor);
-  if (comment !== -1) {
-    state.code += blanked(source.slice(state.cursor, comment));
-    state.cursor = comment;
-    return true;
-  }
-  // An identifier never runs straight into a quote in code, so `don't` is JSX prose, not a string.
-  if (source[state.cursor] === "'" && /[\p{L}\p{N}]/u.test(source[state.cursor - 1] ?? ''))
-    return false;
-  const quote = quoteEnd(source, state.cursor);
-  if (quote !== -1) {
-    state.strings.push({ start: state.cursor, end: quote });
-    copySpan(state, source, quote);
-    noteValue(state.mode);
-    return true;
-  }
+  if (comment === -1) return false;
+  state.code += blanked(source.slice(state.cursor, comment));
+  state.cursor = comment;
+  return true;
+}
+
+// An identifier never runs straight into a quote in code, so `don't` is JSX prose, not a string.
+function isProseApostrophe(state, source) {
+  const before = source[state.cursor - 1] ?? '';
+  return source[state.cursor] === "'" && /[\p{L}\p{N}]/u.test(before);
+}
+
+function consumedString(state, source) {
+  const quote = isProseApostrophe(state, source) ? -1 : quoteEnd(source, state.cursor);
+  if (quote === -1) return false;
+  state.strings.push({ start: state.cursor, end: quote });
+  copySpan(state, source, quote);
+  noteValue(state.mode);
+  return true;
+}
+
+function consumedRegex(state, source) {
   const next = source[state.cursor + 1];
   if (source[state.cursor] !== '/' || !startsRegex(state.mode, state.code, next)) return false;
   const regex = regexEnd(source, state.cursor);
@@ -94,6 +101,12 @@ function consumedLiteral(state, source) {
   state.cursor = regex;
   noteValue(state.mode);
   return true;
+}
+
+function consumedLiteral(state, source) {
+  return (
+    consumedComment(state, source) || consumedString(state, source) || consumedRegex(state, source)
+  );
 }
 
 function codeStep(state, source) {

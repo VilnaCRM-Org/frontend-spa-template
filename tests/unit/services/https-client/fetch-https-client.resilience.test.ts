@@ -62,6 +62,24 @@ const hangingFetch = (): jest.Mock =>
       })
   );
 
+// A body whose read never finishes on its own: it rejects when the request signal aborts.
+const stalledBody = (init: RequestInit): Promise<never> =>
+  new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => {
+      reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+    });
+  });
+
+const stalledOkResponse = async (_url: string, init: RequestInit): Promise<Response> => {
+  const body = stalledBody(init);
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers({ 'content-type': 'application/json' }),
+    clone: (): Response => ({ text: (): Promise<string> => body }) as Response,
+  } as Response;
+};
+
 const createTransport = (
   retries: RequestRetryService = createRetries()
 ): Promise<IsolatedTransport> =>
@@ -175,23 +193,7 @@ describe('FetchHttpsClient resilience', () => {
     });
 
     it('reports a body read that stalls past the deadline as a timeout', async () => {
-      mockFetch.mockImplementation(
-        (_url: string, init: RequestInit) =>
-          new Promise((resolve) => {
-            const body = new Promise((_resolveBody, rejectBody) => {
-              init.signal?.addEventListener('abort', () => {
-                rejectBody(Object.assign(new Error('aborted'), { name: 'AbortError' }));
-              });
-            });
-            resolve({
-              ok: true,
-              status: 200,
-              headers: new Headers({ 'content-type': 'application/json' }),
-              clone: (): Response =>
-                ({ text: (): Promise<string> => body as Promise<string> }) as Response,
-            });
-          })
-      );
+      mockFetch.mockImplementation(stalledOkResponse);
       const client = await createClient();
 
       const outcome = settle(client.post(URL_UNDER_TEST, {}, { schema: passthrough }));
@@ -205,27 +207,20 @@ describe('FetchHttpsClient resilience', () => {
     // A 4xx whose body read outlives the deadline is still that 4xx: the server answered, and a
     // status-0 timeout would wrongly make the failure retryable.
     it('keeps an error status the server already sent when the body read times out', async () => {
-      mockFetch.mockImplementation(
-        (_url: string, init: RequestInit) =>
-          new Promise((resolve) => {
-            const body = new Promise((_resolveBody, rejectBody) => {
-              init.signal?.addEventListener('abort', () => {
-                rejectBody(Object.assign(new Error('aborted'), { name: 'AbortError' }));
-              });
-            });
-            const response = {
-              ok: false,
-              status: 422,
-              statusText: 'Unprocessable',
-              url: URL_UNDER_TEST,
-              headers: new Headers({ 'content-type': 'application/json' }),
-              json: (): Promise<unknown> => body,
-              text: (): Promise<string> => body as Promise<string>,
-              clone: (): unknown => response,
-            };
-            resolve(response);
-          })
-      );
+      mockFetch.mockImplementation(async (_url: string, init: RequestInit) => {
+        const body = stalledBody(init);
+        const response = {
+          ok: false,
+          status: 422,
+          statusText: 'Unprocessable',
+          url: URL_UNDER_TEST,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: (): Promise<unknown> => body,
+          text: (): Promise<string> => body,
+          clone: (): unknown => response,
+        };
+        return response;
+      });
       const client = await createClient();
 
       const outcome = settle(client.post(URL_UNDER_TEST, {}, { schema: passthrough }));
@@ -236,23 +231,7 @@ describe('FetchHttpsClient resilience', () => {
     });
 
     it('passes a caller abort during the body read through as an AbortError', async () => {
-      mockFetch.mockImplementation(
-        (_url: string, init: RequestInit) =>
-          new Promise((resolve) => {
-            const body = new Promise((_resolveBody, rejectBody) => {
-              init.signal?.addEventListener('abort', () => {
-                rejectBody(Object.assign(new Error('aborted'), { name: 'AbortError' }));
-              });
-            });
-            resolve({
-              ok: true,
-              status: 200,
-              headers: new Headers({ 'content-type': 'application/json' }),
-              clone: (): Response =>
-                ({ text: (): Promise<string> => body as Promise<string> }) as Response,
-            });
-          })
-      );
+      mockFetch.mockImplementation(stalledOkResponse);
       const controller = new AbortController();
       const client = await createClient();
 

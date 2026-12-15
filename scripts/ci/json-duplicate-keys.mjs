@@ -48,43 +48,44 @@ function dottedPath(scopes, key) {
   return [...scopes.map((scope) => scope.key).filter(Boolean), key].join('.');
 }
 
+/** Records the string at `index` when it is an object key, and returns where it ends. */
+function consumeString(state, text, index) {
+  const { value, next } = readStringLiteral(text, index);
+  const scope = state.scopes[state.scopes.length - 1];
+  if (scope?.keys && text[nextMeaningful(text, next)] === ':') {
+    if (scope.keys.has(value)) state.duplicates.add(dottedPath(state.scopes, value));
+    scope.keys.add(value);
+    state.lastKey = value;
+  }
+  return next;
+}
+
+function trackStructure(state, char) {
+  if (char === '{') state.scopes.push({ keys: new Set(), key: state.lastKey });
+  else if (char === '[') state.scopes.push({ keys: null, key: state.lastKey });
+  else if (char === '}' || char === ']') state.scopes.pop();
+  else if (char !== ',') return;
+  state.lastKey = '';
+}
+
 /**
  * @param {string} text raw JSON source
  * @returns {string[]} dotted paths that appear more than once inside the same object
  */
 export function findDuplicateKeys(text) {
-  const duplicates = new Set();
-  const scopes = [];
+  const state = { duplicates: new Set(), scopes: [], lastKey: '' };
   let index = 0;
-  let lastKey = '';
 
   while (index < text.length) {
-    const char = text[index];
-    if (char === '"') {
-      const { value, next } = readStringLiteral(text, index);
-      const after = nextMeaningful(text, next);
-      const scope = scopes[scopes.length - 1];
-      if (text[after] === ':' && scope?.keys) {
-        if (scope.keys.has(value)) duplicates.add(dottedPath(scopes, value));
-        scope.keys.add(value);
-        lastKey = value;
-      }
-      index = next;
-      continue;
+    if (text[index] === '"') {
+      index = consumeString(state, text, index);
+    } else {
+      trackStructure(state, text[index]);
+      index += 1;
     }
-    if (char === '{' || char === '[') {
-      scopes.push({ keys: char === '{' ? new Set() : null, key: lastKey });
-      lastKey = '';
-    } else if (char === '}' || char === ']') {
-      scopes.pop();
-      lastKey = '';
-    } else if (char === ',') {
-      lastKey = '';
-    }
-    index += 1;
   }
 
-  return [...duplicates].sort();
+  return [...state.duplicates].sort();
 }
 
 export default findDuplicateKeys;

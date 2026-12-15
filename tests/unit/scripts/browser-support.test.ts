@@ -7,20 +7,23 @@ import Ajv from 'ajv';
 import { assertDefined, elementAt } from '@tests/utils/assert-result';
 
 import {
-  type BrowserFamilyPolicy,
-  type BrowserSupportPolicy,
-  checkQueries,
-  checkReadme,
-  checkResolution,
-  compareVersions,
-  parseMatrixRows,
   parsePolicy,
-  parseVersion,
   POLYFILL_MODES,
   readDeclaredQueries,
   readJson,
+} from '../../../scripts/ci/browser-support/policy';
+import { checkReadme, parseMatrixRows } from '../../../scripts/ci/browser-support/readme-matrix';
+import {
+  checkQueries,
+  checkResolution,
+  compareVersions,
+  parseVersion,
   resolveFamilies,
-} from '../../../scripts/ci/browser-support';
+} from '../../../scripts/ci/browser-support/resolution';
+import type {
+  BrowserFamilyPolicy,
+  BrowserSupportPolicy,
+} from '../../../scripts/ci/browser-support/types';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const policyPath = path.join(repoRoot, 'config/browser-support.json');

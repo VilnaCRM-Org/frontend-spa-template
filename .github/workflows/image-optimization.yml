@@ -46,4 +46,4 @@ jobs:
         uses: calibreapp/image-actions@761ca74da1e23f79c4892b4311e153f2d93780eb # 1.6.0
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ignorePaths: 'node_modules/**,tests/**'
+          ignorePaths: 'node_modules/**,tests/**,public/**'

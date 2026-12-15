@@ -3,7 +3,7 @@ import { lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import type { DocsScanPolicy } from './docs-policy';
-import { listMarkdownFiles, toRepoPath } from './markdown';
+import { listMarkdownFiles, toRepoPath } from './markdown-files';
 
 /** Static inventory only: architecture drift still requires real Git history. */
 const repositoryMarkdown = (root: string, policy: DocsScanPolicy): string[] => {

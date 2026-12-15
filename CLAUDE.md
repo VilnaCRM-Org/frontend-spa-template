@@ -1822,9 +1822,12 @@ uses `one`/`other` while `uk` uses `one`/`few`/`many`/`other`, and a base key re
 its categories exists. Requiring byte-identical key sets would make correct i18next
 pluralization unsatisfiable.
 
-The gate is seven modules:
+The gate is these modules:
 
-- `check-i18n-parity.mjs` — catalog validation, merged-catalog freshness, reporting.
+- `check-i18n-parity.mjs` — the entry point: arguments, the order of the checks, reporting.
+- [`i18n-parity/`](scripts/ci/i18n-parity/) — the checks themselves: `catalogs.mjs` (catalog
+  validation), `merged-catalog.mjs` (regeneration and freshness), `catalog-policy.mjs` (lazy
+  catalogs and their owners), `call-sites.mjs` (undefined keys) and the shared `format.mjs`.
 - [`i18n-key-claims.mjs`](scripts/ci/i18n-key-claims.mjs) — which catalog claims a key: one owner
   per key, and no key that is a translation in one catalog and an object in another.
 - [`i18n-key-scan.mjs`](scripts/ci/i18n-key-scan.mjs) — source scanning and key resolution.

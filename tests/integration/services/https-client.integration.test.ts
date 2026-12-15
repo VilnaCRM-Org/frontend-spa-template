@@ -200,121 +200,39 @@ describe('FetchHttpsClient Integration', () => {
     });
   });
 
-  describe('POST requests', () => {
-    it('should successfully make a POST request', async () => {
-      const requestData = { name: 'New Item' };
-      const responseData = { id: 1, ...requestData };
-
+  describe('requests with a body', () => {
+    it.each([
+      { method: 'post', status: 201, sent: { name: 'New Item' } },
+      { method: 'put', status: 200, sent: { id: 1, name: 'Updated Item' } },
+      { method: 'patch', status: 200, sent: { name: 'Patched Item' } },
+      { method: 'delete', status: 200, sent: { id: 1 } },
+    ] as const)('should send $method data as JSON', async ({ method, status, sent }) => {
+      const responseData = { ...sent, handled: method };
       mockFetch.mockResolvedValueOnce(
         new Response(JSON.stringify(responseData), {
-          status: 201,
+          status,
           headers: { 'Content-Type': 'application/json' },
         })
       );
 
-      const result = await client.post(TEST_URL, requestData, { schema: passthrough });
+      const result = await client[method](TEST_URL, sent, { schema: passthrough });
 
       expect(result).toEqual(responseData);
       expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'POST',
+        method: method.toUpperCase(),
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
           'X-Request-Id': 'test-request-id',
           'X-Correlation-Id': 'test-session-id',
         },
-        body: JSON.stringify(requestData),
-        signal: expect.any(AbortSignal),
-      });
-    });
-  });
-
-  describe('PUT requests', () => {
-    it('should successfully make a PUT request', async () => {
-      const requestData = { id: 1, name: 'Updated Item' };
-      const responseData = { ...requestData, updated: true };
-
-      mockFetch.mockResolvedValueOnce(
-        new Response(JSON.stringify(responseData), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-
-      const result = await client.put(TEST_URL, requestData, { schema: passthrough });
-
-      expect(result).toEqual(responseData);
-      expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'PUT',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          'X-Request-Id': 'test-request-id',
-          'X-Correlation-Id': 'test-session-id',
-        },
-        body: JSON.stringify(requestData),
-        signal: expect.any(AbortSignal),
-      });
-    });
-  });
-
-  describe('PATCH requests', () => {
-    it('should successfully make a PATCH request', async () => {
-      const requestData = { name: 'Patched Item' };
-      const responseData = { id: 1, ...requestData };
-
-      mockFetch.mockResolvedValueOnce(
-        new Response(JSON.stringify(responseData), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-
-      const result = await client.patch(TEST_URL, requestData, { schema: passthrough });
-
-      expect(result).toEqual(responseData);
-      expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'PATCH',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          'X-Request-Id': 'test-request-id',
-          'X-Correlation-Id': 'test-session-id',
-        },
-        body: JSON.stringify(requestData),
+        body: JSON.stringify(sent),
         signal: expect.any(AbortSignal),
       });
     });
   });
 
   describe('DELETE requests', () => {
-    it('should successfully make a DELETE request with data', async () => {
-      const requestData = { id: 1 };
-      const responseData = { deleted: true };
-
-      mockFetch.mockResolvedValueOnce(
-        new Response(JSON.stringify(responseData), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        })
-      );
-
-      const result = await client.delete(TEST_URL, requestData, { schema: passthrough });
-
-      expect(result).toEqual(responseData);
-      expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'DELETE',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          'X-Request-Id': 'test-request-id',
-          'X-Correlation-Id': 'test-session-id',
-        },
-        body: JSON.stringify(requestData),
-        signal: expect.any(AbortSignal),
-      });
-    });
-
     it('should successfully make a DELETE request without data', async () => {
       const responseData = { deleted: true };
 
@@ -341,42 +259,12 @@ describe('FetchHttpsClient Integration', () => {
   });
 
   describe('status code handling', () => {
-    it('should return undefined for 204 No Content', async () => {
-      mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
-
-      const result = await client.get(TEST_URL, { schema: passthrough });
-
-      expect(result).toBeUndefined();
-      expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'X-Request-Id': 'test-request-id',
-          'X-Correlation-Id': 'test-session-id',
-        },
-        signal: expect.any(AbortSignal),
-      });
-    });
-
-    it('should return undefined for 205 Reset Content', async () => {
-      mockFetch.mockResolvedValueOnce(new Response(null, { status: 205 }));
-
-      const result = await client.get(TEST_URL, { schema: passthrough });
-
-      expect(result).toBeUndefined();
-      expect(mockFetch).toHaveBeenCalledWith(TEST_URL, {
-        method: 'GET',
-        headers: {
-          Accept: 'application/json',
-          'X-Request-Id': 'test-request-id',
-          'X-Correlation-Id': 'test-session-id',
-        },
-        signal: expect.any(AbortSignal),
-      });
-    });
-
-    it('should return undefined for 304 Not Modified', async () => {
-      mockFetch.mockResolvedValueOnce(new Response(null, { status: 304 }));
+    it.each([
+      { status: 204, reason: 'No Content' },
+      { status: 205, reason: 'Reset Content' },
+      { status: 304, reason: 'Not Modified' },
+    ])('should return undefined for $status $reason', async ({ status }) => {
+      mockFetch.mockResolvedValueOnce(new Response(null, { status }));
 
       const result = await client.get(TEST_URL, { schema: passthrough });
 

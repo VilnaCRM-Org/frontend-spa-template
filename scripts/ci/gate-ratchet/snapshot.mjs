@@ -51,20 +51,28 @@ function jsoncCommentEnd(source, start) {
   return close + 2;
 }
 
+function startsComment(source, index) {
+  return source[index] === '/' && (source[index + 1] === '/' || source[index + 1] === '*');
+}
+
+function dropTrailingComma(output, pendingComma, char) {
+  const closesCollection = char === ']' || char === '}';
+  if (pendingComma === -1 || !closesCollection) return output;
+  return output.slice(0, pendingComma) + output.slice(pendingComma + 1);
+}
+
 export function stripJsonc(source) {
   let output = '';
   let pendingComma = -1;
   let index = 0;
   while (index < source.length) {
-    const char = source[index];
-    if (char === '/' && (source[index + 1] === '/' || source[index + 1] === '*')) {
+    if (startsComment(source, index)) {
       index = jsoncCommentEnd(source, index);
       continue;
     }
+    const char = source[index];
     const end = char === '"' ? jsoncStringEnd(source, index) : index + 1;
-    if (pendingComma !== -1 && (char === ']' || char === '}')) {
-      output = output.slice(0, pendingComma) + output.slice(pendingComma + 1);
-    }
+    output = dropTrailingComma(output, pendingComma, char);
     if (!/\s/.test(char)) {
       pendingComma = char === ',' ? output.length : -1;
     }
