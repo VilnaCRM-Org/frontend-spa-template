@@ -17,8 +17,9 @@ only when a feature first needs form state.
 2. Read nearby components, hooks, i18n files, and tests.
 3. Look for an existing kit component first: `src/components/ui-*` and the toolkit seams and
    keep-local register in [`docs/ui-toolkit.md`](../../../docs/ui-toolkit.md).
-4. If the kit lacks the component or variant, build it there, with its unit and accessibility
-   tests, before the page that uses it. Compose pages from kit components, not one-off markup.
+4. If the kit lacks a component or variant that several modules can share, build it there, with
+   its unit and accessibility tests, before the page that uses it. Keep UI that only one feature
+   uses inside that feature. Compose pages from these components, not one-off markup.
 5. Add or update the colocated `.stories.tsx` in the same change, with a story for each variant
    and for each state the component has, such as idle, loading and error.
 6. Add or update tests before behavior changes when practical.
