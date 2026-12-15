@@ -89,6 +89,14 @@ describe('ErrorParser Integration', () => {
       expect(result.cause).toBe(error);
     });
 
+    it('should report an aborted request as cancelled', () => {
+      const error = Object.assign(new Error('Aborted'), { name: 'AbortError' });
+
+      const result: ParsedError = errorParser.parseHttpError(error);
+
+      expect(result).toEqual({ code: 'CANCELLED', message: 'Aborted', cause: error });
+    });
+
     it('should handle Error instance with empty message', () => {
       const error = new Error();
 

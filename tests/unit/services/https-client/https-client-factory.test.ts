@@ -159,13 +159,11 @@ describe('HttpClientFactory', () => {
       factory.registerClient('mock', MockHttpsClient);
       const client1 = factory.initiateClient('mock');
 
-      // Re-register with different constructor
       factory.registerClient('mock', AnotherMockHttpsClient);
       const client2 = factory.initiateClient('mock');
 
-      // Should still return cached instance from first registration
-      expect(client1).toBe(client2);
       expect(client1).toBeInstanceOf(MockHttpsClient);
+      expect(client2).toBeInstanceOf(AnotherMockHttpsClient);
     });
   });
 

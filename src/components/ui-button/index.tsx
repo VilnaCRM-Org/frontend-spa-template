@@ -20,10 +20,7 @@ const resolveLinkTarget = (to?: ButtonLinkTarget): string | undefined => {
 const UIButton = React.forwardRef<
   HTMLButtonElement | HTMLAnchorElement,
   React.PropsWithChildren<UiButtonProps>
->(function UIButton(
-  { to, href, children, type = 'button', component, ...rest },
-  ref
-): React.ReactElement {
+>(({ to, href, children, type = 'button', component, ...rest }, ref): React.ReactElement => {
   const linkTarget = resolveLinkTarget(to) ?? href;
   const resolvedComponent = component ?? (linkTarget ? 'a' : 'button');
   const baseButton = (

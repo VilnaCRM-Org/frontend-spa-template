@@ -12,29 +12,29 @@ import useOfflineNotice from './use-offline-notice';
 // change inside an existing one is announced (issue #147). It is focusable by script only, so a
 // form can park keyboard focus here when the control that held it becomes disabled. It renders
 // as a block `span`, not a `div`, so it stays valid inside phrasing content such as a label.
-const UIOfflineNotice = forwardRef<HTMLSpanElement, UIOfflineNoticeProps>(function UIOfflineNotice(
-  { online, id, live = true },
-  ref
-): JSX.Element {
-  const message = useOfflineNotice(online);
+const UIOfflineNotice = forwardRef<HTMLSpanElement, UIOfflineNoticeProps>(
+  ({ online, id, live = true }, ref): JSX.Element => {
+    const message = useOfflineNotice(online);
 
-  return (
-    <Box
-      component="span"
-      ref={ref}
-      id={id}
-      role={live ? 'status' : undefined}
-      aria-atomic={live ? 'true' : undefined}
-      tabIndex={-1}
-      sx={message ? styles.notice : styles.empty}
-    >
-      {message && (
-        <UITypography component="span" sx={styles.text}>
-          {message}
-        </UITypography>
-      )}
-    </Box>
-  );
-});
+    return (
+      <Box
+        component="span"
+        ref={ref}
+        id={id}
+        role={live ? 'status' : undefined}
+        aria-atomic={live ? 'true' : undefined}
+        tabIndex={-1}
+        sx={message ? styles.notice : styles.empty}
+      >
+        {message && (
+          <UITypography component="span" sx={styles.text}>
+            {message}
+          </UITypography>
+        )}
+      </Box>
+    );
+  }
+);
+UIOfflineNotice.displayName = 'UIOfflineNotice';
 
 export default UIOfflineNotice;

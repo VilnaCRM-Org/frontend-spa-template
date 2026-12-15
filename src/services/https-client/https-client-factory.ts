@@ -10,11 +10,10 @@ export default class HttpClientFactory {
 
   public registerClient(name: string, clientConstructor: new () => HttpsClient): void {
     this.clientConstructors.set(name, clientConstructor);
+    this.clientInstances.delete(name);
   }
 
   public initiateClient(name: string): HttpsClient {
-    // TODO: need just create one instance of HttpClient, maybe Singleton pattern?
-
     const existingInstance = this.clientInstances.get(name);
     if (existingInstance) {
       return existingInstance;

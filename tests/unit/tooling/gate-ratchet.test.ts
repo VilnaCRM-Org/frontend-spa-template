@@ -324,6 +324,20 @@ describe('gate ratchet — numeric directions', () => {
     ).toEqual([]);
   });
 
+  it('fails when a carried ESLint rule is downgraded or deleted', () => {
+    const both = "module.exports = { eqeqeq: ['error', 'always'], radix: 'error' };\n";
+    const keysFor = (head: string): string[] =>
+      snapshotPair('carried-rules.js', 'eslint-rule-severities', both, head).map(
+        (finding: { key: string }) => finding.key
+      );
+
+    expect(keysFor("module.exports = { eqeqeq: ['warn', 'always'], radix: 'error' };\n")).toEqual(
+      expect.arrayContaining(['eqeqeq.severity', 'errorRules'])
+    );
+    expect(keysFor("module.exports = { eqeqeq: ['error', 'always'] };\n")).toContain('errorRules');
+    expect(keysFor(both)).toEqual([]);
+  });
+
   it('fails when a metrics-policy FLOOR (_min key) is lowered', () => {
     const findings = snapshotPair(
       'metrics.json',

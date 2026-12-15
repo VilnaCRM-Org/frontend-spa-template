@@ -250,6 +250,27 @@ function manifestSelf(absolutePath) {
   return snapshot;
 }
 
+const ESLINT_SEVERITY_RANK = { off: 0, warn: 1, error: 2 };
+
+function eslintRuleSeverities(absolutePath) {
+  const require = createRequire(pathToFileURL(absolutePath));
+  const rules = Object.entries(require(absolutePath)).map(([name, entry]) => ({
+    name,
+    severity: [entry].flat()[0],
+  }));
+  const snapshot = emptySnapshot();
+  for (const { name, severity } of rules) {
+    addNumeric(snapshot, `${name}.severity`, ESLINT_SEVERITY_RANK[severity], 'min');
+  }
+  addSet(
+    snapshot,
+    'errorRules',
+    rules.filter(({ severity }) => severity === 'error').map(({ name }) => name),
+    'no-shrink'
+  );
+  return snapshot;
+}
+
 export const EXTRACTORS = {
   'lhci-assertions': lhciAssertions,
   'stryker-thresholds': strykerThresholds,
@@ -260,6 +281,7 @@ export const EXTRACTORS = {
   'dockerfile-perf-budgets': dockerfilePerfBudgets,
   'tsconfig-strict-flags': tsconfigStrictFlags,
   'depcruise-rule-severities': depcruiseRuleSeverities,
+  'eslint-rule-severities': eslintRuleSeverities,
   'manifest-self': manifestSelf,
   'load-config-thresholds': loadConfigThresholds,
   'load-threshold-fallbacks': loadThresholdFallbacks,

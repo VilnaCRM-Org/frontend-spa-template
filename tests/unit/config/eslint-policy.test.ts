@@ -141,6 +141,8 @@ const classNamingPolicy = require('../../../config/class-naming-policy.js') as {
   classNamingSelectors: () => { selector: string; message: string }[];
 };
 
+const carriedRules = require('../../../config/eslint-carried-rules.js') as Record<string, unknown>;
+
 const CLASS_NAMING_MESSAGES = [
   'Unnamed class',
   'Vague class name',
@@ -197,6 +199,16 @@ const ALWAYS_FORBIDDEN_TOOLKIT_GROUP = [
   `!${UI_TOOLKIT}/styles.css`,
   `!${UI_TOOLKIT}/ui-color-theme`,
 ];
+
+describe('rules carried over from the previous ESLint presets', () => {
+  it.each([LOGIC_TS, COMPONENT_TSX, TYPE_ONLY_TS, HOOK_TS])('are all errors on %s', (file) => {
+    const resolved = anyRulesFor(file);
+    const relaxed = Object.keys(carriedRules).filter((rule) => severityOf(resolved[rule]) !== 2);
+
+    expect(Object.keys(carriedRules)).toContain('eqeqeq');
+    expect(relaxed).toEqual([]);
+  });
+});
 
 describe('eslint.config.mjs policy integrity (issue #165)', () => {
   it('pins the no-static gate (#100) at error on non-hook logic files', () => {

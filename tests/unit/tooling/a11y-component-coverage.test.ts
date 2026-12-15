@@ -20,6 +20,8 @@ describe('component accessibility coverage', () => {
     const binding = new RegExp(`^import (\\w+) from '@/components/${name}';$`, 'm').exec(suite);
 
     expect(binding).not.toBeNull();
-    expect(suite).toContain(`<${binding?.[1]}`);
+    const cases = suite.slice(suite.indexOf('ComponentCase[] ='), suite.indexOf('\ndescribe('));
+
+    expect(cases).toMatch(new RegExp(`<${binding?.[1]}[\\s/>]`));
   });
 });

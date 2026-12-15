@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import classNamingPolicy from './config/class-naming-policy.js';
+import carriedRules from './config/eslint-carried-rules.js';
 import diCollaboratorPolicy from './config/di-collaborator-policy.js';
 import typedBoundaryPolicy from './config/typed-boundary-policy.js';
 
@@ -877,6 +878,11 @@ export default [
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'error',
     },
+  },
+
+  {
+    files: ['src/**/*.ts', 'src/**/*.tsx'],
+    rules: carriedRules,
   },
 
   // Source (issue #332): `type X = { … }` is an `interface`. The stock rule autofixes

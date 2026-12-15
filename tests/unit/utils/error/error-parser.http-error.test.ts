@@ -20,6 +20,7 @@ describe('ErrorParser with the HTTP client HttpError', () => {
     ['an unauthorized response', 401, 'Unauthorized', 'HTTP_401'],
     ['a forbidden response', 403, 'Forbidden', 'FORBIDDEN'],
     ['a missing resource', 404, 'Not Found', 'NOT_FOUND'],
+    ['a request timeout response', 408, 'Request Timeout', 'TIMEOUT'],
     ['a rate limit', 429, 'Too Many Requests', 'RATE_LIMITED'],
     ['an unavailable service', 503, 'Service Unavailable', 'SERVICE_UNAVAILABLE_ERROR'],
     ['an internal server error', 500, 'Internal Server Error', 'SERVER_ERROR'],
@@ -30,6 +31,19 @@ describe('ErrorParser with the HTTP client HttpError', () => {
     const error = new HttpError({ status, message });
 
     expect(new ErrorParser().parseHttpError(error)).toEqual({ code, message, cause: error });
+  });
+
+  it('maps a caller abort to CANCELLED and any other Error to JS_ERROR', async () => {
+    const { ErrorParser } = await loadParser();
+    const abort = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+    const failure = new Error('The operation was aborted');
+
+    expect(new ErrorParser().parseHttpError(abort)).toEqual({
+      code: 'CANCELLED',
+      message: 'The operation was aborted',
+      cause: abort,
+    });
+    expect(new ErrorParser().parseHttpError(failure).code).toBe('JS_ERROR');
   });
 
   it('classifies an HttpError before the generic Error matcher', async () => {

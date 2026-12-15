@@ -73,13 +73,32 @@ remove is well bounded. The decision is implemented by:
 - Gate history and issue numbers in the docs refer to the CRM app's tracker, not this
   repository's.
 - Every later CRM tooling change has to be mirrored here deliberately, or the two drift again.
-- The `airbnb` and `airbnb/hooks` presets the old `.eslintrc.js` extended are not carried over:
-  the flat config is the CRM app's explicit rule set instead. Three of the rules those presets
-  ran at error are relaxed on purpose. `class-methods-use-this` is off, because the
-  no-free-functions convention puts pure logic on instance methods of module singletons, where
-  the rule would fire on nearly every method. `react/jsx-no-bind` and
-  `import/prefer-default-export` are `warn`. `make lint-eslint` runs with `--max-warnings=0`, so
-  a warning still fails the gate; `warn` only marks those two as style, not defect, rules.
+- The `airbnb` and `airbnb/hooks` presets the old `.eslintrc.js` extended are not installed, because
+  the package does not support the ESLint major this repository runs. Every rule they ran at error
+  that still applies is either part of the flat config's own sets or listed in
+  `config/eslint-carried-rules.js`, which `src/` runs at error and the gate ratchet guards. The
+  presets used to cover tests and scripts as well; those trees now run the flat config's own sets
+  only. These rules were left out on purpose:
+  - `class-methods-use-this`: conflicts with the no-free-functions convention.
+  - `react/jsx-no-bind`, `import/prefer-default-export`: kept at `warn`, which `--max-warnings=0`
+    still fails.
+  - `no-void`: `void` marks a promise that is deliberately not awaited.
+  - `no-promise-executor-return`: rejects the never-settling promise a page reload waits on.
+  - `no-restricted-exports`: rejects a barrel that re-exports a default.
+  - `prefer-destructuring`: style only.
+  - `react/sort-comp`, `react/destructuring-assignment`, `react/state-in-constructor`: style rules
+    for class components; one is left.
+  - `react/prop-types`, `react/react-in-jsx-scope`, `import/extensions`,
+    `jsx-a11y/anchor-is-valid`, `no-empty-function`, `import/no-named-as-default`,
+    `import/no-named-as-default-member`: the old config already turned them off.
+  - `react/forbid-prop-types`, `react/require-default-props`,
+    `react/default-props-match-prop-types`, `react/prefer-exact-props`, `react/prefer-es6-class`,
+    `react/jsx-uses-react`: cover PropTypes, `createClass` or the classic JSX runtime, none of
+    which is used.
+  - `import/no-cycle`, `import/no-self-import`: dependency-cruiser `no-circular`.
+  - `import/no-unresolved`, `import/named`, `strict` and the core rules typescript-eslint turns
+    off, such as `no-undef` and `no-const-assign`: reported by the TypeScript compiler.
+  - Formatting rules, `curly` and rules ESLint has deprecated: Prettier, or a replacement rule.
 
 ## Pros and Cons of the Options
 

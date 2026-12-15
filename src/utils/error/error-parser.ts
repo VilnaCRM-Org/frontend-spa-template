@@ -15,6 +15,7 @@ const HTTP_STATUS_CODES: Readonly<Record<number, string>> = {
   401: 'HTTP_401',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
+  408: 'TIMEOUT',
   429: 'RATE_LIMITED',
   503: 'SERVICE_UNAVAILABLE_ERROR',
 };
@@ -51,7 +52,8 @@ export default class ErrorParser {
         match: (error): boolean => error instanceof Error,
         parse: (error): ParsedError => {
           const jsError = error as Error;
-          const code = jsError instanceof ApiError ? jsError.code : 'JS_ERROR';
+          const plainCode = jsError.name === 'AbortError' ? 'CANCELLED' : 'JS_ERROR';
+          const code = jsError instanceof ApiError ? jsError.code : plainCode;
           return { code, message: jsError.message, cause: jsError };
         },
       },

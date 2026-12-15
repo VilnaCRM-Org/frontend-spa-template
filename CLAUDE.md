@@ -1343,7 +1343,8 @@ files, `stryker.config.mjs`, `jest.config.ts` (thresholds **and** the `collectCo
 exclusion list, which must not grow), `config/metrics-policy.json`,
 `config/performance-budget.json`, `.jscpd.json`, `tsconfig.json` (the set of enabled strictness
 flags, which must not shrink — this is what stops a later PR silently deleting the issue-#166
-flags), the k6 load budgets (`tests/load/config.json.dist` p99 latency ceilings **and** its
+flags), `config/eslint-carried-rules.js` (each rule's severity and the set at `error`), the k6 load
+budgets (`tests/load/config.json.dist` p99 latency ceilings **and** its
 per-endpoint `thresholds.errorRate` / `thresholds.checkPassRate` overrides, plus the fallback
 tables in `tests/load/utils/thresholds-builder.js` that apply to every endpoint which does not
 override them), the per-image `budget_mb` / `tolerance_pct` ceilings in
