@@ -41,7 +41,7 @@ beforeAll(() =>
       },
     },
     interpolation: { escapeValue: false },
-    initImmediate: false,
+    initAsync: false,
   })
 );
 
