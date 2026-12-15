@@ -72,8 +72,10 @@ These come from `.dependency-cruiser.js`. They run on every PR via
 
 **Module and feature isolation:**
 
-- `no-cross-module-imports` — one module importing another module's
-  internals.
+- `no-cross-module-imports` — one module importing any other module, its
+  public `index` barrel included. Promote the shared code to a shared
+  layer (`src/components/`, `src/hooks/`, `src/lib/`) or receive it
+  through DI.
 - `no-cross-feature-imports` — sibling features in the same module
   importing each other. Use the module's shared `hooks/`, `lib/`,
   `store/`, `types/`, or `utils/`.
@@ -361,5 +363,8 @@ make lint
   crept into the wrong layer. Move the mapping into the repository or a
   dedicated transformer.
 - Need to share state across modules — wrong layer. Modules are isolated
-  by design; expose a selector hook through the owning module's `index`
-  barrel (`@/modules/<m>`).
+  by design, and `no-cross-module-imports` rejects the other module's
+  `index` barrel too. Move the state to `src/lib/` and read it through a
+  hook in `src/hooks/`, as `src/lib/connectivity/` and `use-connectivity`
+  do. A module barrel (`@/modules/<m>`) serves code
+  outside `src/modules/` only.

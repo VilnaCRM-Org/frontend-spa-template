@@ -33,12 +33,6 @@ const PALETTE_CONTRAST_ISSUE = 'https://github.com/VilnaCRM-Org/crm/issues/276';
 export const A11Y_EXCEPTIONS: readonly A11yException[] = [
   {
     ruleId: 'color-contrast',
-    selector: 'a[href="/"].MuiButton-root > span.MuiTypography-root',
-    reason: 'Back-to-main label: Figma grey[50] #969B9D on white is 2.81:1; token owned by design.',
-    trackingUrl: PALETTE_CONTRAST_ISSUE,
-  },
-  {
-    ruleId: 'color-contrast',
     selector: '#error-page-actions > .MuiButton-contained',
     reason:
       'Error-page primary action: white on Figma primary #1EAEFF is 2.46:1; token owned by design.',

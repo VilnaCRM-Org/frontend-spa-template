@@ -54,14 +54,23 @@ const gzipBudget = {
   maxAssetBytes: requireBudget(budget.gzip?.maxAssetBytes, 'gzip.maxAssetBytes'),
 };
 
+const OPTIONS = new Map([
+  ['--dir', 'dir'],
+  ['--base-dir', 'baseDir'],
+  ['--out', 'out'],
+  ['--json', 'json'],
+]);
+
 function parseArgs(argv) {
   const args = { dir: null, baseDir: null, out: null, json: null };
-  for (let i = 0; i < argv.length; i += 1) {
-    const key = argv[i];
-    if (key === '--dir') args.dir = argv[(i += 1)];
-    else if (key === '--base-dir') args.baseDir = argv[(i += 1)];
-    else if (key === '--out') args.out = argv[(i += 1)];
-    else if (key === '--json') args.json = argv[(i += 1)];
+  for (let i = 0; i < argv.length; i += 2) {
+    const [option, value] = argv.slice(i, i + 2);
+    const key = OPTIONS.get(option);
+    if (!key) throw new Error(`bundle-size-report: unknown option "${option}"`);
+    if (!value || value.startsWith('--')) {
+      throw new Error(`bundle-size-report: ${option} needs a value`);
+    }
+    args[key] = value;
   }
   if (!args.dir) throw new Error('bundle-size-report: --dir <distDir> is required');
   return args;

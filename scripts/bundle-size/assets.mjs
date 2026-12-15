@@ -27,7 +27,11 @@ export function collectAssets(distDir) {
     const buf = readFileSync(file);
     const name = normalizeName(file);
     const eager = !file.startsWith(asyncRoot + '/') && !file.includes(`${asyncRoot}/`);
-    assets.set(name, { name, raw: buf.length, gzip: gzipSync(buf, { level: 9 }).length, eager });
+    if (assets.has(name)) {
+      throw new Error(`bundle-size-report: two JS assets share the name ${name} in ${distDir}`);
+    }
+    // The default level, which `serve` also compresses with, so the budget scores deployed bytes.
+    assets.set(name, { name, raw: buf.length, gzip: gzipSync(buf).length, eager });
   }
   return assets;
 }

@@ -247,6 +247,32 @@ describe('check-i18n-parity gate', () => {
     expect(result.status).toBe(1);
   });
 
+  it('refuses to erase the merged catalog when --write finds no catalogs', () => {
+    const fixture = createFixture();
+    seedMerged(fixture, mergedFrom(EN_CATALOG, UK_CATALOG));
+    const committed = fs.readFileSync(fixture.mergedPath, 'utf8');
+
+    const result = runGate(fixture, ['--write']);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('refusing to write');
+    expect(result.stderr).toContain('[no-coverage]');
+    expect(fs.readFileSync(fixture.mergedPath, 'utf8')).toBe(committed);
+  });
+
+  it('rejects a lazy catalog the policy declares twice', () => {
+    const fixture = cleanFixture();
+    declareLazy(fixture, [
+      { catalog: 'greeting-feature/i18n', owners: ['greeting-feature'] },
+      { catalog: './greeting-feature/i18n', owners: ['greeting-feature/i18n'] },
+    ]);
+
+    const result = runGate(fixture);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('declares "./greeting-feature/i18n" more than once');
+  });
+
   it('rewrites a stale merged catalog in --write mode and exits 0', () => {
     const fixture = createFixture();
     seedCatalog(fixture, 'greeting-feature', EN_CATALOG, UK_CATALOG);

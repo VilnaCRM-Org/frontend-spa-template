@@ -2,14 +2,25 @@ import { readFileSync } from 'node:fs';
 
 import type { BrowserFamilyPolicy, BrowserSupportPolicy } from './types';
 
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0;
+
+/** Mirrors the `floor` pattern in config/browser-support.schema.json. */
+const FLOOR = /^\d+(?:\.\d+)*$/;
+
+const isVersion = (value: unknown): boolean => typeof value === 'string' && FLOOR.test(value);
+
 const isFamilyPolicy = (value: unknown): value is BrowserFamilyPolicy => {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
   const candidate = value as Record<string, unknown>;
-  const hasFloor = typeof candidate.floor === 'string' && candidate.floor.length > 0;
-  const hasLatest = candidate.trackLatest === true;
-  return typeof candidate.label === 'string' && hasFloor !== hasLatest;
+  if (!isNonEmptyString(candidate.label)) {
+    return false;
+  }
+  return 'floor' in candidate
+    ? isVersion(candidate.floor) && !('trackLatest' in candidate)
+    : candidate.trackLatest === true;
 };
 
 /**
@@ -21,9 +32,6 @@ export const POLYFILL_MODES = ['off', 'usage', 'entry'] as const;
 
 const isPolyfillMode = (value: unknown): value is BrowserSupportPolicy['polyfill'] =>
   (POLYFILL_MODES as readonly unknown[]).includes(value);
-
-const isNonEmptyString = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0;
 
 const scalarFailure = ({
   polyfill,

@@ -18,6 +18,21 @@ function isInsideScanRoot(scanRoot, entry) {
   );
 }
 
+/** A second entry for one catalog would silently replace the owners the first one lists. */
+function checkDuplicateEntries(policy, scanRoot, violations) {
+  const seen = new Set();
+  for (const { catalog } of policy.lazyCatalogs) {
+    const resolved = path.resolve(scanRoot, catalog);
+    if (seen.has(resolved)) {
+      violations.push(
+        `[lazy-catalog] ${relative(policy.file)} declares "${catalog}" more than once; ` +
+          'list every owner in one entry'
+      );
+    }
+    seen.add(resolved);
+  }
+}
+
 function checkPolicyPaths(policy, catalogs, scanRoot, violations) {
   const found = new Set(catalogs.map((catalog) => path.resolve(catalog.dir)));
   const policyFile = relative(policy.file);
@@ -47,6 +62,7 @@ function checkPolicyPaths(policy, catalogs, scanRoot, violations) {
 }
 
 export function markLazyCatalogs(catalogs, policy, scanRoot, violations) {
+  checkDuplicateEntries(policy, scanRoot, violations);
   checkPolicyPaths(policy, catalogs, scanRoot, violations);
   const owners = new Map(
     policy.lazyCatalogs.map((entry) => [

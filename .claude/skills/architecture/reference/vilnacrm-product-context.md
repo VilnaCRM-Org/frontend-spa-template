@@ -70,9 +70,11 @@ flowchart TD
 ```
 
 Module composition (`dashboards → salesman-board`, `product → crud`,
-`crud → order`) is the only place sub-module imports are allowed. Everything
-else must go through `src/modules/<m>/lib/`, `store/`, `types/`, or `utils/`,
-or through the public exports of another module — never a deep import.
+`crud → order`) describes the product, not an import this template allows:
+`no-cross-module-imports` fails when one module imports another, its `index`
+barrel included. Code stays inside `src/modules/<m>/` (`lib/`, `store/`,
+`types/`, `utils/`) or moves to a shared layer (`src/components/`,
+`src/hooks/`, `src/lib/`).
 
 ## Backend Microservices (what repositories call)
 

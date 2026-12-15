@@ -1,6 +1,7 @@
 import type { CSSObject } from '@emotion/react';
 
 import ERROR_PAGE_GEOMETRY from '@/components/error-page/config/error-page-geometry';
+import decorationStyleMapper from '@/components/error-page/utils/decoration-style-mapper';
 import type { ErrorPageGeometry, ErrorPageStyleSheet } from '@/components/types/error-page';
 import { customColors } from '@/styles/colors';
 
@@ -57,7 +58,7 @@ class ErrorPageStyles {
   }
 
   private composition({ composition, dotRows }: ErrorPageGeometry): CSSObject {
-    const decorationBelow = dotRows === null ? 0 : dotRows.gapBelowCard + dotRows.height;
+    const decorationBelow = decorationStyleMapper.spaceBelowCard(dotRows);
 
     return { width: `${composition.width}px`, paddingBottom: `${decorationBelow}px` };
   }

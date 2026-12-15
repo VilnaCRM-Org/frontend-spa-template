@@ -166,6 +166,22 @@ describe('parsePolicy', () => {
     );
   });
 
+  it.each([
+    { label: 'Chrome', floor: '111.0x' },
+    { label: 'Chrome', floor: '' },
+    { label: 'Chrome', floor: 111 },
+    { label: 'Chrome', floor: '111', trackLatest: false },
+    { label: 'Chrome', trackLatest: false },
+    { label: '', floor: '111' },
+  ])('rejects the family %j, as the schema does', (family) => {
+    const raw = withFamily('chrome', family);
+
+    expect(() => parsePolicy(raw, 'policy.json')).toThrow(/families \[chrome\] must each declare/);
+    expect(new Ajv().compile(JSON.parse(readFileSync(schemaPath, 'utf8')) as object)(raw)).toBe(
+      false
+    );
+  });
+
   it('rejects a family that declares neither a floor nor trackLatest', () => {
     expect(() => parsePolicy(withFamily('chrome', { label: 'Chrome' }), policyPath)).toThrow(
       /families \[chrome\]/

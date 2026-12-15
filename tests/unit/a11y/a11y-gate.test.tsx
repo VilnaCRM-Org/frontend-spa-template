@@ -69,8 +69,8 @@ describe('the exception allowlist', () => {
     }
   });
 
-  it('holds the three reviewed palette-contrast entries', () => {
-    expect(A11Y_EXCEPTIONS).toHaveLength(3);
+  it('holds the two reviewed palette-contrast entries', () => {
+    expect(A11Y_EXCEPTIONS).toHaveLength(2);
     expect(A11Y_EXCEPTIONS.map(({ ruleId }) => ruleId)).toEqual(
       A11Y_EXCEPTIONS.map(() => 'color-contrast')
     );

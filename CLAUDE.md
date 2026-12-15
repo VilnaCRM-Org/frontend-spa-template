@@ -556,9 +556,8 @@ request, distinct from `static testing` and `performance testing`.
 the offending element must match (`Element.matches`, so axe's hashed emotion class strings are
 not valid scopes and `*` is rejected by the filter), a reason and a tracking issue;
 `applyA11yExceptions` drops only the matching nodes and keeps every other node of the same rule.
-The allowlist today carries three `color-contrast` entries rooted in the Figma palette tokens (the
-back-to-main label `a[href="/"].MuiButton-root > span.MuiTypography-root`, the error-page primary
-actions `#error-page-actions > .MuiButton-contained` and the decorative status digits
+The allowlist today carries two `color-contrast` entries rooted in the Figma palette tokens (the
+error-page primary actions `#error-page-actions > .MuiButton-contained` and the decorative status digits
 `#error-page-digits > span`), tracked in issue #276 and deleted when it closes. Each entry is a known
 WCAG 2.2 AA non-conformance kept by owner decision, not a pass.
 `tests/unit/a11y/a11y-gate.test.tsx` pins that a nameless button and an `alt`-less image really

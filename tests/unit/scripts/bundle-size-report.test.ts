@@ -87,7 +87,7 @@ describe('bundle-size-report gzip budget gate', () => {
     expect(result.stdout).toContain('Gzip transfer sizes vs `main`.');
     expect(result.stdout).toContain('`fresh.js` 🆕');
     expect(result.stdout).toContain('`legacy.js` 🗑️');
-    expect(result.stdout).toMatch(/_other eager chunks \(1\)_ \| 3\.\d KB \| 4\.\d KB \|/);
+    expect(result.stdout).toMatch(/_other eager chunks \(2\)_ \| 3\.\d KB \| 4\.\d KB \|/);
     expect(result.stdout).toContain('_other async chunks (1)_');
   });
 
@@ -120,6 +120,38 @@ describe('bundle-size-report gzip budget gate', () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('no JS assets found under');
+  });
+
+  it('keeps the base size of a numeric chunk that left the entrypoint', () => {
+    const base = makeDist({ 'index.1111aaaa.js': 20 * KB, '17.3333cccc.js': 4 * KB });
+    const head = makeDist({ 'index.4444dddd.js': 20 * KB, 'async/17.6666ffff.js': 4 * KB });
+
+    const { stdout } = report(['--dir', head, '--base-dir', base]);
+
+    expect(stdout).toMatch(/_other eager chunks \(1\)_ \| 0\.0 KB \| 4\.\d KB \|/);
+    expect(stdout).toMatch(/_other async chunks \(1\)_ \| 4\.\d KB \| — \|/);
+  });
+
+  it('fails when two assets share a name, so neither is dropped from the totals', () => {
+    const dist = makeDist({ 'index.1234abcd.js': 8 * KB, 'async/index.5678abcd.js': 8 * KB });
+
+    const result = report(['--dir', dist]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('two JS assets share the name index.js');
+  });
+
+  it.each([
+    { tail: ['--base-dir'], message: '--base-dir needs a value' },
+    { tail: ['--base-dir', '--out', 'report.md'], message: '--base-dir needs a value' },
+    { tail: ['--base', 'dist-base'], message: 'unknown option "--base"' },
+  ])('rejects the malformed options $tail', ({ tail, message }) => {
+    const dist = makeDist({ 'index.1234abcd.js': 8 * KB });
+
+    const result = report(['--dir', dist, ...tail]);
+
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(message);
   });
 
   it('fails closed when the gzip budget is missing from the policy file', () => {

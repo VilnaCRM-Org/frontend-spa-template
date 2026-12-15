@@ -110,17 +110,18 @@ scoped entry in [`A11Y_EXCEPTIONS`][config]:
 
 ### Current exceptions
 
-Three `color-contrast` entries, all rooted in Figma palette tokens (`#1EAEFF` primary,
-`grey[50]` `#969B9D`), tracked together in
-[issue #276](https://github.com/VilnaCRM-Org/crm/issues/276):
+Two `color-contrast` entries, both rooted in Figma palette tokens (`#1EAEFF` primary, `#FFC01E`),
+tracked together in [issue #276](https://github.com/VilnaCRM-Org/crm/issues/276):
 
-- the back-to-main label (`a[href="/"].MuiButton-root > span.MuiTypography-root`), Figma
-  `grey[50]` `#969B9D` on white at 2.81:1;
 - the error-page primary actions (`#error-page-actions > .MuiButton-contained`, issue #309),
   white on `#1EAEFF` at 2.46:1;
 - the decorative error-page status digits (`#error-page-digits > span`, issue #309), `#1EAEFF`
   and `#FFC01E` on `#FBFBFB` at 2.37:1 and 1.58:1. The digits are `aria-hidden` decoration; the
   status is announced by the page heading and a visually hidden status-code line.
+
+Two kit components that no route renders carry the same kind of gap and need no entry: the
+`UIBackToMain` label (`grey[50]` `#969B9D` on white, 2.81:1) and the `standalone` variant of
+`UITextLink` (`#1EAEFF` on white, 2.45:1). A page that starts to render one fails the route scan.
 
 Fixing them changes rendered colour and therefore every visual baseline, which is why they are
 design-owned work rather than part of the gate's own pull request.

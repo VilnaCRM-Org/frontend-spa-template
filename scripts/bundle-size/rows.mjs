@@ -26,7 +26,7 @@ function addNumericChunk(buckets, head, base) {
   const bucketOf = (asset) => (asset.eager ? buckets.otherEager : buckets.otherAsync);
   if (head) bucketOf(head).head += head.gzip;
   if (base) bucketOf(base).base += base.gzip;
-  bucketOf(head ?? base).count += 1;
+  for (const bucket of new Set([head, base].filter(Boolean).map(bucketOf))) bucket.count += 1;
 }
 
 /**

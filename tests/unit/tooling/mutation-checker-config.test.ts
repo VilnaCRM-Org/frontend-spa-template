@@ -405,7 +405,7 @@ describe('mutation shard slicing', () => {
     const read = (file: string): string => fs.readFileSync(path.join(projectRoot, file), 'utf8');
     const merge = read('scripts/ci/merge-mutation-reports.ts');
     expect(merge).toContain("import { packMutateShards } from './mutation-scope.mjs';");
-    expect(merge).toContain('await packMutateShards(total)');
+    expect(merge).toContain('packShards: packMutateShards,');
     expect(read('stryker.shard.config.mjs')).toContain('await shardMutateFiles(total, index)');
   });
 

@@ -162,6 +162,13 @@ function main() {
     scanRoot,
     policy.lazyCatalogs.map((entry) => entry.catalog)
   );
+  // Before any write: a scan that found no catalogs or keys merges to an empty object, and writing
+  // that would erase the committed file.
+  const coverage = {
+    catalogs: catalogs.length,
+    keys: pluralFamilies(localeTranslation(regenerated, REQUIRED_LOCALES[0]) ?? {}).size,
+  };
+  checkCoverageFloor(coverage, scanRoot, violations);
   if (args.write) {
     // Writing a catalog built from unhealthy sources would commit the damage — an unparseable
     // locale file merges as an absent locale, silently stripping it from the committed file.
@@ -189,14 +196,8 @@ function main() {
   // both locales but has not regenerated yet gets the staleness report, not a phantom
   // undefined-key report naming locales that do define the key.
   const references = checkCallSites(scanRoot, regenerated, catalogs, policy.file, violations);
-  const summary = {
-    catalogs: catalogs.length,
-    lazy: catalogs.filter((catalog) => catalog.lazy).length,
-    keys: pluralFamilies(localeTranslation(regenerated, REQUIRED_LOCALES[0]) ?? {}).size,
-    references,
-  };
-  checkCoverageFloor(summary, scanRoot, violations);
-  report(violations, summary);
+  const lazy = catalogs.filter((catalog) => catalog.lazy).length;
+  report(violations, { ...coverage, lazy, references });
 }
 
 main();
