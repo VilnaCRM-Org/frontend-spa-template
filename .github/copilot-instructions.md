@@ -2,8 +2,9 @@
 
 Conventions for the VilnaCRM React frontend template, condensed for Copilot. `CLAUDE.md` is the
 full reference and wins wherever this summary is shorter; `AGENTS.md` catalogues the agent
-skills. The workflow skills live in the `react-frontend-sdlc` plugin
-(<https://github.com/VilnaCRM-Org/claude-plugins>), not in this repository.
+skills. Before proposing any change, read the skill list and `SKILL-DECISION-GUIDE.md` of the
+`react-frontend-sdlc` plugin, under `plugins/react-frontend-sdlc/skills` in
+<https://github.com/VilnaCRM-Org/claude-plugins>, and follow every skill that matches the task.
 
 ## Stack
 
