@@ -121,7 +121,15 @@ tracked together in [issue #276](https://github.com/VilnaCRM-Org/crm/issues/276)
 
 Two kit components that no route renders carry the same kind of gap and need no entry: the
 `UIBackToMain` label (`grey[50]` `#969B9D` on white, 2.81:1) and the `standalone` variant of
-`UITextLink` (`#1EAEFF` on white, 2.45:1). A page that starts to render one fails the route scan.
+`UITextLink` (`#1EAEFF` on white, 2.45:1; the default variant is the conformant `inline`). A page
+that starts to render one fails the route scan.
+
+The route-loading spinner in [`RouteFallback`](../../src/components/route-fallback/styles.ts) keeps
+the Figma loader colours: a white ring on the `#E1E7EA` pill, 1.26:1 against the 3:1 that WCAG
+1.4.11 asks of non-text content. axe has no rule for it, so it is recorded here rather than as an
+`A11Y_EXCEPTIONS` entry. The loading state is also announced through a polite live region. Issue
+276 covers text contrast only, so no issue tracks the spinner yet; this paragraph is deleted when
+the loader colours change.
 
 Fixing them changes rendered colour and therefore every visual baseline, which is why they are
 design-owned work rather than part of the gate's own pull request.

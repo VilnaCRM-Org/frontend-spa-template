@@ -8,7 +8,7 @@ import styles from './styles';
 export default function UITextLink({
   href,
   children,
-  variant = 'standalone',
+  variant = 'inline',
   onClick,
 }: TextLinkProps): React.ReactElement {
   const { tone, underline, responsiveSize, sx } = styles[variant];

@@ -15,11 +15,11 @@ describe('Lighthouse build-command cleanup contract', () => {
     expect(makefileSource).not.toContain('LHCI_BUILD_CMD');
     expect(makefileSource).toContain(
       'LHCI_DESKTOP           \t\t= $(LHCI) $(LHCI_CONFIG_DESKTOP) ' +
-        '$(LHCI_CHROME_PATH_ARG) $(LHCI_CHROME_FLAGS_ARG)'
+        '$(LHCI_CHROME_PATH_ARG) $(LHCI_ALIASED_FLAGS_ARG)'
     );
     expect(makefileSource).toContain(
       'LHCI_MOBILE            \t\t= $(LHCI) $(LHCI_CONFIG_MOBILE) ' +
-        '$(LHCI_CHROME_PATH_ARG) $(LHCI_CHROME_FLAGS_ARG)'
+        '$(LHCI_CHROME_PATH_ARG) $(LHCI_ALIASED_FLAGS_ARG)'
     );
   });
 });

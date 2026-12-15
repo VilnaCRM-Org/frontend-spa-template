@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import { type JSX, useEffect, useState } from 'react';
 
 import UIOfflineNotice from '@/components/ui-offline-notice';
+
+function ReconnectingNotice(): JSX.Element {
+  const [online, setOnline] = useState(false);
+
+  useEffect(() => setOnline(true), []);
+
+  return <UIOfflineNotice id="offline-notice" online={online} />;
+}
 
 const meta: Meta<typeof UIOfflineNotice> = {
   title: 'Components/Feedback/UIOfflineNotice',
@@ -46,6 +55,20 @@ export const Online: Story = {
     docs: {
       description: {
         story: 'A fresh mount that is already online announces nothing and paints nothing.',
+      },
+    },
+  },
+};
+
+export const Restored: Story = {
+  render: () => <ReconnectingNotice />,
+  parameters: {
+    controls: { disable: true },
+    docs: {
+      description: {
+        story:
+          'The notice mounts offline and reconnects at once, so it shows the "connection ' +
+          'restored" copy, which clears after five seconds. Remount the story to see it again.',
       },
     },
   },

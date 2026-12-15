@@ -13,8 +13,21 @@ describe('lighthouse mobile config', () => {
     const { assertions } = mobileConfig.ci.assert;
 
     expect(assertions['categories:accessibility']).toEqual(['error', { minScore: 0.95 }]);
-    expect(assertions['categories:bestPractices']).toEqual(['error', { minScore: 0.95 }]);
+    expect(assertions['categories:best-practices']).toEqual(['error', { minScore: 0.95 }]);
     expect(assertions['categories:seo']).toEqual(['error', { minScore: 0.95 }]);
+  });
+});
+
+describe('lighthouse category assertions', () => {
+  it.each([
+    ['mobile', mobileConfig],
+    ['desktop', desktopConfig],
+  ])('names only categories Lighthouse scores in the %s config', (_name, config) => {
+    const asserted = Object.keys(config.ci.assert.assertions)
+      .filter((key) => key.startsWith('categories:'))
+      .map((key) => key.replace('categories:', ''));
+
+    expect(asserted.sort()).toEqual(['accessibility', 'best-practices', 'performance', 'seo']);
   });
 });
 

@@ -48,8 +48,10 @@ DOTENV_DIND_VERSION         := $(shell sed -n 's/^[[:space:]]*"dotenv": \["doten
 LHCI_CHROME_FLAGS           ?= --no-sandbox --disable-dev-shm-usage --disable-gpu --headless=new
 LHCI_CHROME_PATH_ARG        = --collect.chromePath=$(CHROMIUM_BIN_PATH)
 LHCI_CHROME_FLAGS_ARG       = --collect.settings.chromeFlags="$(LHCI_CHROME_FLAGS)"
-LHCI_DESKTOP           		= $(LHCI) $(LHCI_CONFIG_DESKTOP) $(LHCI_CHROME_PATH_ARG) $(LHCI_CHROME_FLAGS_ARG)
-LHCI_MOBILE            		= $(LHCI) $(LHCI_CONFIG_MOBILE) $(LHCI_CHROME_PATH_ARG) $(LHCI_CHROME_FLAGS_ARG)
+LHCI_HOST_RULE              = --host-resolver-rules='MAP $(PROD_HOST).localhost:$(PROD_PORT) $(PROD_HOST):$(PROD_PORT)'
+LHCI_ALIASED_FLAGS_ARG      = --collect.settings.chromeFlags="$(LHCI_CHROME_FLAGS) $(LHCI_HOST_RULE)"
+LHCI_DESKTOP           		= $(LHCI) $(LHCI_CONFIG_DESKTOP) $(LHCI_CHROME_PATH_ARG) $(LHCI_ALIASED_FLAGS_ARG)
+LHCI_MOBILE            		= $(LHCI) $(LHCI_CONFIG_MOBILE) $(LHCI_CHROME_PATH_ARG) $(LHCI_ALIASED_FLAGS_ARG)
 
 DOCKER_COMPOSE_TEST_FILE    = -f docker-compose.test.yml
 DOCKER_COMPOSE_DEV_FILE     = -f docker-compose.yml

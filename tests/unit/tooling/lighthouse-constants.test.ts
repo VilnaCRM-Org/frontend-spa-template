@@ -26,13 +26,13 @@ describe('lighthouse constants', () => {
     const { pages } = jest.requireActual<{ pages: string[] }>(constantsModulePath);
 
     expect(pages).toEqual([
-      'http://prod:3001',
-      'http://prod:3001/forbidden',
-      'http://prod:3001/server-error',
-      'http://prod:3001/example/example-list',
-      'http://prod:3001/privacy-policy',
-      'http://prod:3001/terms-of-use',
-      'http://prod:3001/definitely-not-a-route',
+      'http://prod.localhost:3001',
+      'http://prod.localhost:3001/forbidden',
+      'http://prod.localhost:3001/server-error',
+      'http://prod.localhost:3001/example/example-list',
+      'http://prod.localhost:3001/privacy-policy',
+      'http://prod.localhost:3001/terms-of-use',
+      'http://prod.localhost:3001/definitely-not-a-route',
     ]);
   });
 

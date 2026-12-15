@@ -26,11 +26,15 @@ export function installEnvOnlyStubs() {
   };
 }
 
+const lhciAssertionName = (name) =>
+  name === 'categories:bestPractices' ? 'categories:best-practices' : name;
+
 function lhciAssertions(absolutePath) {
   const require = createRequire(pathToFileURL(absolutePath));
   const assertions = require(absolutePath)?.ci?.assert?.assertions ?? {};
   const snapshot = emptySnapshot();
-  for (const [name, spec] of Object.entries(assertions)) {
+  for (const [key, spec] of Object.entries(assertions)) {
+    const name = lhciAssertionName(key);
     const [level, options] = Array.isArray(spec) ? spec : [spec, {}];
     if (typeof level === 'string' && level in SEVERITY_RANK) {
       addNumeric(snapshot, `${name}.level`, SEVERITY_RANK[level], 'min');
@@ -40,7 +44,7 @@ function lhciAssertions(absolutePath) {
       addNumeric(snapshot, `${name}.maxNumericValue`, options.maxNumericValue, 'max');
     }
   }
-  addSet(snapshot, 'assertions', Object.keys(assertions), 'no-shrink');
+  addSet(snapshot, 'assertions', Object.keys(assertions).map(lhciAssertionName), 'no-shrink');
   return snapshot;
 }
 

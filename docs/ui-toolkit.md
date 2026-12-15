@@ -377,7 +377,7 @@ still apply), as the error-page home link already does.
 
 **Accessibility conflict.** The brand tone is 2.45:1 on white, and its toolkit hover `#297FFF`
 3.77:1, both under the 4.5:1 of SC 1.4.3. This is the product owner's choice (toolkit DEV-67).
-The default `standalone` variant draws that brand link. The `inline` variant is the accessible
+The `standalone` variant draws that brand link. The default `inline` variant is the accessible
 alternative: `tone="accessible"` (`#0074B5`, 5.04:1, hover `#00588A`), always underlined so it
 is told apart from body text by more than colour (SC 1.4.1), in the surrounding type
 (`responsiveSize={false}` and `inherit` font properties), and it keeps `#0074B5` on `:visited`.

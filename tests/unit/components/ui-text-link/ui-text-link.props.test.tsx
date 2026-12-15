@@ -14,8 +14,12 @@ describe('UITextLink seam', () => {
     mockToolkitLink.mockClear();
   });
 
-  it('renders the ui-toolkit link as a standalone brand text link by default', () => {
-    render(<UITextLink href="/privacy-policy">Privacy Policy</UITextLink>);
+  it('renders the ui-toolkit link as a brand text link in the standalone variant', () => {
+    render(
+      <UITextLink href="/privacy-policy" variant="standalone">
+        Privacy Policy
+      </UITextLink>
+    );
 
     expect(mockToolkitLink).toHaveBeenCalledWith({
       href: '/privacy-policy',

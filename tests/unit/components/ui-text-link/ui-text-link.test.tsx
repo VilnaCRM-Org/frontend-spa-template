@@ -26,7 +26,11 @@ describe('UITextLink', () => {
   });
 
   it('draws the Figma brand text link with no underline', () => {
-    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
+    render(
+      <UITextLink href="/privacy-policy" variant="standalone">
+        {label}
+      </UITextLink>
+    );
 
     const style = getComputedStyle(screen.getByRole('link', { name: label }));
 
@@ -50,7 +54,11 @@ describe('UITextLink', () => {
   });
 
   it('keeps the brand colour once the link is visited', () => {
-    render(<UITextLink href="/privacy-policy">{label}</UITextLink>);
+    render(
+      <UITextLink href="/privacy-policy" variant="standalone">
+        {label}
+      </UITextLink>
+    );
 
     const visitedStyle = ruleFor(
       screen.getByRole('link', { name: label }),

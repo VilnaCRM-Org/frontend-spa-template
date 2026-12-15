@@ -8,9 +8,8 @@ on:
       - 'src/**'
       - 'public/**'
       - 'rsbuild.config.ts'
-      # Build inputs rsbuild.config.ts reads: the SPA fallback document and the browser-support
-      # polyfill policy decide what is emitted, so editing them alone must re-run the gate.
-      - 'scripts/spa-fallback-document-plugin.ts'
+      # Build input rsbuild.config.ts reads: the browser-support polyfill policy decides what is
+      # emitted, so editing it alone must re-run the gate.
       - 'config/browser-support.json'
       - 'config/browser-support.schema.json'
       - 'package.json'

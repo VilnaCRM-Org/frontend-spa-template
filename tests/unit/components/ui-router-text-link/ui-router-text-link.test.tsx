@@ -64,7 +64,7 @@ describe('UIRouterTextLink', () => {
     });
   });
 
-  it('falls back to the standalone brand link without a variant', () => {
+  it('falls back to the accessible inline link without a variant', () => {
     render(
       <MemoryRouter>
         <UIRouterTextLink to="/">Home</UIRouterTextLink>
@@ -72,8 +72,8 @@ describe('UIRouterTextLink', () => {
     );
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveStyle({
-      color: '#1EAEFF',
-      textDecoration: 'none',
+      color: '#0074B5',
+      textDecoration: 'underline',
     });
   });
 });

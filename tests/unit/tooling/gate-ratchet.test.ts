@@ -198,6 +198,25 @@ describe('gate ratchet — numeric directions', () => {
     expect(snapshotPair('lighthouserc.js', 'lhci-assertions', LHCI(0.84), LHCI(0.85))).toEqual([]);
   });
 
+  it('reads the bestPractices key and the best-practices category as one guard', () => {
+    const config = (key: string, score: number): string =>
+      `module.exports = { ci: { assert: { assertions: {
+        'categories:${key}': ['error', { minScore: ${score} }],
+      } } } };`;
+    const compare = (headScore: number): Finding[] =>
+      snapshotPair(
+        'lighthouserc.js',
+        'lhci-assertions',
+        config('bestPractices', 0.95),
+        config('best-practices', headScore)
+      );
+
+    expect(compare(0.95)).toEqual([]);
+    expect(compare(0.7)).toEqual([
+      expect.objectContaining({ key: 'categories:best-practices.minScore', head: 0.7 }),
+    ]);
+  });
+
   it('fails when an assertion severity is downgraded from error to warn', () => {
     const findings = snapshotPair(
       'lighthouserc.js',
