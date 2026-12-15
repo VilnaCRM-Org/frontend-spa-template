@@ -1,11 +1,53 @@
+# Issue #161: this workflow used to run `norwd/fmtya`, an auto-format-and-commit action, under
+# `contents: read` with `persist-credentials: false` — it could not push its fix, so the job was
+# a silent green no-op that never reported malformed or drifting YAML. It now runs a real
+# `prettier --check`, which fails on format drift and on YAML that does not parse.
+#
+# It does NOT cover duplicate mapping keys, contrary to what #161 assumed: prettier's bundled
+# YAML plugin passes `uniqueKeys: false` into its parser, so the vendored parser's DUPLICATE_KEY
+# error is suppressed and both keys round-trip verbatim through `--write`. That class is covered
+# by `make lint-compose` (compose's own loader rejects it) and by actionlint's syntax-check for
+# the workflows.
+#
+# `make lint-prettier` covers the same files inside the dev container. This job is the
+# deliberately container-free half: a malformed `docker-compose.yml` is exactly the defect that
+# stops `make start` — and therefore `make lint` — from ever running.
 name: format yaml files
 
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: ['main']
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   yamlfmt:
     runs-on: ubuntu-latest
+    # Prettier's own work is a steady ~0.35s; the budget exists for the registry install below,
+    # the only unbounded step in the job. 10 minutes matches the other lightweight jobs.
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      - uses: norwd/fmtya@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: 'package.json'
+
+      # Pinned to the exact version bun.lock resolves, so this gate and `make lint-prettier`
+      # can never disagree on formatting; tests/unit/tooling/ci-config-gates.test.ts fails the
+      # build if the two drift. Installing only prettier keeps the job independent of the full
+      # dev-dependency tree, which is the point of the container-free path.
+      #
+      - name: Check YAML formatting
+        env:
+          PRETTIER_VERSION: 3.10.2
+        run: bunx "prettier@$PRETTIER_VERSION" "**/*.{yml,yaml}" --check --ignore-path .prettierignore

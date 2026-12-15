@@ -1,0 +1,53 @@
+name: sentry release and source maps
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+      REACT_APP_RELEASE: ${{ github.sha }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Bun
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: 'package.json'
+
+      - name: Build bundle with hidden source maps
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        run: docker build --target build --build-arg REACT_APP_RELEASE="$REACT_APP_RELEASE" -t frontend-spa-template-sourcemaps -f Dockerfile .
+
+      - name: Extract source maps from the build stage
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        run: |
+          container_id=$(docker create frontend-spa-template-sourcemaps)
+          docker cp "$container_id:/app/dist" ./sourcemaps
+          docker rm "$container_id"
+
+      - name: Create Sentry release and upload source maps
+        if: ${{ env.SENTRY_AUTH_TOKEN != '' }}
+        run: |
+          bunx @sentry/cli@3.8.4 releases new "$REACT_APP_RELEASE"
+          bunx @sentry/cli@3.8.4 sourcemaps upload --release "$REACT_APP_RELEASE" ./sourcemaps
+          bunx @sentry/cli@3.8.4 releases finalize "$REACT_APP_RELEASE"

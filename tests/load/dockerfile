@@ -1,0 +1,30 @@
+FROM golang:1.26.4-alpine3.22@sha256:727cfc3c40be55cd1bc9a4a059406b28a059857e3be752aa9d09531e12c20c56 AS builder
+
+WORKDIR /app
+
+ENV CGO_ENABLED 0
+
+RUN apk add --no-cache git=2.49.1-r0
+
+RUN go install go.k6.io/xk6/cmd/xk6@v0.18.0
+
+RUN xk6 build \
+    --with github.com/grafana/xk6-faker@v0.4.1 \
+    --with github.com/grafana/xk6-exec@v0.5.0 \
+    --with github.com/avitalique/xk6-file@v1.5.0
+
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk add --no-cache ca-certificates=20261020-r0 tzdata=2026f-r0 \
+    && addgroup -g 1000 k6 \
+    && adduser -u 1000 -G k6 -D k6 \
+    && mkdir -p /loadTests/results \
+    && chown k6:k6 /loadTests/results
+
+COPY --chown=k6:k6 --from=builder /app/k6 /bin/k6
+
+USER k6
+
+# A one-shot k6 runner exits when the scenario ends; there is no long-lived service to probe.
+HEALTHCHECK NONE
+
+ENTRYPOINT [ "k6" ]

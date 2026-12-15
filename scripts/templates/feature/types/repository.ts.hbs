@@ -1,0 +1,12 @@
+export interface {{pascalCase feature}}Item {
+  readonly id: string;
+  readonly title: string;
+}
+
+export interface {{pascalCase feature}}ItemSet {
+  readonly items: readonly {{pascalCase feature}}Item[];
+}
+
+export interface {{pascalCase feature}}Repository {
+  list(): Promise<{{pascalCase feature}}ItemSet>;
+}

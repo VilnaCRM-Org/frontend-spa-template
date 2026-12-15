@@ -1,0 +1,29 @@
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
+
+import {{pascalCase feature}}Panel from '.';
+
+const meta: Meta<typeof {{pascalCase feature}}Panel> = {
+  title: 'Modules/{{pascalCase module}}/{{pascalCase feature}}Panel',
+  component: {{pascalCase feature}}Panel,
+  tags: ['autodocs'],
+  args: {
+    items: [
+      { id: '1', title: 'Перший запис' },
+      { id: '2', title: 'Другий запис' },
+    ],
+    isLoading: false,
+    hasError: false,
+  },
+};
+
+export default meta;
+
+type Story = StoryObj<typeof {{pascalCase feature}}Panel>;
+
+export const Loaded: Story = {};
+
+export const Empty: Story = { args: { items: [] } };
+
+export const Loading: Story = { args: { items: [], isLoading: true } };
+
+export const Failed: Story = { args: { items: [], hasError: true } };

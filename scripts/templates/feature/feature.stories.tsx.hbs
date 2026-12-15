@@ -1,0 +1,14 @@
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
+
+import {{pascalCase feature}} from '.';
+
+const meta: Meta<typeof {{pascalCase feature}}> = {
+  title: 'Modules/{{pascalCase module}}/{{pascalCase feature}}',
+  component: {{pascalCase feature}},
+};
+
+export default meta;
+
+type Story = StoryObj<typeof {{pascalCase feature}}>;
+
+export const Page: Story = {};

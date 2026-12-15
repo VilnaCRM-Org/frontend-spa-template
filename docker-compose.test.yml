@@ -1,0 +1,63 @@
+services:
+  prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      # Runtime configuration (issue #145). Rendered into the built HTML shell by the container
+      # entrypoint, so the same image serves any environment. Empty means "keep the committed
+      # default", which is what local, e2e and Lighthouse runs use.
+      - APP_CONFIG_API_BASE_URL=${APP_CONFIG_API_BASE_URL-}
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:3001']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    networks:
+      - crm-network
+
+  playwright:
+    build:
+      context: .
+      dockerfile: Playwright.Dockerfile
+    restart: unless-stopped
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - '9324:9324'
+    environment:
+      - REACT_APP_PROD_CONTAINER_API_URL=http://prod:3001
+      # GitHub runners export CI=true; empty locally keeps forbidOnly false and
+      # preserves `.only` convenience. Without this, the runner's CI never crosses
+      # the compose boundary and playwright.config.ts's forbidOnly is inert (#190).
+      - CI=${CI-}
+    networks:
+      - crm-network
+
+  k6:
+    profiles: ['load']
+    build:
+      context: .
+      dockerfile: ./tests/load/dockerfile
+    depends_on:
+      prod:
+        condition: service_healthy
+    environment:
+      # Optional external targets (issue #148): point the same suite at a deployed origin
+      # instead of the local prod container. Empty keeps the config.json.dist hosts.
+      - LOAD_TARGET_URL=${LOAD_TARGET_URL-}
+    volumes:
+      - ./tests/load:/loadTests
+    networks:
+      - crm-network
+
+networks:
+  crm-network:
+    external: true
+    name: crm-network

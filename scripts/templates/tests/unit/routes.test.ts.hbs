@@ -1,0 +1,17 @@
+import {{camelCase feature}}Routes from '@/modules/{{module}}/features/{{feature}}/routes';
+
+jest.mock('@/modules/{{module}}/features/{{feature}}', () => ({
+  __esModule: true,
+  default: (): null => null,
+}));
+
+describe('{{feature}} route contract', () => {
+  it('lazy-loads the {{feature}} page at its path', async () => {
+    const [route] = {{camelCase feature}}Routes.routes;
+
+    expect({{camelCase feature}}Routes.id).toBe('{{module}}.{{feature}}');
+    expect(route?.path).toBe('{{routePath module feature}}');
+    expect(route?.meta).toEqual({ titleKey: '{{snakeCase feature}}.title' });
+    await expect(route?.load()).resolves.toHaveProperty('default');
+  });
+});

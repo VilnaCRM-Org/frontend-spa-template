@@ -1,0 +1,119 @@
+name: main verification
+
+on:
+  push:
+    branches: ['main']
+
+permissions: {}
+
+concurrency:
+  group: main-verification
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    name: verify lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Start container
+        run: make start
+
+      - name: Run all linters
+        run: make lint
+
+  unit:
+    name: verify unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Start container
+        run: make start
+
+      - name: Run unit tests
+        run: make test-unit-all
+
+  # Issue #185: the release is cut only from a commit whose merged tree passed lint and unit.
+  # A job that calls a reusable workflow takes no timeout-minutes; every job inside
+  # autorelease.yml declares its own. Secrets are passed by name, never inherited.
+  release:
+    name: release
+    needs: [lint, unit]
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/autorelease.yml
+    secrets:
+      VILNACRM_APP_ID: ${{ secrets.VILNACRM_APP_ID }}
+      VILNACRM_APP_PRIVATE_KEY: ${{ secrets.VILNACRM_APP_PRIVATE_KEY }}
+
+  report:
+    name: report a red main
+    needs: [lint, unit]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Open or update the main-is-red tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: sh scripts/ci/report-main-verification-failure.sh
+
+  resolve:
+    name: clear a recovered main
+    needs: [lint, unit]
+    if: ${{ needs.lint.result == 'success' && needs.unit.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Close the main-is-red tracking issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: sh scripts/ci/report-main-verification-failure.sh --resolve

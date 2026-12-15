@@ -1,0 +1,11 @@
+{
+  "legal_page": {
+    "privacy_policy": {
+      "body": "This page is a placeholder. A product built from this template replaces this text with its own privacy policy."
+    },
+    "terms_of_use": {
+      "body": "This page is a placeholder. A product built from this template replaces this text with its own terms of use."
+    },
+    "back_home": "Back to the home page"
+  }
+}

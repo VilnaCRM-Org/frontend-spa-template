@@ -1,4 +1,9 @@
 #!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
+set -e
 
-pnpm commitlint --edit $1
+if command -v docker >/dev/null 2>&1; then
+  make -s ensure-dev >/dev/null
+  make -s lint-commit-message < "$1"
+else
+  make -s EXEC_DEV_TTYLESS= lint-commit-message < "$1"
+fi

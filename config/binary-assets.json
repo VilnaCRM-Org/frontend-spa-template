@@ -1,0 +1,212 @@
+{
+  "description": "Provenance of every committed font, icon and image asset outside the visual baselines, which a reviewer cannot read as text. tests/unit/tooling/binary-assets.test.ts checks each file against its entry, decodes the font name and OS/2 tables, and reads the ICO directory and PNG header.",
+  "assets": [
+    {
+      "path": "src/assets/fonts/golos/golos-text-black.woff2",
+      "format": "woff2",
+      "bytes": 25624,
+      "sha256": "6d967dc4b671b54ecd6d93eabda6cb87455ec1b5f10dac76d858c44e76db5cf4",
+      "family": "Golos Text Black",
+      "weight": 900,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/golos/golos-text-bold.woff2",
+      "format": "woff2",
+      "bytes": 26332,
+      "sha256": "f575af70b6af72ad151d55eb9e5fe242e7197c2db21e4ee700ed3ebf3177f809",
+      "family": "Golos Text",
+      "weight": 700,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/golos/golos-text-extra-bold.woff2",
+      "format": "woff2",
+      "bytes": 20804,
+      "sha256": "f449e0233715b296c53b10c98f633872f6ac73180ce936050fd97979bb378c23",
+      "family": "Golos Text ExtraBold",
+      "weight": 800,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/golos/golos-text-medium.woff2",
+      "format": "woff2",
+      "bytes": 25744,
+      "sha256": "465ae6bcf46a0d234b37c3620059d748604ee6cb0e2f40c79c4718c8c790272c",
+      "family": "Golos Text Medium",
+      "weight": 500,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/golos/golos-text-regular.woff2",
+      "format": "woff2",
+      "bytes": 25204,
+      "sha256": "745593a76df604681bdec32fbe78b67abe78bdf0e76e4c0949d6c1658ad229d4",
+      "family": "Golos Text",
+      "weight": 400,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/golos/golos-text-semi-bold.woff2",
+      "format": "woff2",
+      "bytes": 20140,
+      "sha256": "12b23d0cda56c0b542f330f29f1cd35ae4b6a496b18147d5a746b875687cc359",
+      "family": "Golos Text SemiBold",
+      "weight": 600,
+      "version": "Version 2.004",
+      "copyright": "The Golos Text Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "path": "src/assets/fonts/inter/inter-bold.woff2",
+      "format": "woff2",
+      "bytes": 44508,
+      "sha256": "946a1f61cebcddf0e2a6cf6207f905c904fae6e96e912d4e53370d5658b1762e",
+      "family": "Inter",
+      "weight": 700,
+      "version": "Version 3.019;git-0a5106e0b",
+      "copyright": "The Inter Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/rsms/inter"
+    },
+    {
+      "path": "src/assets/fonts/inter/inter-medium.woff2",
+      "format": "woff2",
+      "bytes": 44084,
+      "sha256": "0c47bb2e6ee00b4805bff1ed42bc9766db1482823150b00fb117eb133094d977",
+      "family": "Inter Medium",
+      "weight": 500,
+      "version": "Version 3.019;git-0a5106e0b",
+      "copyright": "The Inter Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/rsms/inter"
+    },
+    {
+      "path": "src/assets/fonts/inter/inter-regular.woff2",
+      "format": "woff2",
+      "bytes": 40728,
+      "sha256": "6c3dead997ca4f9fc70af64487af24d4face60db0eccef913e4106348789379b",
+      "family": "Inter",
+      "weight": 400,
+      "version": "Version 3.019;git-0a5106e0b",
+      "copyright": "The Inter Project Authors",
+      "license": "OFL-1.1",
+      "upstream": "https://github.com/rsms/inter"
+    },
+    {
+      "path": "public/favicon.ico",
+      "format": "ico",
+      "bytes": 15086,
+      "sha256": "cc186017d6470763194d0dec90fb182655128cf586a44f9299f17fbcd745629a",
+      "sizes": [48, 32, 16],
+      "bitsPerPixel": 32,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm favicon"
+    },
+    {
+      "path": "public/android-chrome-192x192.png",
+      "format": "png",
+      "bytes": 2151,
+      "sha256": "0b74d2e6f16575386dd858246b4b372ac7d8f531998d6a43c7ace65d30bce347",
+      "width": 192,
+      "height": 192,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/android-chrome-512x512.png",
+      "format": "png",
+      "bytes": 7911,
+      "sha256": "58b4eb7d758aad2c4711da70d056162a57dfa774947ca8ec1f38f3bb528b31a1",
+      "width": 512,
+      "height": 512,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/apple-touch-icon.png",
+      "format": "png",
+      "bytes": 2013,
+      "sha256": "cbf39266e193b5e2bbf9f4fa40240e85433f7d67194fad5e7199d28e665fbafb",
+      "width": 180,
+      "height": 180,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/favicon-16x16.png",
+      "format": "png",
+      "bytes": 316,
+      "sha256": "0be1c45ef84e65ccf03465825c3604e9361fb798f10a27354fa06a2e8e1c911d",
+      "width": 16,
+      "height": 16,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/favicon-32x32.png",
+      "format": "png",
+      "bytes": 414,
+      "sha256": "92ebc309c05769595e2ebac1b931a0eb5ebcd3c539f1c69692cd2b43d8614057",
+      "width": 32,
+      "height": 32,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/favicon-96x96.png",
+      "format": "png",
+      "bytes": 1437,
+      "sha256": "1e698ce37be9886e60fdfd89c78f21e7ebf07d80ccdf9f53a3addd6269daae76",
+      "width": 96,
+      "height": 96,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/maskable-icon-192x192.png",
+      "format": "png",
+      "bytes": 1273,
+      "sha256": "5b339dab3d93e0333a908cd3a09fa66ca7a7171c314134ad5702612c248e34fe",
+      "width": 192,
+      "height": 192,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/maskable-icon-512x512.png",
+      "format": "png",
+      "bytes": 4704,
+      "sha256": "cad0809c42041a5bdb199cf679284e78362576ad201a8438afb242d9d2b94d2c",
+      "width": 512,
+      "height": 512,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/web-app-manifest-192x192.png",
+      "format": "png",
+      "bytes": 2436,
+      "sha256": "c1ec3cae2e21182ea75fde864d5e575b58004bc51e319324ecbc2f65627065f4",
+      "width": 192,
+      "height": 192,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    },
+    {
+      "path": "public/web-app-manifest-512x512.png",
+      "format": "png",
+      "bytes": 8574,
+      "sha256": "83d8e0c16507f97a9e08443ee7828bcb02570312157ee4b2b2fbb4ecffa3af89",
+      "width": 512,
+      "height": 512,
+      "source": "VilnaCRM brand mark, byte-identical to the VilnaCRM-Org/crm icon set"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+import 'reflect-metadata';
+
+import { container } from 'tsyringe';
+
+import runtimeConfigRegistrar from '@/config/runtime/di';
+import type { ModuleRegistrar } from '@/config/types/module-registrar';
+import exampleRegistrar from '@/modules/example/config/di';
+import errorRegistrar from '@/services/error/di';
+import errorReportingRegistrar from '@/services/error-reporting/di';
+import httpClientRegistrar from '@/services/https-client/di';
+import localeFormatterRegistrar from '@/services/locale-formatter/di';
+import observabilityRegistrar from '@/services/observability/di';
+import resilienceRegistrar from '@/services/resilience/di';
+import securityEventRegistrar from '@/services/security-events/di';
+import errorUtilsRegistrar from '@/utils/error/di';
+
+const registrars: ModuleRegistrar[] = [
+  runtimeConfigRegistrar,
+  errorUtilsRegistrar,
+  errorRegistrar,
+  errorReportingRegistrar,
+  resilienceRegistrar,
+  httpClientRegistrar,
+  localeFormatterRegistrar,
+  observabilityRegistrar,
+  securityEventRegistrar,
+  exampleRegistrar,
+];
+
+registrars.forEach((registrar) => registrar.register(container));
+
+export default container;

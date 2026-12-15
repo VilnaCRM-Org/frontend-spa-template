@@ -1,0 +1,11 @@
+{
+  "name": "@vilnacrm/example",
+  "version": "0.0.0",
+  "private": true,
+  "vilna": {
+    "module": "example",
+    "owners": [
+      "@Kravalg"
+    ]
+  }
+}

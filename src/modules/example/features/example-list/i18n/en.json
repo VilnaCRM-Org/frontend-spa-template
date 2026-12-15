@@ -1,0 +1,13 @@
+{
+  "example_list": {
+    "title": "Examples",
+    "loading": "Loading…",
+    "loaded": "Examples loaded",
+    "empty": "Nothing to show yet",
+    "error": "Something went wrong. Please try again later."
+  },
+  "formatting": {
+    "updated_at": "Last updated {{value, datetime}}",
+    "price": "Price: {{value, currency}}"
+  }
+}
