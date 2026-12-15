@@ -52,7 +52,7 @@ test('shows translated submit action', () => {
     </I18nextProvider>
   );
 
-  expect(screen.getByRole('button', { name: /save/i })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 });
 ```
 
