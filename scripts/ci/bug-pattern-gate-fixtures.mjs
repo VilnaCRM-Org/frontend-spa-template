@@ -582,6 +582,36 @@ const FIXTURES = [
     pass: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[0] = Math.max(...list);\n}',
   },
   {
+    rule: 'local/no-try-promise',
+    ext: 'ts',
+    fail: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void new Promise<void>(() => load());\n  } catch (error) {\n    log(error);\n  }\n}',
+    pass: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    load();\n    void load();\n  } catch (error) {\n    log(error);\n  }\n}',
+  },
+  {
+    rule: 'local/no-try-promise',
+    ext: 'ts',
+    fail: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void load();\n    void load().catch(log);\n  } catch (error) {\n    log(error);\n  }\n}',
+    pass: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void load().catch(log);\n  } catch (error) {\n    log(error);\n  }\n}',
+  },
+  {
+    rule: 'local/no-try-promise',
+    ext: 'ts',
+    fail: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void load().then(() => undefined);\n  } catch (error) {\n    log(error);\n  }\n}',
+    pass: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void load().then(() => undefined, log);\n  } catch (error) {\n    log(error);\n  }\n}',
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: "export function f(list: string[]): void {\n  list[0] = 'a';\n  list[0] = 'a list';\n}",
+    pass: "export function f(list: string[]): void {\n  list[0] = 'a';\n  list[0] = `${list[0]}b`;\n}",
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: 'export function f(seen: Map<unknown, number>): void {\n  seen.set(1, 1);\n  seen.set(1, 2);\n}',
+    pass: "export function f(seen: Map<unknown, number>): void {\n  seen.set(1, 1);\n  seen.set('1', 2);\n}",
+  },
+  {
     rule: 'local/no-ignored-return',
     ext: 'ts',
     fail: 'export function f(list: number[]): void {\n  list.filter((n) => n > 1);\n}',

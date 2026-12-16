@@ -71,7 +71,8 @@ const isOverload = (node) =>
 const firstOfEachName = (members) => {
   const names = new Set();
   return members.filter((node) => {
-    const name = node.type === 'TSMethodSignature' ? node.key.name : undefined;
+    const isMethod = node.type === 'TSMethodSignature' && node.kind === 'method';
+    const name = isMethod ? node.key.name : undefined;
     const isRepeated = name !== undefined && names.has(name);
     names.add(name);
     return !isRepeated;

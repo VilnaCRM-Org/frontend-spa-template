@@ -20,7 +20,19 @@ const assignedElement = ({ type, operator, left, right }) =>
 const keyedCall = ({ type, callee, arguments: args }) => {
   if (type !== 'CallExpression' || callee.type !== 'MemberExpression' || callee.computed) return;
   if (KEYED_WRITES[callee.property.name] !== args.length) return;
-  return { collection: callee.object, key: keyOf(args[0]), values: args.slice(1) };
+  const key = keyOf(args[0]);
+  return {
+    collection: callee.object,
+    key: key && `${typeof args[0].value} ${key}`,
+    values: args.slice(1),
+  };
+};
+
+const mentions = (sourceCode, node, target) => {
+  const textsOf = (part) => sourceCode.getTokens(part).map(({ value }) => value);
+  const wanted = textsOf(target);
+  const found = textsOf(node);
+  return found.some((_, start) => wanted.every((text, offset) => found[start + offset] === text));
 };
 
 const writeIn = (sourceCode, { type, expression }) => {
@@ -29,9 +41,8 @@ const writeIn = (sourceCode, { type, expression }) => {
       ? (assignedElement(expression) ?? keyedCall(expression))
       : undefined;
   if (write?.key === undefined) return undefined;
-  const collection = sourceCode.getText(write.collection);
-  const isRead = write.values.some((value) => sourceCode.getText(value).includes(collection));
-  return isRead ? undefined : { collection, key: write.key };
+  const isRead = write.values.some((value) => mentions(sourceCode, value, write.collection));
+  return isRead ? undefined : { collection: sourceCode.getText(write.collection), key: write.key };
 };
 
 export default {

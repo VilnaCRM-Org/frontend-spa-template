@@ -14,14 +14,6 @@ const createGuard = (allow: boolean): jest.Mocked<ReloadOnceGuard> =>
 
 const createInner = (load: jest.Mock): ChunkRetryLoader<Page> => ({ load }) as never;
 
-const isPending = async (promise: Promise<unknown>): Promise<boolean> => {
-  const sentinel = Symbol('pending');
-  const nextTask = new Promise((resolve) => {
-    setTimeout(() => resolve(sentinel), 0);
-  });
-  return (await Promise.race([promise, nextTask])) === sentinel;
-};
-
 describe('ReloadingChunkLoader', () => {
   let reload: jest.SpyInstance;
 
@@ -59,9 +51,14 @@ describe('ReloadingChunkLoader', () => {
       guard
     );
 
-    const pending = loader.load();
+    const settled = jest.fn();
 
-    await expect(isPending(pending)).resolves.toBe(true);
+    loader.load().then(settled, settled);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0);
+    });
+
+    expect(settled).not.toHaveBeenCalled();
     expect(guard.allow).toHaveBeenCalledWith(key);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(guard.reset).not.toHaveBeenCalled();

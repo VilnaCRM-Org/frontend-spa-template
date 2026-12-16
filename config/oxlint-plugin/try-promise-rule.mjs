@@ -4,11 +4,16 @@ const UNAWAITED =
   'This catch never sees a rejection: await the promise or handle it with .catch().';
 const CALLS = new Set(['CallExpression', 'NewExpression', 'AwaitExpression']);
 
-const isDiscarded = ({ type, parent }) =>
-  type === 'CallExpression' && parent.type === 'UnaryExpression' && parent.operator === 'void';
+const HANDLER_POSITION = { catch: 1, then: 2 };
 
-const hasHandler = ({ callee }) =>
-  callee.type === 'MemberExpression' && ['then', 'catch'].includes(callee.property.name);
+const startsWork = ({ type, callee }) =>
+  type === 'CallExpression' || (type === 'NewExpression' && callee.name === 'Promise');
+
+const isDiscarded = (node) =>
+  startsWork(node) && node.parent.type === 'UnaryExpression' && node.parent.operator === 'void';
+
+const hasHandler = ({ callee, arguments: args }) =>
+  callee.type === 'MemberExpression' && args.length >= HANDLER_POSITION[callee.property.name];
 
 const outermostCalls = (visitorKeys, node) => {
   if (CALLS.has(node.type)) return [node];
@@ -24,8 +29,7 @@ export default {
     TryStatement(node) {
       if (!node.handler) return;
       const calls = outermostCalls(context.sourceCode.visitorKeys, node.block);
-      if (calls.length === 0 || !calls.every(isDiscarded)) return;
-      if (calls.some(hasHandler)) return;
+      if (!calls.every(isDiscarded) || calls.every(hasHandler)) return;
       context.report({ node, message: UNAWAITED });
     },
   })),

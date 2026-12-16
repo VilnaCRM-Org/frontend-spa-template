@@ -49,10 +49,12 @@ describe('HttpResponseProcessor', () => {
     );
     const parser = { assertOk: jest.fn().mockResolvedValue(undefined) };
     const processor = new IsolatedProcessor(parser as never);
+    const response = createResponse(status, { token: 'abc' });
+    const readers = (['json', 'text', 'clone'] as const).map((name) => jest.spyOn(response, name));
 
-    await expect(
-      processor.process(createResponse(status, { token: 'abc' }), passthrough)
-    ).resolves.toBeUndefined();
+    await expect(processor.process(response, passthrough)).resolves.toBeUndefined();
+
+    readers.forEach((reader) => expect(reader).not.toHaveBeenCalled());
   });
 
   it('routes error statuses through the injected parser', async () => {

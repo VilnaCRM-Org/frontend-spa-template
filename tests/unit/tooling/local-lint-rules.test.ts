@@ -2,15 +2,16 @@
 
 import { lintFixtures } from '@tests/utils/lint-snippets';
 
+const directive = (tool: string): string => `${tool}-disable`;
 const file = 'src/services/__probe__.ts';
 const service =
   'export default class ProbeService {\n  public run(): number {\n    return 1;\n  }\n}';
 
 const DIRECTIVES: [string, number][] = [
-  ['/* eslint-disable no-console */', 1],
-  ['// oxlint-disable-next-line no-console', 1],
-  ['// eslint-disable-line', 1],
-  ['// eslint-disable-rule is a name, not a directive', 0],
+  [`/* ${directive('eslint')} no-console */`, 1],
+  [`// ${directive('oxlint')}-next-line no-console`, 1],
+  [`// ${directive('eslint')}-line`, 1],
+  [`// ${directive('eslint')}-rule is a name, not a directive`, 0],
 ];
 
 const CLASSES: [string, string, number][] = [
@@ -31,6 +32,11 @@ const TYPES: [string, string, number][] = [
     'interface Probe { run(): void; run(n: number): void; stop(): void }',
     0,
   ],
+  [
+    'an interface setter before its getter',
+    'interface Probe { set value(next: string); get value(): string }',
+    1,
+  ],
 ];
 
 const SCRIPTS = ['scripts/ci/__probe__.mjs', 'scripts/__probe__.js', 'tests/__probe__.cjs'];
@@ -42,7 +48,7 @@ const reports = lintFixtures([
     code: `export default abstract class ProbeService {\n  ${body}\n}\n`,
   })),
   ...TYPES.map(([, code]) => ({ file: 'src/types/__probe__.ts', code: `export ${code}\n` })),
-  ...SCRIPTS.map((script) => ({ file: script, code: '/* oxlint-disable no-console */\n' })),
+  ...SCRIPTS.map((script) => ({ file: script, code: `/* ${directive('oxlint')} no-console */\n` })),
 ]);
 
 const countOf = (index: number, rule: string): number =>
