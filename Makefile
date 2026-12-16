@@ -35,9 +35,10 @@ LHCI                        = $(BUNX) lhci autorun
 LHCI_CONFIG_DESKTOP         = --config=./lighthouse/lighthouserc.desktop.js
 LHCI_CONFIG_MOBILE          = --config=./lighthouse/lighthouserc.mobile.js
 CHROMIUM_BIN_PATH           = /usr/bin/chromium-browser
-# Alpine 3.24 package pins (verified 2026-12-16), shared by the dev image and the production image the
-# Lighthouse DIND run installs Chromium into; update when either base image moves
+# Alpine package pins (verified 2026-12-16): the dev image is on 3.24 and the production image, which the
+# Lighthouse DIND run installs Chromium into, is on 3.25; update each when its base image moves
 CHROMIUM_APK_PACKAGES       = chromium=158.0.8127.107-r0 font-freefont=20120503-r4 freetype=2.14.3-r0 harfbuzz=13.2.1-r0 nss=3.133-r0
+PROD_CHROMIUM_APK_PACKAGES  = chromium=159.0.8154.58-r0 font-freefont=20120503-r4 freetype=2.14.3-r0 harfbuzz=15.1.0-r0 nss=3.134-r0
 # Evaluate once: recursive shell variables interact with the global export above.
 BUN_DIND_VERSION            := $(shell sed -n 's/^[[:space:]]*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json | head -n 1)
 LHCI_DIND_CLI_VERSION       := $(shell sed -n 's/^[[:space:]]*"@lhci\/cli": \["@lhci\/cli@\([^"]*\)".*/\1/p' bun.lock | head -n 1)
@@ -961,7 +962,7 @@ build-k6: ## Build K6 load testing image for dind
 
 install-chromium-lhci: ## Install Chromium and LHCI tooling for Lighthouse CI in dind
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_TEST_FILE) cp scripts/docker/install-bun.sh prod:/tmp/install-bun.sh
-	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_TEST_FILE) exec -T --user root prod sh -c 'set -e; BUN_VERSION="$(BUN_DIND_VERSION)"; LHCI_VERSION="$(LHCI_DIND_CLI_VERSION)"; DOTENV_EXPAND_VERSION="$(DOTENV_EXPAND_DIND_VERSION)"; DOTENV_VERSION="$(DOTENV_DIND_VERSION)"; [ -n "$$BUN_VERSION" ] || { echo "Missing packageManager bun version in package.json" >&2; exit 1; }; [ -n "$$LHCI_VERSION" ] || { echo "Missing @lhci/cli version in bun.lock" >&2; exit 1; }; [ -n "$$DOTENV_EXPAND_VERSION" ] || { echo "Missing dotenv-expand version in bun.lock" >&2; exit 1; }; [ -n "$$DOTENV_VERSION" ] || { echo "Missing dotenv version in bun.lock" >&2; exit 1; }; apk add --no-cache $(CHROMIUM_APK_PACKAGES); BUN_INSTALL=/usr/local sh /tmp/install-bun.sh "$$BUN_VERSION"; BUN_INSTALL=/usr/local bun add --global "@lhci/cli@$$LHCI_VERSION" "dotenv-expand@$$DOTENV_EXPAND_VERSION" "dotenv@$$DOTENV_VERSION"'
+	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_TEST_FILE) exec -T --user root prod sh -c 'set -e; BUN_VERSION="$(BUN_DIND_VERSION)"; LHCI_VERSION="$(LHCI_DIND_CLI_VERSION)"; DOTENV_EXPAND_VERSION="$(DOTENV_EXPAND_DIND_VERSION)"; DOTENV_VERSION="$(DOTENV_DIND_VERSION)"; [ -n "$$BUN_VERSION" ] || { echo "Missing packageManager bun version in package.json" >&2; exit 1; }; [ -n "$$LHCI_VERSION" ] || { echo "Missing @lhci/cli version in bun.lock" >&2; exit 1; }; [ -n "$$DOTENV_EXPAND_VERSION" ] || { echo "Missing dotenv-expand version in bun.lock" >&2; exit 1; }; [ -n "$$DOTENV_VERSION" ] || { echo "Missing dotenv version in bun.lock" >&2; exit 1; }; apk add --no-cache $(PROD_CHROMIUM_APK_PACKAGES); BUN_INSTALL=/usr/local sh /tmp/install-bun.sh "$$BUN_VERSION"; BUN_INSTALL=/usr/local bun add --global "@lhci/cli@$$LHCI_VERSION" "dotenv-expand@$$DOTENV_EXPAND_VERSION" "dotenv@$$DOTENV_VERSION"'
 
 test-chromium: ## Test Chromium installation in dind
 	$(DOCKER_COMPOSE) $(DOCKER_COMPOSE_TEST_FILE) exec -T prod sh -c "chromium-browser --version"

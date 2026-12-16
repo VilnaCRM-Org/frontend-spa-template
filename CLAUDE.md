@@ -809,7 +809,7 @@ bundled npm and its `node_modules` were the bulk of the image findings, and the 
 performance` dive gate (`.dive-ci`, `highestWastedBytes: 20MB`) forbids the obvious fix of deleting
 base-layer files in a later layer. The Dockerfile now installs `serve@14.2.8` with `bun add` into
 `/opt/serve` in a throwaway `serve-tools` stage (`node:26.15.0-alpine3.24`) and builds `serve-base`
-`FROM mirror.gcr.io/library/alpine:3.24` — pinned `curl`, `libatomic`, `libgcc`, `libstdc++`, and
+`FROM mirror.gcr.io/library/alpine:3.25` — pinned `curl`, `libatomic`, `libgcc`, `libstdc++`, and
 `libssl3` / `libcrypto3` at the patched OpenSSL and `busybox` / `ssl_client` at the patched
 BusyBox (the base image can lag either fix), a
 `node` user at uid/gid 1000 — copying in only `/usr/local/bin/node` and the resolved tree as

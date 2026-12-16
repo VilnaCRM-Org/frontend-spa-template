@@ -124,12 +124,12 @@ RUN bun add --linker=hoisted serve@14.2.8
 
 
 # -------- Static Server Stage --------
-FROM mirror.gcr.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS serve-base
+FROM mirror.gcr.io/library/alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS serve-base
 
-ARG CURL_VERSION=8.23.0-r0
-ARG LIBSTDCPP_VERSION=15.2.0-r5
+ARG CURL_VERSION=8.24.0-r0
+ARG LIBSTDCPP_VERSION=15.2.0-r9
 ARG OPENSSL_VERSION=3.5.10-r0
-ARG BUSYBOX_VERSION=1.37.0-r32
+ARG BUSYBOX_VERSION=1.38.0-r9
 
 WORKDIR /app
 
