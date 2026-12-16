@@ -58,7 +58,7 @@ fails.
 
 ## Enforcement
 
-`eslint.config.mjs` bans raw `process.env` reads in non-React application code
+`oxlint.config.mts` bans raw `process.env` reads in non-React application code
 (`src/**/*.ts`, the same scope as the no-free-functions gate #100) via `no-restricted-syntax`.
 `src/config/env/**` is the single exemption. Intentionally **out of this `.ts` scope**:
 

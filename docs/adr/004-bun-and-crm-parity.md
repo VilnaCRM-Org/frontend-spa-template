@@ -142,6 +142,8 @@ Leave the template and let services catch up.
 
 ## Links
 
+- [ADR-005: Move to TypeScript 7 and Node 26, and lint with Oxlint](./005-typescript-7-and-oxlint.md)
+  replaces the ESLint, `ts-jest` and Node 24 parts of this record
 - [ADR-003: Move the toolchain to Bun 1.4, installing with Bun](./003-rust-javascript-toolchain.md)
 - [ADR-002: Zustand vs Redux for Client State Management](./002-zustand-over-redux.md)
 - [VilnaCRM CRM app](https://github.com/VilnaCRM-Org/crm)

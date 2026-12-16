@@ -39,7 +39,7 @@ Clone locally or use GitHub’s `Use this template` feature.
 
 Before running the application, make sure the following tools are installed on your machine:
 
-- **[Node.js](https://nodejs.org/en/)** (version 24.11.0 or higher, pinned in `.nvmrc`).
+- **[Node.js](https://nodejs.org/en/)** (version 26.15.0 or higher, pinned in `.nvmrc`).
   You can download and install Node.js from the official website, or use a version manager like
   nvm [Node Version Manager](https://github.com/nvm-sh/nvm) to easily manage versions.
 
@@ -134,7 +134,7 @@ General
 Linting & Formatting
 
 ```bash
-  make lint-eslint: lints the codebase using eslint rules
+  make lint-oxlint: lints the codebase using Oxlint rules
   make lint-tsc: type-checks the repository with bun check (ADR-003)
   make lint-commit-message: lints one commit message or squash header read from stdin
   make lint-commit-bot-message: same, with the task-number rule relaxed for bot authors
@@ -417,7 +417,7 @@ without shims; anything older is out of support.
 This matrix is not a comment — it is enforced. [`config/browser-support.json`](config/browser-support.json)
 is the single source of truth for the floors, the `browserslist.production` query, and the
 polyfill mode; `make check-browser-support` fails when the query, the resolved floors, or this
-table drift apart, and the `compat/compat` ESLint rule fails the build when `src/` reaches for a
+table drift apart, and the `compat/compat` Oxlint rule fails the build when `src/` reaches for a
 Web API that any listed browser lacks. The floor is Baseline 2023 Widely available and
 `polyfill` stays `off`: the VilnaCRM services run on managed, evergreen browsers, so shims for
 older ones would

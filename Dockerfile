@@ -1,7 +1,7 @@
-FROM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499 AS base
+FROM mirror.gcr.io/library/node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS base
 
 ARG BUN_VERSION=1.4.5
-ARG CURL_VERSION=8.14.1-r3
+ARG CURL_VERSION=8.23.0-r0
 ARG INSTALL_CHROMIUM=false
 ARG INSTALL_PLAYWRIGHT_BROWSERS=false
 
@@ -12,20 +12,20 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 # invalidates only this layer.
 COPY scripts/docker/install-bun.sh /usr/local/bin/install-bun
 RUN apk add --no-cache \
-    bash=5.2.37-r0 \
+    bash=5.3.9-r1 \
     curl=${CURL_VERSION} \
-    g++=14.2.0-r4 \
-    git=2.47.3-r0 \
+    g++=15.2.0-r5 \
+    git=2.54.1-r0 \
     jq=1.8.2-r0 \
-    make=4.4.1-r2 \
-    python3=3.12.16-r0 && \
+    make=4.4.1-r4 \
+    python3=3.14.11-r0 && \
     if [ "$INSTALL_CHROMIUM" = "true" ] || [ "$INSTALL_PLAYWRIGHT_BROWSERS" = "true" ]; then \
       apk add --no-cache \
-        chromium=136.0.7103.113-r0 \
+        chromium=158.0.8127.107-r0 \
         font-freefont=20120503-r4 \
-        freetype=2.13.3-r0 \
-        harfbuzz=9.0.0-r1 \
-        nss=3.109-r0; \
+        freetype=2.14.3-r0 \
+        harfbuzz=13.2.1-r0 \
+        nss=3.133-r0; \
     fi && \
     install-bun "${BUN_VERSION}"
 
@@ -107,14 +107,14 @@ ENV RCA_BIN=/usr/local/bin/rust-code-analysis-cli
 WORKDIR /app
 
 
-FROM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499 AS serve-tools
+FROM mirror.gcr.io/library/node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS serve-tools
 
 ARG BUN_VERSION=1.4.5
 
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 COPY scripts/docker/install-bun.sh /usr/local/bin/install-bun
-RUN apk add --no-cache curl=8.14.1-r3 && \
+RUN apk add --no-cache curl=8.23.0-r0 && \
     install-bun "${BUN_VERSION}"
 
 ENV PATH="/root/.bun/bin:$PATH"
@@ -137,6 +137,7 @@ ENV NODE_ENV=production
 ENV NO_UPDATE_CHECK=1
 RUN apk add --no-cache \
     curl=${CURL_VERSION} \
+    libatomic=${LIBSTDCPP_VERSION} \
     libgcc=${LIBSTDCPP_VERSION} \
     libstdc++=${LIBSTDCPP_VERSION} \
     libcrypto3=${OPENSSL_VERSION} \
