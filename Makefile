@@ -286,7 +286,7 @@ RUN_MEMLAB                  = $(MEMLEAK_RUN_DOCKER)
 # .RECIPEPREFIX not overridden; keep default TAB
 .PHONY: $(filter-out node_modules,$(MAKECMDGOALS))
 .PHONY: clean lint lint-dup lint-metrics lint-metrics-run check-env-sync check-browser-support env-bootstrap
-.PHONY: lint-oxlint lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
+.PHONY: lint-oxlint lint-eslint run-eslint-tests-dind lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
 .PHONY: lint-docs lint-adr lint-doc-coverage lint-doc-references lint-doc-links check-adr-drift
 .PHONY: lint-i18n i18n-generate
 .PHONY: lint-security-headers security-headers-generate check-security-headers
@@ -451,6 +451,8 @@ fmt-qlty: ## This command executes Qlty formatting
 
 lint-oxlint: ## This command executes Oxlint
 	$(BUNX) oxlint --max-warnings=0
+
+lint-eslint: lint-oxlint ## Former name of lint-oxlint
 
 lint-tsc: ## Type-check the repository with bun check (ADR-003)
 	$(BUN) check
@@ -1034,6 +1036,8 @@ run-mutation-tests-dind: ## Run mutation tests in temp container for dind
 run-oxlint-tests-dind: ## Run Oxlint in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi
 	docker exec "$(TEMP_CONTAINER_NAME)" bun x oxlint --max-warnings=0
+
+run-eslint-tests-dind: run-oxlint-tests-dind ## Former name of run-oxlint-tests-dind
 
 run-typescript-tests-dind: ## Run TypeScript check in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi

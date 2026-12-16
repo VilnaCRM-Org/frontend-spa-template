@@ -38,7 +38,8 @@ on the old compiler API instead of hiding it. It is implemented by:
 
 - `typescript` 7.1, pinned to the `7.1.1-rc` release candidate until 7.1 is stable, with `oxlint`
   and `oxlint-tsgolint`, configured in `oxlint.config.mts` and run by
-  `make lint-oxlint`;
+  `make lint-oxlint`; the former names `make lint-eslint` and `make run-eslint-tests-dind` run the
+  Oxlint targets;
 - `config/bug-pattern-rules.js` in place of `eslint-plugin-sonarjs`: a native rule where one covers
   the pattern, otherwise a port in `config/oxlint-plugin/`, each with fixtures checked by
   `tests/unit/tooling/bug-pattern-gate.test.ts`;
@@ -70,6 +71,8 @@ on the old compiler API instead of hiding it. It is implemented by:
   `eslint-plugin-*` stay in `package.json` although ESLint itself is gone.
 - `react-js/jsx-no-leaked-render` is syntactic. It asks for a ternary even where the left operand is
   already a boolean, which the type-aware sonarjs rule did not.
+- Oxlint gives JavaScript plugins no type information, so `local/no-try-promise` reads a discarded
+  `void call()` as a promise. A synchronous call is written without `void`, which the rule accepts.
 - The sonarjs `no-same-line-conditional` rule has no counterpart. Prettier already separates those
   statements.
 

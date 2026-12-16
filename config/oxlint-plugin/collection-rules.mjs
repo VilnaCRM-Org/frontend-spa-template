@@ -1,4 +1,4 @@
-import { defineProblem, selectorRule } from './rule.mjs';
+import { defineProblem, isReassigned, selectorRule, variableOf } from './rule.mjs';
 
 const COLLECTION_CLASSES = new Set(['Map', 'Set', 'WeakMap', 'WeakSet', 'Array']);
 const WRITERS = new Set(['push', 'unshift', 'add', 'set', 'delete', 'clear', 'splice', 'fill']);
@@ -60,7 +60,8 @@ const isElementRead = (reference) => {
     parent.object === reference.identifier &&
     parent.computed &&
     !isElementWrite(reference) &&
-    !['UpdateExpression', 'CallExpression'].includes(parent.parent.type)
+    parent.parent.type !== 'UpdateExpression' &&
+    parent.parent.callee !== parent
   );
 };
 
@@ -97,6 +98,7 @@ const assignedElement = ({ type, operator, left, right }) =>
   type === 'AssignmentExpression' && operator === '=' && left.type === 'MemberExpression'
     ? {
         collection: left.object,
+        index: left.computed ? left.property : undefined,
         key: left.computed ? keyOf(left.property) : `value ${left.property.name}`,
         values: [right],
       }
@@ -108,10 +110,20 @@ const keyedCall = ({ type, callee, arguments: args }) => {
   const key = keyOf(args[0]);
   return {
     collection: callee.object,
+    index: args[0],
     key: key && `${typeof args[0].value} ${key}`,
     values: args.slice(1),
   };
 };
+
+const EFFECTS = /^(?:Assignment|Await|Call|New|TaggedTemplate|Update|Yield)Expression$/;
+
+const hasEffects = (visitorKeys, node) =>
+  EFFECTS.test(node.type) ||
+  (visitorKeys[node.type] ?? [])
+    .flatMap((key) => node[key])
+    .filter(Boolean)
+    .some((child) => hasEffects(visitorKeys, child));
 
 const mentions = (sourceCode, node, target) => {
   const textsOf = (part) => sourceCode.getTokens(part).map(({ value }) => value);
@@ -125,22 +137,32 @@ const writeIn = (sourceCode, { type, expression }) => {
     type === 'ExpressionStatement'
       ? (assignedElement(expression) ?? keyedCall(expression))
       : undefined;
-  if (write?.key === undefined) return undefined;
+  if (write?.key === undefined || write.key === 'value length') return undefined;
   const isRead = write.values.some((value) => mentions(sourceCode, value, write.collection));
-  return isRead ? undefined : { collection: sourceCode.getText(write.collection), key: write.key };
+  if (isRead) return undefined;
+  const variable = write.index?.type === 'Identifier' && variableOf(sourceCode, write.index);
+  return {
+    collection: sourceCode.getText(write.collection),
+    key: write.key,
+    isStable: !variable || !isReassigned(variable),
+    hasEffects: write.values.some((value) => hasEffects(sourceCode.visitorKeys, value)),
+  };
 };
 
 const elementOverwrite = defineProblem(OVERWRITE, (context) => {
   const check = (statements) => {
-    let written = { collection: undefined, keys: new Set() };
+    let written = { collection: undefined, keys: new Map() };
     statements.forEach((statement) => {
       const write = writeIn(context.sourceCode, statement);
       if (!write || write.collection !== written.collection) {
-        written = { collection: write?.collection, keys: new Set() };
+        written = { collection: write?.collection, keys: new Map() };
       }
       if (!write) return;
       if (written.keys.has(write.key)) context.report({ node: statement, message: OVERWRITE });
-      written.keys.add(write.key);
+      written.keys.set(write.key, write.isStable);
+      if (write.hasEffects) {
+        written.keys = new Map([...written.keys].filter(([, isStable]) => isStable));
+      }
     });
   };
   return {

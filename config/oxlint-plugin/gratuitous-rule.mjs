@@ -1,4 +1,4 @@
-import { defineProblem } from './rule.mjs';
+import { defineProblem, isReassigned, variableOf } from './rule.mjs';
 
 const GRATUITOUS = 'An enclosing branch already decided this condition.';
 
@@ -6,13 +6,6 @@ const isNegation = ({ type, operator }) => type === 'UnaryExpression' && operato
 const isLogical = (node, operator) =>
   node.type === 'LogicalExpression' && node.operator === operator;
 const isBranch = ({ type }) => type === 'IfStatement' || type === 'ConditionalExpression';
-
-const variableOf = (sourceCode, identifier) =>
-  sourceCode.getScope(identifier).references.find((entry) => entry.identifier === identifier)
-    ?.resolved;
-
-const isReassigned = ({ references }) =>
-  references.some((reference) => reference.isWrite() && !reference.init);
 
 const decidedBy = (test) => {
   if (isLogical(test, '&&')) return [...decidedBy(test.left), ...decidedBy(test.right)];
@@ -35,16 +28,19 @@ const enclosingDecisions = (node) => {
   return decisions;
 };
 
-const isRenderedValue = (node) =>
-  isLogical(node.parent, '&&') &&
-  node.parent.right === node &&
-  node.parent.parent.type === 'JSXExpressionContainer';
+const isTested = (node) => {
+  const { parent } = node;
+  if (parent.type === 'LogicalExpression') {
+    return (isLogical(parent, '&&') && parent.left === node) || isTested(parent);
+  }
+  return isNegation(parent) || parent.test === node;
+};
 
 const isCondition = (node) => {
   const { parent } = node;
   if (isBranch(parent)) return parent.test === node;
   if (isLogical(parent, '||')) return parent.left === node;
-  return isNegation(parent) || (isLogical(parent, '&&') && !isRenderedValue(node));
+  return isNegation(parent) || (isLogical(parent, '&&') && isTested(node));
 };
 
 const noGratuitousExpressions = defineProblem(GRATUITOUS, (context) => {

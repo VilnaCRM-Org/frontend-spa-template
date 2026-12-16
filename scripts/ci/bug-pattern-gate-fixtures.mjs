@@ -608,6 +608,30 @@ const FIXTURES = [
   {
     rule: 'local/no-element-overwrite',
     ext: 'ts',
+    fail: 'export function f(list: number[], start: number): void {\n  let i = start;\n  list[5] = i++;\n  list[i] = 1;\n  list[5] = 2;\n}',
+    pass: 'export function f(list: number[]): void {\n  let i = 0;\n  list[i] = 1;\n  list[5] = i++;\n  list[i] = 2;\n}',
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: 'export function f(list: number[], key: number, next: () => number): void {\n  list[key] = next();\n  list[key] = next();\n}',
+    pass: 'export function f(list: number[]): void {\n  list.length = 0;\n  list[0] = 1;\n  list.length = 0;\n  list[0] = 2;\n}',
+  },
+  {
+    rule: 'local/no-empty-collection',
+    ext: 'ts',
+    fail: 'export function f(log: (n?: number) => void): void {\n  const items: number[] = [];\n  log(items[0]);\n}',
+    pass: 'export function f(log: (n?: number) => void, n: number): void {\n  const items: number[] = [n];\n  log(items[0]);\n}',
+  },
+  {
+    rule: 'local/no-gratuitous-expressions',
+    ext: 'ts',
+    fail: "export function f(user: string, ready: boolean): string {\n  if (user) {\n    if (ready && user) return 'go';\n  }\n  return 'wait';\n}",
+    pass: "export function f(user: string, ready: boolean): string | boolean {\n  if (user) {\n    return ready && user;\n  }\n  return 'wait';\n}",
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
     fail: 'export function f(seen: Map<unknown, number>): void {\n  seen.set(1, 1);\n  seen.set(1, 2);\n}',
     pass: "export function f(seen: Map<unknown, number>): void {\n  seen.set(1, 1);\n  seen.set('1', 2);\n}",
   },

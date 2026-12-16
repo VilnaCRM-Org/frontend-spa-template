@@ -92,6 +92,7 @@ format|bun x prettier **/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml} --w
 fmt-prettier|bun x prettier **/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml} --write --ignore-path .prettierignore|
 fmt-qlty|qlty fmt --all --trigger agent --no-progress|
 lint-oxlint|bun x oxlint --max-warnings=0|
+lint-eslint|bun x oxlint --max-warnings=0|
 lint-tsc|bun check|
 lint-md|bun x markdownlint -i CHANGELOG.md -i test-results/**/*.md -i playwright-report/data/**/*.md **/*.md|
 lint-dup|bun x jscpd|
@@ -273,6 +274,7 @@ run-unit-tests-dind|TEMP_CONTAINER_NAME
 run-integration-tests-dind|TEMP_CONTAINER_NAME
 run-mutation-tests-dind|TEMP_CONTAINER_NAME
 run-oxlint-tests-dind|TEMP_CONTAINER_NAME
+run-eslint-tests-dind|TEMP_CONTAINER_NAME
 run-typescript-tests-dind|TEMP_CONTAINER_NAME
 run-markdown-lint-tests-dind|TEMP_CONTAINER_NAME
 create-k6-helper-container-dind|K6_HELPER_NAME
@@ -312,12 +314,13 @@ run-unit-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test en
 run-integration-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test env TEST_ENV=integration node ./node_modules/jest/bin/jest.js --maxWorkers=2 --logHeapUsage|
 run-mutation-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x stryker run|
 run-oxlint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x oxlint --max-warnings=0|
+run-eslint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x oxlint --max-warnings=0|
 run-typescript-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun check|
 run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x markdownlint -i CHANGELOG.md -i test-results/**/*.md -i playwright-report/data/**/*.md **/*.md|
 create-k6-helper-container-dind K6_HELPER_NAME=crm-k6-helper|docker images -q crm-k6|docker run -d --name crm-k6-helper --network crm-network --entrypoint /bin/sh fake-image-id -c tail -f /dev/null
 run-load-tests-dind K6_HELPER_NAME=crm-k6-helper|docker exec crm-k6-helper k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)|/loadTests/homepage.js
 EOF
-  [ "$rows" -eq 19 ]
+  [ "$rows" -eq 20 ]
 }
 
 @test "dev-mode Playwright targets run inside the dev container with PLAYWRIGHT_DEV_MODE" {
