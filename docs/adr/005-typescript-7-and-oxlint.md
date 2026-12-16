@@ -1,6 +1,6 @@
 # ADR-005: Move to TypeScript 7 and Node 26, and lint with Oxlint
 
-- Status: Proposed
+- Status: Approved
 - Deciders: [@kravalg](https://github.com/kravalg)
 - Date: 2026-12-16
 
