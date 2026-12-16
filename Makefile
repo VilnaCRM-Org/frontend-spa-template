@@ -286,7 +286,7 @@ RUN_MEMLAB                  = $(MEMLEAK_RUN_DOCKER)
 # .RECIPEPREFIX not overridden; keep default TAB
 .PHONY: $(filter-out node_modules,$(MAKECMDGOALS))
 .PHONY: clean lint lint-dup lint-metrics lint-metrics-run check-env-sync check-browser-support env-bootstrap
-.PHONY: lint-oxlint lint-eslint run-eslint-tests-dind lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
+.PHONY: lint-oxlint lint-eslint run-oxlint-tests-dind run-eslint-tests-dind lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
 .PHONY: lint-docs lint-adr lint-doc-coverage lint-doc-references lint-doc-links check-adr-drift
 .PHONY: lint-i18n i18n-generate
 .PHONY: lint-security-headers security-headers-generate check-security-headers

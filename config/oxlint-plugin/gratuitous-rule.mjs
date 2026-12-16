@@ -28,11 +28,14 @@ const enclosingDecisions = (node) => {
   return decisions;
 };
 
+const TRANSPARENT = /^(?:Parenthesized|TSAs|TSSatisfies|TSNonNull)Expression$/;
+
 const isTested = (node) => {
   const { parent } = node;
   if (parent.type === 'LogicalExpression') {
     return (isLogical(parent, '&&') && parent.left === node) || isTested(parent);
   }
+  if (TRANSPARENT.test(parent.type)) return isTested(parent);
   return isNegation(parent) || parent.test === node;
 };
 

@@ -120,10 +120,11 @@ const EFFECTS = /^(?:Assignment|Await|Call|New|TaggedTemplate|Update|Yield)Expre
 
 const hasEffects = (visitorKeys, node) =>
   EFFECTS.test(node.type) ||
-  (visitorKeys[node.type] ?? [])
-    .flatMap((key) => node[key])
-    .filter(Boolean)
-    .some((child) => hasEffects(visitorKeys, child));
+  (!/Function/.test(node.type) &&
+    (visitorKeys[node.type] ?? [])
+      .flatMap((key) => node[key])
+      .filter(Boolean)
+      .some((child) => hasEffects(visitorKeys, child)));
 
 const mentions = (sourceCode, node, target) => {
   const textsOf = (part) => sourceCode.getTokens(part).map(({ value }) => value);

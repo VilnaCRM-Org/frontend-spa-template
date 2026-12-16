@@ -614,6 +614,18 @@ const FIXTURES = [
   {
     rule: 'local/no-element-overwrite',
     ext: 'ts',
+    fail: 'export function f(list: (() => void)[], start: number): void {\n  let i = start;\n  list[i] = () => {\n    i += 1;\n  };\n  list[i] = () => undefined;\n}',
+    pass: 'export function f(list: (() => void)[], make: (n: number) => () => void): void {\n  let i = 0;\n  list[i] = make((i += 1));\n  list[i] = () => undefined;\n}',
+  },
+  {
+    rule: 'local/no-gratuitous-expressions',
+    ext: 'ts',
+    fail: "export function f(user: string, ready: boolean): string {\n  if (user) {\n    if ((ready && user) as boolean) return 'go';\n  }\n  return 'wait';\n}",
+    pass: "export function f(user: string, ready: boolean): string {\n  if (user) {\n    return (ready && user) as string;\n  }\n  return 'wait';\n}",
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
     fail: 'export function f(list: number[], key: number, next: () => number): void {\n  list[key] = next();\n  list[key] = next();\n}',
     pass: 'export function f(list: number[]): void {\n  list.length = 0;\n  list[0] = 1;\n  list.length = 0;\n  list[0] = 2;\n}',
   },
