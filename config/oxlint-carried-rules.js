@@ -1,7 +1,8 @@
-module.exports = {
-  '@typescript-eslint/default-param-last': 'error',
-  '@typescript-eslint/no-shadow': 'error',
-  '@typescript-eslint/no-use-before-define': [
+/** @type {import('oxlint').DummyRuleMap} */
+const rules = {
+  'default-param-last': 'error',
+  'no-shadow': 'error',
+  'no-use-before-define': [
     'error',
     {
       functions: true,
@@ -9,7 +10,7 @@ module.exports = {
       variables: true,
     },
   ],
-  '@typescript-eslint/no-useless-constructor': 'error',
+  'no-useless-constructor': 'error',
   'array-callback-return': [
     'error',
     {
@@ -24,14 +25,14 @@ module.exports = {
     },
   ],
   'block-scoped-var': 'error',
-  camelcase: [
+  'eslint-js/camelcase': [
     'error',
     {
       properties: 'never',
       ignoreDestructuring: false,
     },
   ],
-  'consistent-return': 'error',
+  'eslint-js/consistent-return': 'error',
   'default-case': [
     'error',
     {
@@ -39,7 +40,7 @@ module.exports = {
     },
   ],
   'default-case-last': 'error',
-  'dot-notation': [
+  'eslint-js/dot-notation': [
     'error',
     {
       allowKeywords: true,
@@ -60,7 +61,7 @@ module.exports = {
   'import/no-amd': 'error',
   'import/no-duplicates': 'error',
   'import/no-dynamic-require': 'error',
-  'import/no-import-module-exports': [
+  'import-js/no-import-module-exports': [
     'error',
     {
       exceptions: [],
@@ -68,8 +69,8 @@ module.exports = {
   ],
   'import/no-mutable-exports': 'error',
   'import/no-named-default': 'error',
-  'import/no-relative-packages': 'error',
-  'import/no-useless-path-segments': [
+  'import-js/no-relative-packages': 'error',
+  'import-js/no-useless-path-segments': [
     'error',
     {
       commonjs: true,
@@ -139,7 +140,7 @@ module.exports = {
   'no-nested-ternary': 'error',
   'no-new': 'error',
   'no-new-wrappers': 'error',
-  'no-octal-escape': 'error',
+  'eslint-js/no-octal-escape': 'error',
   'no-plusplus': 'error',
   'no-proto': 'error',
   'no-restricted-globals': [
@@ -268,7 +269,7 @@ module.exports = {
   'no-sequences': 'error',
   'no-template-curly-in-string': 'error',
   'no-throw-literal': 'error',
-  'no-undef-init': 'error',
+  'eslint-js/no-undef-init': 'error',
   'no-underscore-dangle': [
     'error',
     {
@@ -343,7 +344,7 @@ module.exports = {
       reset: false,
     },
   ],
-  'react/function-component-definition': [
+  'react-js/function-component-definition': [
     'error',
     {
       namedComponents: ['function-declaration', 'function-expression'],
@@ -388,34 +389,34 @@ module.exports = {
       ignore: [],
     },
   ],
-  'react/no-access-state-in-setstate': 'error',
+  'react-js/no-access-state-in-setstate': 'error',
   'react/no-array-index-key': 'error',
-  'react/no-arrow-function-lifecycle': 'error',
+  'react-js/no-arrow-function-lifecycle': 'error',
   'react/no-did-update-set-state': 'error',
-  'react/no-invalid-html-attribute': 'error',
+  'react-js/no-invalid-html-attribute': 'error',
   'react/no-namespace': 'error',
   'react/no-redundant-should-component-update': 'error',
   'react/no-this-in-sfc': 'error',
-  'react/no-typos': 'error',
+  'react-js/no-typos': 'error',
   'react/no-unstable-nested-components': 'error',
-  'react/no-unused-class-component-methods': 'error',
-  'react/no-unused-prop-types': [
+  'react-js/no-unused-class-component-methods': 'error',
+  'react-js/no-unused-prop-types': [
     'error',
     {
       customValidators: [],
       skipShapeProps: true,
     },
   ],
-  'react/no-unused-state': 'error',
+  'react-js/no-unused-state': 'error',
   'react/no-will-update-set-state': 'error',
-  'react/prefer-stateless-function': [
+  'react-js/prefer-stateless-function': [
     'error',
     {
       ignorePureComponents: true,
     },
   ],
   'react/self-closing-comp': 'error',
-  'react/static-property-placement': ['error', 'property assignment'],
+  'react-js/static-property-placement': ['error', 'property assignment'],
   'react/style-prop-object': 'error',
   'react/void-dom-elements-no-children': 'error',
   'symbol-description': 'error',
@@ -423,3 +424,5 @@ module.exports = {
   'vars-on-top': 'error',
   yoda: 'error',
 };
+
+module.exports = rules;

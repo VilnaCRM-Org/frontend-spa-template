@@ -4,13 +4,13 @@
  * This module is the SINGLE SOURCE OF TRUTH for the gate. It is consumed by both
  * enforcement layers so they can never drift apart:
  *
- *   - `eslint.config.mjs`      → the import-specifier layer (`no-restricted-syntax`),
+ *   - `oxlint.config.mts`      → the import-specifier layer (`no-restricted-syntax`),
  *                                which reports on the exact `import` line.
  *   - `.dependency-cruiser.js` → the module-graph layer (`injectable-classes-no-value-imports`),
  *                                which resolves aliases/barrels and distinguishes `type-only`
  *                                dependencies from value dependencies.
  *
- * ESLint sees import *specifiers* (`'./api-status-error-factory'`, `'@/lib/api-errors'`) and
+ * Oxlint sees import *specifiers* (`'./api-status-error-factory'`, `'@/lib/api-errors'`) and
  * dependency-cruiser sees resolved *paths* (`src/modules/.../api-status-error-factory.ts`), so
  * each policy entry carries both forms side by side. The rule-rot guard
  * `tests/unit/tooling/di-collaborator-gate.test.ts` fails the build when an entry goes stale,
@@ -52,14 +52,14 @@ const LOGIC_SOURCE_PATHS = [
 
 /**
  * Structural carve-outs that apply by file *kind* rather than by name.
- * Each entry supplies the ESLint glob and the dependency-cruiser regex for the same set.
+ * Each entry supplies the Oxlint glob and the dependency-cruiser regex for the same set.
  */
 const EXEMPT_PATTERNS = [
   {
     id: 'react-components',
     reason:
       'React components are `.tsx` and belong to the companion component gate (issue #128). ' +
-      "ESLint's `files` globs are `.ts`-only, so dependency-cruiser needs this explicitly or a " +
+      "Oxlint's `files` globs are `.ts`-only, so dependency-cruiser needs this explicitly or a " +
       '`.tsx` placed in a gated directory would be flagged by both rules.',
     globs: ['src/**/*.tsx'],
     paths: ['[.]tsx$'],
@@ -177,7 +177,7 @@ const ALLOWED_DEEP_PATH = '(?:/(?![.][.]?(?:/|$))[^/]+)*$';
  * Import targets a logic class MAY value-import: contract and data modules, not behavior.
  *
  * `path` is matched by dependency-cruiser against the resolved module path; `specifier` is
- * matched by ESLint against the literal import string (alias or relative). `sample` is a real
+ * matched by Oxlint against the literal import string (alias or relative). `sample` is a real
  * file the entry must keep matching, so a rename cannot silently widen the allowlist.
  */
 const ALLOWED_TARGETS = [
@@ -283,14 +283,14 @@ const PROJECT_SPECIFIER = '^(?:@/|[.][.]?/)';
  * namespace binding, a non-`type` named specifier, or no specifiers at all (a side-effect
  * import). `import type … from` and `import { type A, type B } from` are erased by the
  * compiler, so they are not collaborator edges and must not be flagged — that keeps the
- * ESLint layer agreeing with dependency-cruiser's `type-only` dependency classification.
+ * Oxlint layer agreeing with dependency-cruiser's `type-only` dependency classification.
  *
  * The four alternatives are kept mutually exclusive: a bare `:not(:has(ImportSpecifier))`
  * also matches a default or namespace import, which would make those two branches
  * unobservable — deleting either would change no behaviour and no must-fail fixture could
  * pin it. Excluding both bindings narrows the last branch to the side-effect import it
  * names, so every alternative is separately load-bearing and separately pinned by
- * scripts/ci/eslint-gate-fixtures.mjs.
+ * scripts/ci/oxlint-gate-fixtures.mjs.
  */
 const SIDE_EFFECT_IMPORT = [
   ':not(:has(ImportSpecifier))',
@@ -333,9 +333,9 @@ const allowedTargetSpecifier = () =>
   ALLOWED_TARGETS.map((target) => `(?:${target.specifier})`).join('|');
 
 /**
- * The `no-restricted-syntax` entries the ESLint gate installs. Built here rather than in
- * `eslint.config.mjs` so `tests/unit/tooling/di-collaborator-gate.test.ts` can feed the EXACT
- * selector strings ESLint consumes through a real `Linter` — a selector that stops parsing or
+ * The `no-restricted-syntax` entries the Oxlint gate installs. Built here rather than in
+ * `oxlint.config.mts` so `tests/unit/tooling/di-collaborator-gate.test.ts` can feed the EXACT
+ * selector strings Oxlint consumes through a real `Linter` — a selector that stops parsing or
  * stops matching then fails the test suite instead of only surfacing in CI.
  */
 const collaboratorSelectors = () => {

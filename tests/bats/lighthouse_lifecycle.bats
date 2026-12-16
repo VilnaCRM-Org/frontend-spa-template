@@ -60,7 +60,7 @@ assert_lighthouse_compose_files() {
 @test "Lighthouse DIND commands use locked tooling and run in prod, not nested Compose" {
   run /usr/bin/make -C "$PROJECT_ROOT" -n install-chromium-lhci
   [ "$status" -eq 0 ]
-  assert_output_contains 'chromium=156.0.8078.79-r0'
+  assert_output_contains 'chromium=158.0.8127.107-r0'
   assert_output_contains 'BUN_INSTALL=/usr/local sh /tmp/install-bun.sh "$BUN_VERSION"'
   assert_output_contains 'LHCI_VERSION="0.17.0"'
   assert_output_contains 'DOTENV_EXPAND_VERSION="13.0.0"'

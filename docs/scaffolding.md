@@ -1,7 +1,7 @@
 # Module and feature scaffolding
 
 Modules and features are **generated**, not hand-rolled. One command emits a skeleton that
-already satisfies dependency-cruiser, TypeScript, ESLint, jscpd, markdownlint, Prettier and
+already satisfies dependency-cruiser, TypeScript, Oxlint, jscpd, markdownlint, Prettier and
 the rust-code-analysis metrics gate — so structure mistakes never reach red CI.
 
 This page is the single place that documents how to create one. Everything else links here.
@@ -56,7 +56,7 @@ tests/e2e/modules/<module>/features/<feature>/…    # Playwright skeleton with 
 feature's DI token to `config/tokens.ts`, its registration to `config/di.ts` and its public types
 to the module's `index.ts`.
 
-Generated files are run through `eslint --fix` and Prettier before the generator returns, and
+Generated files are run through `oxlint --fix` and Prettier before the generator returns, and
 the generator fails if any emitted line would breach the 100-character `max-len` gate — use a
 shorter module or feature name if that happens.
 
@@ -103,7 +103,7 @@ second copy of these lists, or if the generator emits a folder the policy does n
 ## The self-verification gate
 
 `make verify-scaffold` (CI check **`scaffold`**) generates a throwaway module, adds a second
-feature to it with `make new-feature`, runs `lint-deps`, `lint-tsc`, `lint-eslint`, `lint-dup`,
+feature to it with `make new-feature`, runs `lint-deps`, `lint-tsc`, `lint-oxlint`, `lint-dup`,
 `lint-md`, `lint-prettier` and `lint-metrics` against the generated tree, then runs the module's
 own unit suite with coverage collected from the generated `src/modules/<module>/` tree at the 100
 % threshold. It then deletes every generated path and restores `.github/CODEOWNERS` and
@@ -140,7 +140,7 @@ make verify-scaffold
 make test-unit-all
 ```
 
-Never satisfy a gate by weakening it. If a generated file trips dependency-cruiser, ESLint,
+Never satisfy a gate by weakening it. If a generated file trips dependency-cruiser, Oxlint,
 TypeScript, jscpd or the metrics policy, fix the template.
 
 Two generated features must not duplicate each other either — the jscpd gate has zero

@@ -8,11 +8,9 @@ const config = {
   coverageAnalysis: 'perTest',
   timeoutMS: 60000,
   ignoreStatic: true,
-  plugins: ['@stryker-mutator/jest-runner', '@stryker-mutator/typescript-checker'],
-  checkers: ['typescript'],
+  plugins: ['@stryker-mutator/jest-runner'],
   disableTypeChecks: false,
-  tsconfigFile: 'tsconfig.stryker.json',
-  typescriptChecker: { prioritizePerformanceOverAccuracy: true },
+  tsconfigFile: 'tsconfig.not-rewritten.json',
   jest: {
     configFile: 'jest.mutation.config.ts',
     enableFindRelatedTests: true,

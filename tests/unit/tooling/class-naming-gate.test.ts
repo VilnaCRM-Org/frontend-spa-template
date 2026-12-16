@@ -3,6 +3,8 @@
 import fs from 'fs';
 import path from 'path';
 
+import { lintAll } from '@tests/utils/lint-snippets';
+
 type SuffixEntry = { suffix: string; role: string; lineage: string };
 
 type ClassNamingPolicy = {
@@ -22,18 +24,48 @@ const readRepoFile = (relativePath: string): string =>
 
 const policy = require('../../../config/class-naming-policy.js') as ClassNamingPolicy;
 
-const { Linter } = require('eslint') as typeof import('eslint');
-const tsParser = require('@typescript-eslint/parser') as unknown;
-
 const selectors = policy.classNamingSelectors();
 
-const lint = (code: string): string[] =>
-  new Linter({ configType: 'flat' })
-    .verify(code, {
-      languageOptions: { parser: tsParser as never, ecmaVersion: 'latest', sourceType: 'module' },
-      rules: { 'no-restricted-syntax': ['error', ...selectors] },
-    })
-    .map((message) => message.message);
+const VAGUE_NAMES = [
+  'AuthManager',
+  'ErrorHelper',
+  'HttpUtil',
+  'HttpUtils',
+  'ResponseData',
+  'UserInfo',
+  'ApiWrapper',
+  'ConfigObject',
+  'CommonCommon',
+  'MiscMisc',
+  'StuffStuff',
+];
+const BARE_SERVICES = ['Service', 'AppService', 'MyService'];
+const SUFFIXES = policy.APPROVED_SUFFIXES.map((entry) => entry.suffix);
+
+const reportsFor = lintAll(
+  [
+    ...VAGUE_NAMES.flatMap((name) => [`class ${name} {}`, `const x = class ${name} {};`]),
+    ...BARE_SERVICES.flatMap((name) => [`class ${name} {}`, `export default class ${name} {}`]),
+    ...SUFFIXES.flatMap((suffix) => [`class ${suffix} {}`, `class Login${suffix} {}`]),
+    'class FeatureFlagService {}',
+    'class LoginThing {}',
+    'const t = class LoginThing {};',
+    'export default class {}',
+    'const anonymous = class {};',
+    'class LoginMapper {}',
+    'abstract class BaseThing { abstract run(): void; }',
+    'abstract class Thing { abstract run(): void; }',
+    'class BaseThing {}',
+    'class PasswordRecoveryTransformer {}',
+    'class Transformer {}',
+    'class ResetPasswordController {}',
+    'class ManagerOfLogins {}',
+    'class LoginMapperX {}',
+  ],
+  selectors
+);
+
+const lint = (code: string): string[] => reportsFor(code).map(({ message }) => message);
 
 const messagesFor = (code: string, marker: string): number =>
   lint(code).filter((message) => message.includes(marker)).length;
@@ -93,7 +125,7 @@ describe('class-naming policy (issue #129) — data', () => {
   });
 });
 
-describe('class-naming policy (issue #129) — the real ESLint selectors compile and match', () => {
+describe('class-naming policy (issue #129) — the real selectors compile and match', () => {
   it('installs four selectors, each covering declarations and class expressions', () => {
     expect(selectors).toHaveLength(4);
     selectors.forEach((entry) => {
@@ -103,24 +135,12 @@ describe('class-naming policy (issue #129) — the real ESLint selectors compile
     });
   });
 
-  it.each([
-    'AuthManager',
-    'ErrorHelper',
-    'HttpUtil',
-    'HttpUtils',
-    'ResponseData',
-    'UserInfo',
-    'ApiWrapper',
-    'ConfigObject',
-    'CommonCommon',
-    'MiscMisc',
-    'StuffStuff',
-  ])('bans the vague name %s', (name) => {
+  it.each(VAGUE_NAMES)('bans the vague name %s', (name) => {
     expect(messagesFor(`class ${name} {}`, VAGUE)).toBe(1);
     expect(messagesFor(`const x = class ${name} {};`, VAGUE)).toBe(1);
   });
 
-  it.each(['Service', 'AppService', 'MyService'])('bans the domain-less %s', (name) => {
+  it.each(BARE_SERVICES)('bans the domain-less %s', (name) => {
     expect(messagesFor(`class ${name} {}`, BARE)).toBe(1);
     expect(messagesFor(`export default class ${name} {}`, BARE)).toBe(1);
   });
@@ -147,19 +167,13 @@ describe('class-naming policy (issue #129) — the real ESLint selectors compile
     expect(messagesFor('class BaseThing {}', UNSUFFIXED)).toBe(1);
   });
 
-  it.each(policy.APPROVED_SUFFIXES.map((entry) => entry.suffix))(
-    'accepts a domain noun followed by %s',
-    (suffix) => {
-      expect(lint(`class Login${suffix} {}`)).toEqual([]);
-    }
-  );
+  it.each(SUFFIXES)('accepts a domain noun followed by %s', (suffix) => {
+    expect(lint(`class Login${suffix} {}`)).toEqual([]);
+  });
 
-  it.each(policy.APPROVED_SUFFIXES.map((entry) => entry.suffix))(
-    'rejects the bare suffix %s with no domain noun in front of it',
-    (suffix) => {
-      expect(lint(`class ${suffix} {}`).length).toBeGreaterThan(0);
-    }
-  );
+  it.each(SUFFIXES)('rejects the bare suffix %s with no domain noun in front of it', (suffix) => {
+    expect(lint(`class ${suffix} {}`).length).toBeGreaterThan(0);
+  });
 
   it('approves a Transformer with a domain noun and rejects a bare one (issue #332)', () => {
     expect(lint('class PasswordRecoveryTransformer {}')).toEqual([]);
@@ -182,8 +196,8 @@ describe('class-naming policy (issue #129) — wiring and documentation', () => 
   const claude = readRepoFile('CLAUDE.md');
   const section = claude.slice(claude.indexOf('### Class naming convention'));
 
-  it('is spread into every override block of eslint.config.mjs that carries the #100 gate', () => {
-    const config = readRepoFile('eslint.config.mjs');
+  it('is spread into every override block of oxlint.config.mts that carries the #100 gate', () => {
+    const config = readRepoFile('oxlint.config.mts');
     const staticGateBlocks = config.match(/\.\.\.noStaticOrFreeFunctionSelectors,/g) ?? [];
 
     expect(config).toContain("import classNamingPolicy from './config/class-naming-policy.js';");

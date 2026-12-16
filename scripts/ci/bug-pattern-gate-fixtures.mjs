@@ -1,32 +1,21 @@
-// scripts/ci/sonarjs-gate-fixtures.mjs
+// scripts/ci/bug-pattern-gate-fixtures.mjs
 //
-// Must-fail / must-pass coverage for the curated eslint-plugin-sonarjs bug-pattern set in
-// eslint.config.mjs (issue #136). `make lint-eslint` proves `src/` obeys the rules AS CONFIGURED;
-// it cannot tell a rule that is quiet because the code is clean from one that is quiet because a
-// plugin upgrade renamed it, a typed rule lost its type information, or a later override block
-// stopped reaching a scope. Every adopted rule is silent on `src/` today, so without this runner
-// the whole set could go dead with CI still green.
+// Must-fail / must-pass coverage for the bug-pattern set in config/bug-pattern-rules.js (issue
+// #136). `make lint-oxlint` proves `src/` obeys the rules AS CONFIGURED; it cannot tell a rule that
+// is quiet because the code is clean from one that is quiet because an upgrade renamed it, a typed
+// rule lost its type information, or a later override stopped reaching a scope. Every adopted rule
+// is silent on `src/` today, so without this runner the whole set could go dead with CI green.
 //
-// It resolves the effective config for representative paths, derives the adopted rule universe
-// from the flat config itself (never from a transcript), and lints one violating and one
-// corrected snippet per rule through the RESOLVED plugin, rule options and parser. The typed
-// rules need a real TypeScript program, so the snippets are written to a throwaway directory
-// under the OS temp dir with its own tsconfig — never into the repository.
-//
-// Runs in a plain `node` child process (spawned by tests/unit/tooling/sonarjs-gate.test.ts):
-// jest.config.ts runs CJS Jest with no --experimental-vm-modules, and ESLint v9 loads the flat
-// eslint.config.mjs via a native dynamic import() that fails inside Jest's vm context.
-import { ESLint, Linter } from 'eslint';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
+// Each rule gets one violating and one corrected snippet, linted by the real Oxlint binary under
+// the repository's own configuration (scripts/ci/oxlint-sandbox.mjs). The universe is read from
+// the configuration, never from a transcript. Spawned by tests/unit/tooling/bug-pattern-gate.test.ts.
+import bugPatternRules from '../../config/bug-pattern-rules.js';
 
-import flatConfig from '../../eslint.config.mjs';
+import { lintFixtures } from './oxlint-sandbox.mjs';
+import { resolveOxlintConfig } from './resolve-oxlint-config.mjs';
 
-const PREFIX = 'sonarjs/';
-
-// Representative paths per scope. calculateConfigForFile resolves by glob, so the files need not
-// exist. `src` probes must carry every adopted rule; `outOfScope` probes must carry none.
+// Representative paths per scope; the files need not exist. `src` probes must carry every adopted
+// rule at error.
 const PROBES = {
   src: {
     logic: 'src/services/__probe__.ts',
@@ -42,18 +31,17 @@ const PROBES = {
   },
 };
 
-// One violating (`fail`) and one corrected (`pass`) snippet per adopted rule. `ext` picks the
-// parser mode; the corrected snippet is the remediation the rule asks for, so it doubles as the
-// documented fix pattern.
+// One violating (`fail`) and one corrected (`pass`) snippet per case. The corrected snippet is the
+// remediation the rule asks for, so it doubles as the documented fix pattern.
 const FIXTURES = [
   {
-    rule: 'no-all-duplicated-branches',
+    rule: 'local/no-all-duplicated-branches',
     ext: 'ts',
     fail: 'export const pick = (flag: boolean): number => (flag ? 1 : 1);',
     pass: 'export const pick = (flag: boolean): number => (flag ? 1 : 2);',
   },
   {
-    rule: 'no-duplicated-branches',
+    rule: 'local/no-duplicated-branches',
     ext: 'ts',
     fail: [
       'export function route(kind: string, log: (m: string) => void): void {',
@@ -80,7 +68,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-identical-conditions',
+    rule: 'no-dupe-else-if',
     ext: 'ts',
     fail: [
       'export function label(code: number): string {',
@@ -98,13 +86,13 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-identical-expressions',
+    rule: 'oxc/const-comparisons',
     ext: 'ts',
     fail: 'export const both = (a: number, b: number): boolean => a > b && a > b;',
     pass: 'export const both = (a: number, b: number): boolean => a > b && b > 0;',
   },
   {
-    rule: 'no-gratuitous-expressions',
+    rule: 'local/no-gratuitous-expressions',
     ext: 'ts',
     fail: [
       'export function f(ready: boolean): string {',
@@ -124,19 +112,19 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-inverted-boolean-check',
+    rule: 'local/no-inverted-boolean-check',
     ext: 'ts',
     fail: 'export const differs = (a: number, b: number): boolean => !(a === b);',
     pass: 'export const differs = (a: number, b: number): boolean => a !== b;',
   },
   {
-    rule: 'no-redundant-boolean',
+    rule: 'local/no-redundant-boolean',
     ext: 'ts',
     fail: 'export const on = (flag: boolean): boolean => flag && true;',
     pass: 'export const on = (flag: boolean): boolean => flag;',
   },
   {
-    rule: 'prefer-single-boolean-return',
+    rule: 'local/prefer-single-boolean-return',
     ext: 'ts',
     fail: [
       'export function positive(n: number): boolean {',
@@ -150,35 +138,13 @@ const FIXTURES = [
     pass: 'export function positive(n: number): boolean {\n  return n > 0;\n}',
   },
   {
-    rule: 'no-same-line-conditional',
-    ext: 'ts',
-    fail: [
-      'export function f(a: boolean, b: boolean, log: (m: string) => void): void {',
-      '  if (a) {',
-      "    log('a');",
-      '  } if (b) {',
-      "    log('b');",
-      '  }',
-      '}',
-    ].join('\n'),
-    pass: [
-      'export function f(a: boolean, b: boolean, log: (m: string) => void): void {',
-      '  if (a) {',
-      "    log('a');",
-      '  } else if (b) {',
-      "    log('b');",
-      '  }',
-      '}',
-    ].join('\n'),
-  },
-  {
-    rule: 'no-redundant-jump',
+    rule: 'no-useless-return',
     ext: 'ts',
     fail: 'export function f(log: () => void): void {\n  log();\n  return;\n}',
     pass: 'export function f(log: () => void): void {\n  log();\n}',
   },
   {
-    rule: 'comma-or-logical-or-case',
+    rule: 'local/comma-or-logical-or-case',
     ext: 'ts',
     fail: [
       'export function f(k: string): number {',
@@ -203,7 +169,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'bitwise-operators',
+    rule: 'no-bitwise',
     ext: 'ts',
     fail: [
       'export function f(a: boolean, b: boolean): string {',
@@ -219,13 +185,13 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-element-overwrite',
+    rule: 'local/no-element-overwrite',
     ext: 'ts',
     fail: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[0] = 2;\n}',
     pass: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[1] = 2;\n}',
   },
   {
-    rule: 'no-empty-collection',
+    rule: 'local/no-empty-collection',
     ext: 'ts',
     fail: [
       'export function f(log: (n: number) => void): void {',
@@ -242,7 +208,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-unused-collection',
+    rule: 'local/no-unused-collection',
     ext: 'ts',
     fail: 'export function f(n: number): void {\n  const seen: number[] = [];\n  seen.push(n);\n}',
     pass: [
@@ -254,19 +220,19 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-collection-size-mischeck',
+    rule: 'local/no-collection-size-mischeck',
     ext: 'ts',
     fail: 'export const any = (list: string[]): boolean => list.length >= 0;',
     pass: 'export const any = (list: string[]): boolean => list.length > 0;',
   },
   {
-    rule: 'no-ignored-return',
+    rule: 'local/no-ignored-return',
     ext: 'ts',
     fail: 'export function f(name: string): string {\n  name.trim();\n  return name;\n}',
     pass: 'export function f(name: string): string {\n  return name.trim();\n}',
   },
   {
-    rule: 'no-use-of-empty-return-value',
+    rule: 'typescript/no-confusing-void-expression',
     ext: 'ts',
     fail: [
       'function notify(sink: (m: string) => void): void {',
@@ -287,7 +253,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-misleading-array-reverse',
+    rule: 'local/no-misleading-array-reverse',
     ext: 'ts',
     fail: [
       'export function f(list: number[]): number[] {',
@@ -303,19 +269,19 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'array-callback-without-return',
+    rule: 'array-callback-return',
     ext: 'ts',
     fail: 'export const doubled = (list: number[]): unknown[] => list.map((n) => {\n  n * 2;\n});',
     pass: 'export const doubled = (list: number[]): number[] => list.map((n) => n * 2);',
   },
   {
-    rule: 'reduce-initial-value',
+    rule: 'local/reduce-initial-value',
     ext: 'ts',
     fail: 'export const sum = (list: number[]): number => list.reduce((a, b) => a + b);',
     pass: 'export const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);',
   },
   {
-    rule: 'no-dead-store',
+    rule: 'no-useless-assignment',
     ext: 'ts',
     fail: [
       'export function f(a: number, b: number): number {',
@@ -333,7 +299,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-redundant-assignments',
+    rule: 'local/no-redundant-assignments',
     ext: 'ts',
     fail: [
       'export function f(busy: boolean): string {',
@@ -355,19 +321,19 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-useless-increment',
+    rule: 'no-useless-assignment',
     ext: 'ts',
     fail: 'export function f(n: number): number {\n  let i = n;\n  i = i++;\n  return i;\n}',
     pass: 'export function f(n: number): number {\n  let i = n;\n  i++;\n  return i;\n}',
   },
   {
-    rule: 'non-existent-operator',
+    rule: 'no-useless-assignment',
     ext: 'ts',
     fail: 'export function f(n: number): number {\n  let x = n;\n  x =+ 1;\n  return x;\n}',
     pass: 'export function f(n: number): number {\n  let x = n;\n  x += 1;\n  return x;\n}',
   },
   {
-    rule: 'for-loop-increment-sign',
+    rule: 'for-direction',
     ext: 'ts',
     fail: [
       'export function f(log: (i: number) => void): void {',
@@ -385,7 +351,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-unthrown-error',
+    rule: 'oxc/missing-throw',
     ext: 'ts',
     fail: [
       'export function f(ok: boolean): void {',
@@ -403,7 +369,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'constructor-for-side-effects',
+    rule: 'no-new',
     ext: 'ts',
     fail: [
       'class ConnectivityAdapter {',
@@ -427,7 +393,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-try-promise',
+    rule: 'typescript/no-floating-promises',
     ext: 'ts',
     fail: [
       'declare function load(): Promise<string>;',
@@ -451,7 +417,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'jsx-no-leaked-render',
+    rule: 'react-js/jsx-no-leaked-render',
     ext: 'tsx',
     fail: [
       'export const Badge = ({ count }: { count: number }) => (',
@@ -465,7 +431,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-hook-setter-in-body',
+    rule: 'react/set-state-in-render',
     ext: 'tsx',
     fail: [
       "import { useState } from 'react';",
@@ -484,7 +450,7 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'no-useless-react-setstate',
+    rule: 'local/no-useless-react-setstate',
     ext: 'tsx',
     fail: [
       "import { useState } from 'react';",
@@ -502,156 +468,69 @@ const FIXTURES = [
     ].join('\n'),
   },
   {
-    rule: 'anchor-precedence',
+    rule: 'local/anchor-precedence',
     ext: 'ts',
     fail: 'export const isKind = (s: string): boolean => /^draft|review|final$/.test(s);',
     pass: 'export const isKind = (s: string): boolean => /^(?:draft|review|final)$/.test(s);',
   },
   {
-    rule: 'existing-groups',
+    rule: 'local/existing-groups',
     ext: 'ts',
     fail: "export const swap = (s: string): string => s.replace(/(a)(b)/, '$3$1');",
     pass: "export const swap = (s: string): string => s.replace(/(a)(b)/, '$2$1');",
   },
   {
-    rule: 'empty-string-repetition',
+    rule: 'local/empty-string-repetition',
     ext: 'ts',
     fail: 'export const isRun = (s: string): boolean => /^(?:x?)*$/.test(s);',
     pass: 'export const isRun = (s: string): boolean => /^x*$/.test(s);',
   },
   {
-    rule: 'no-empty-alternatives',
+    rule: 'local/no-empty-alternatives',
     ext: 'ts',
     fail: 'export const isKind = (s: string): boolean => /^(?:draft||final)$/.test(s);',
     pass: 'export const isKind = (s: string): boolean => /^(?:draft|final)$/.test(s);',
   },
+  {
+    rule: 'no-constant-binary-expression',
+    ext: 'ts',
+    fail: "export const nameOf = (name: string): string => `${name}` ?? 'b';",
+    pass: "export const nameOf = (name?: string): string => name ?? 'b';",
+  },
+  {
+    rule: 'oxc/double-comparisons',
+    ext: 'ts',
+    fail: 'export const atLeast = (a: number, b: number): boolean => a === b || a > b;',
+    pass: 'export const atLeast = (a: number, b: number): boolean => a >= b;',
+  },
 ];
 
-const eslint = new ESLint({ cwd: process.cwd() });
+const universe = Object.keys(bugPatternRules).sort();
 
-/**
- * @param {Record<string, unknown>} rules a resolved rules map
- * @returns {Record<string, number>} each `sonarjs/*` rule name (unprefixed) → numeric severity
- */
-function sonarRulesOf(rules) {
+const severitiesOf = (file) => {
+  const { rules } = resolveOxlintConfig(file);
   return Object.fromEntries(
-    Object.entries(rules)
-      .filter(([name]) => name.startsWith(PREFIX))
-      .map(([name, setting]) => [
-        name.slice(PREFIX.length),
-        Array.isArray(setting) ? setting[0] : setting,
-      ])
+    universe.filter((name) => name in rules).map((name) => [name, rules[name][0]])
   );
-}
+};
 
-/**
- * @param {Record<string, string>} paths scope key → representative path
- * @returns {Promise<Record<string, Record<string, number>>>} scope key → resolved sonarjs rules
- */
-async function resolveScopes(paths) {
-  const entries = await Promise.all(
-    Object.entries(paths).map(async ([key, file]) => [
-      key,
-      sonarRulesOf((await eslint.calculateConfigForFile(file)).rules),
-    ])
-  );
-  return Object.fromEntries(entries);
-}
+const resolveScopes = (paths) =>
+  Object.fromEntries(Object.entries(paths).map(([key, file]) => [key, severitiesOf(file)]));
 
-/**
- * The adopted universe, derived from the flat config itself: every `sonarjs/*` rule set to error
- * in a block whose `files` target `src/`. A rule added to a new block still enters it.
- * @returns {string[]} sorted unprefixed rule names
- */
-function deriveUniverse() {
-  const names = new Set();
-  for (const entry of flatConfig) {
-    const srcScoped =
-      Array.isArray(entry?.files) && entry.files.some((glob) => String(glob).startsWith('src/'));
-    if (!srcScoped) continue;
-    for (const [name, setting] of Object.entries(entry.rules ?? {})) {
-      const severity = Array.isArray(setting) ? setting[0] : setting;
-      if (name.startsWith(PREFIX) && (severity === 'error' || severity === 2)) {
-        names.add(name.slice(PREFIX.length));
-      }
-    }
-  }
-  return [...names].sort();
-}
+const cases = FIXTURES.flatMap(({ rule, ext, ...snippets }) =>
+  ['fail', 'pass'].map((expect) => ({
+    rule,
+    expect,
+    file: `src/services/__probe__.${ext}`,
+    code: `${snippets[expect]}\n`,
+  }))
+);
+const messages = lintFixtures(cases, { typeAware: true });
 
-const [src, outOfScope] = await Promise.all([
-  resolveScopes(PROBES.src),
-  resolveScopes(PROBES.outOfScope),
-]);
-
-// Lint with exactly what the gate runs on a src component: the resolved plugin object, the
-// resolved rule setting, and the resolved parser — only `project` is repointed at the throwaway
-// program so the typed rules see real type information.
-const resolved = await eslint.calculateConfigForFile(PROBES.src.component);
-const workDir = mkdtempSync(path.join(tmpdir(), 'sonarjs-gate-'));
-try {
-  writeFileSync(
-    path.join(workDir, 'tsconfig.json'),
-    JSON.stringify({
-      compilerOptions: {
-        strict: true,
-        target: 'ES2022',
-        module: 'ESNext',
-        moduleResolution: 'bundler',
-        jsx: 'react-jsx',
-        lib: ['ES2023', 'DOM'],
-        noEmit: true,
-        skipLibCheck: true,
-        types: [],
-      },
-      include: ['*.ts', '*.tsx'],
-    })
-  );
-  const cases = FIXTURES.flatMap((fx) =>
-    ['fail', 'pass'].map((expect) => ({
-      rule: fx.rule,
-      expect,
-      code: fx[expect],
-      file: path.join(workDir, `${fx.rule}.${expect}.${fx.ext}`),
-    }))
-  );
-  // Every file exists before the first lint, so typescript-eslint builds one program for all.
-  cases.forEach((c) => writeFileSync(c.file, c.code));
-
-  const linter = new Linter({ configType: 'flat', cwd: workDir });
-  const languageOptions = {
-    ...resolved.languageOptions,
-    parserOptions: {
-      ...resolved.languageOptions.parserOptions,
-      project: path.join(workDir, 'tsconfig.json'),
-      tsconfigRootDir: workDir,
-    },
-  };
-  const fixtures = cases.map((c) => {
-    const ruleId = `${PREFIX}${c.rule}`;
-    const messages = linter.verify(
-      c.code,
-      [
-        {
-          files: ['**/*.ts', '**/*.tsx'],
-          languageOptions,
-          plugins: { sonarjs: resolved.plugins.sonarjs },
-          // An unconfigured rule lints as `off`, so its must-fail fixture goes red.
-          rules: { [ruleId]: resolved.rules[ruleId] ?? 'off' },
-        },
-      ],
-      { filename: c.file }
-    );
-    return {
-      rule: c.rule,
-      expect: c.expect,
-      messages: messages.map((m) => ({ ruleId: m.ruleId, message: m.message, line: m.line })),
-    };
-  });
-
-  process.stdout.write(
-    JSON.stringify({ universe: deriveUniverse(), scopes: { src, outOfScope }, fixtures })
-  );
-} finally {
-  rmSync(workDir, { recursive: true, force: true });
-}
+process.stdout.write(
+  JSON.stringify({
+    universe,
+    scopes: { src: resolveScopes(PROBES.src), outOfScope: resolveScopes(PROBES.outOfScope) },
+    fixtures: cases.map(({ rule, expect }, index) => ({ rule, expect, messages: messages[index] })),
+  })
+);

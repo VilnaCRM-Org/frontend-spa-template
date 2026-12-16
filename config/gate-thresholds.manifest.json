@@ -33,7 +33,12 @@
       "extract": "depcruise-rule-severities",
       "dependsOn": ["config/module-shape.json", "config/di-collaborator-policy.js"]
     },
-    { "path": "config/eslint-carried-rules.js", "extract": "eslint-rule-severities" },
+    {
+      "path": "config/oxlint-carried-rules.js",
+      "extract": "eslint-rule-severities",
+      "formerPaths": ["config/eslint-carried-rules.js"]
+    },
+    { "path": "config/bug-pattern-rules.js", "extract": "eslint-rule-severities" },
     { "path": "tests/load/config.json.dist", "extract": "load-config-thresholds" },
     { "path": "tests/load/utils/thresholds-builder.js", "extract": "load-threshold-fallbacks" },
     { "path": "config/gate-thresholds.manifest.json", "extract": "manifest-self" }

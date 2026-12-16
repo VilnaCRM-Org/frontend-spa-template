@@ -1,7 +1,7 @@
 import type { ValidationErrorOptions } from '@/lib/api-errors/types/validation-error';
 
 import ApiError from './api-error';
-import { ApiErrorCodes } from './api-error-codes';
+import ApiErrorCodes from './api-error-codes';
 
 export default class ValidationError extends ApiError {
   constructor(options: ValidationErrorOptions = {}) {

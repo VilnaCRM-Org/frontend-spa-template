@@ -1,23 +1,22 @@
-// scripts/ci/eslint-gate-fixtures.mjs
+// scripts/ci/oxlint-gate-fixtures.mjs
 //
-// Adversarial coverage for the custom ESLint enforcement selectors in eslint.config.mjs
-// (issue #189). Resolves the effective flat-config for representative src paths, runs
-// forbidden-pattern fixtures through the RESOLVED rule options + languageOptions (parser and
-// parserOptions come from calculateConfigForFile, never hand-built), and enumerates the
-// error-severity selector universe so a new selector cannot ship without a must-fail fixture.
+// Adversarial coverage for the custom enforcement selectors in oxlint.config.mts (issue #189). Runs
+// forbidden-pattern fixtures through the real Oxlint binary under the repository's own
+// configuration (scripts/ci/oxlint-sandbox.mjs), and enumerates the error-severity selector
+// universe so a new selector cannot ship without a must-fail fixture.
 //
-// Runs in a plain `node` child process (spawned by tests/unit/tooling/eslint-gate-fixtures.test.ts):
-// jest.config.ts runs CJS Jest with no --experimental-vm-modules, and ESLint v9 loads the flat
-// eslint.config.mjs via a native dynamic import() that fails inside Jest's vm context.
-import { ESLint, Linter } from 'eslint';
+// Runs in a plain `node` child process, spawned by tests/unit/tooling/oxlint-gate-fixtures.test.ts.
 import classNamingPolicy from '../../config/class-naming-policy.js';
 import diCollaboratorPolicy from '../../config/di-collaborator-policy.js';
 import typedBoundaryPolicy from '../../config/typed-boundary-policy.js';
-import flatConfig from '../../eslint.config.mjs';
+import oxlintConfig from '../../oxlint.config.mts';
 
-const eslint = new ESLint({ cwd: process.cwd() });
+import { lintFixtures } from './oxlint-sandbox.mjs';
+import { resolveOxlintConfig } from './resolve-oxlint-config.mjs';
 
-// One virtual probe per load-bearing src override scope. calculateConfigForFile resolves by
+const RESTRICTED_SYNTAX = 'eslint-js/no-restricted-syntax';
+
+// One virtual probe per load-bearing src override scope. The resolver matches by
 // glob, so the files need not exist — the resolved block is what matters.
 const PROBES = {
   logic: 'src/services/__probe__.ts', // non-React logic .ts (no-static #100 + data-testid + type-decl + process.env)
@@ -59,7 +58,7 @@ const UI_TOOLKIT_SEAMS = {
 
 // Exact selector strings, copied verbatim from the resolved config. The rot-guard compares the
 // live universe against the union of fixture `covers`, so any edit to a selector string in
-// eslint.config.mjs changes the universe and fails until a fixture is updated to match.
+// oxlint.config.mts changes the universe and fails until a fixture is updated to match.
 const S = {
   testidJsx: "JSXAttribute[name.name='data-testid']",
   testidProp: "Property[key.value='data-testid']",
@@ -103,7 +102,7 @@ const S = {
     'ExpressionStatement, IfStatement, ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement, SwitchStatement, TryStatement, ThrowStatement, WithStatement, LabeledStatement, DebuggerStatement',
   defaultExportInType: 'ExportDefaultDeclaration > *:not(TSInterfaceDeclaration)',
   // The two issue #130 selectors are BUILT by config/di-collaborator-policy.js (that module is
-  // the single source of truth both eslint.config.mjs and .dependency-cruiser.js read), so they
+  // the single source of truth both oxlint.config.mts and .dependency-cruiser.js read), so they
   // are derived here rather than transcribed — a transcript of a generated string would only
   // pin the transcription. Their construction is separately pinned against a real `Linter` in
   // tests/unit/tooling/di-collaborator-gate.test.ts; the fixtures below prove they fire.
@@ -171,7 +170,7 @@ const FIXTURES = [
     code: 'const A = () => <div data-testid="x" />;',
     covers: [S.testidJsx],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #90',
   },
   {
@@ -180,7 +179,7 @@ const FIXTURES = [
     code: "const o = { 'data-testid': 'x' };",
     covers: [S.testidProp],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #90',
   },
   {
@@ -189,7 +188,7 @@ const FIXTURES = [
     code: "export interface P { 'data-testid': string }",
     covers: [S.testidPropSig],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #90',
   },
   // no-static / no-free-function (#100)
@@ -199,7 +198,7 @@ const FIXTURES = [
     code: 'class C { static m(): void {} }',
     covers: [S.staticMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -208,7 +207,7 @@ const FIXTURES = [
     code: 'class C { static x = 1; }',
     covers: [S.staticProp],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -217,7 +216,7 @@ const FIXTURES = [
     code: 'function f(): void {}',
     covers: [S.funcDecl],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -226,7 +225,7 @@ const FIXTURES = [
     code: 'export function g(): void {}',
     covers: [S.exportFuncDecl],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -235,7 +234,7 @@ const FIXTURES = [
     code: 'export default function* h(): Generator<number> { yield 1; }',
     covers: [S.defaultFuncDecl],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   // S.arrowConst is a 3-alternative comma-separated selector; one fixture per branch so a
@@ -246,7 +245,7 @@ const FIXTURES = [
     code: 'const a = (): void => {};',
     covers: [S.arrowConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -255,7 +254,7 @@ const FIXTURES = [
     code: 'export const a = (): void => {};',
     covers: [S.arrowConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -264,7 +263,7 @@ const FIXTURES = [
     code: 'export default (): void => {};',
     covers: [S.arrowConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   // S.funcExprConst is likewise a 3-alternative selector: plain const, export const, and a
@@ -277,7 +276,7 @@ const FIXTURES = [
     code: 'const b = function (): void {};',
     covers: [S.funcExprConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -286,7 +285,7 @@ const FIXTURES = [
     code: 'export const b = function (): void {};',
     covers: [S.funcExprConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   {
@@ -295,13 +294,13 @@ const FIXTURES = [
     code: 'export default (function (): void {});',
     covers: [S.funcExprConst],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #100',
   },
   // component DI bridge (#128) — the React-layer counterpart of the #100 bans above. The
   // built-in-constructor allowlist is proven separately, on real carve-out paths, by
   // tests/unit/tooling/component-di-gate.test.ts; this fixture pins the selector into the
-  // rot-guard universe so it cannot be deleted from eslint.config.mjs unnoticed.
+  // rot-guard universe so it cannot be deleted from oxlint.config.mts unnoticed.
   // class-naming convention (#129): a banned grab-bag suffix, a domain-less Service, a class
   // with no approved suffix, and the class-expression spelling of each ban; the abstract
   // `Base*` superclass carve-out and an approved suffix stay clean.
@@ -311,7 +310,7 @@ const FIXTURES = [
     code: 'class AuthManager { run(): void {} }',
     covers: [S.bannedClassSuffix, S.unsuffixedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -320,7 +319,7 @@ const FIXTURES = [
     code: 'const helper = class ErrorHelper { run(): void {} };',
     covers: [S.bannedClassSuffix, S.unsuffixedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -329,7 +328,7 @@ const FIXTURES = [
     code: 'class Service { run(): void {} }',
     covers: [S.bareServiceClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -338,7 +337,7 @@ const FIXTURES = [
     code: 'export default class AppService { run(): void {} }',
     covers: [S.bareServiceClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -347,7 +346,7 @@ const FIXTURES = [
     code: 'class ExampleThing { run(): void {} }',
     covers: [S.unsuffixedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -356,7 +355,7 @@ const FIXTURES = [
     code: 'export default class { run(): void {} }',
     covers: [S.unnamedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -365,7 +364,7 @@ const FIXTURES = [
     code: 'const anonymous = class { run(): void {} };',
     covers: [S.unnamedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -374,7 +373,7 @@ const FIXTURES = [
     code: 'class Repository { run(): void {} }',
     covers: [S.unsuffixedClass],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #129',
   },
   {
@@ -383,7 +382,7 @@ const FIXTURES = [
     code: 'abstract class BaseThing { abstract run(): void; }',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -392,7 +391,7 @@ const FIXTURES = [
     code: 'class ExampleResponseMapper { map(r: string): string { return r; } }',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -401,7 +400,7 @@ const FIXTURES = [
     code: 'class Thing { run(): string { return "x"; } }\nconst A = () => <div>{new Thing().run()}</div>;',
     covers: [S.newBehavioralClassInComponent],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #128',
   },
   // type declarations in logic files (#88)
@@ -411,7 +410,7 @@ const FIXTURES = [
     code: 'interface I { a: string }',
     covers: [S.interfaceInLogic],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   {
@@ -420,7 +419,7 @@ const FIXTURES = [
     code: 'type T = string;',
     covers: [S.typeAliasInLogic],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   // process.env ban (#112) — a 2-alternative selector; both branches get a fixture. Computed
@@ -431,7 +430,7 @@ const FIXTURES = [
     code: 'const e = process.env;',
     covers: [S.processEnv],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #112',
   },
   {
@@ -440,7 +439,7 @@ const FIXTURES = [
     code: "const e = process['env'];",
     covers: [S.processEnv],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #112',
   },
   // type-only-file purity (#88)
@@ -450,7 +449,7 @@ const FIXTURES = [
     code: 'const x = 1;',
     covers: [S.varInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   {
@@ -459,7 +458,7 @@ const FIXTURES = [
     code: 'function f() {}',
     covers: [S.funcInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   {
@@ -468,7 +467,7 @@ const FIXTURES = [
     code: 'class C {}',
     covers: [S.classInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   {
@@ -477,7 +476,7 @@ const FIXTURES = [
     code: 'enum E { A }',
     covers: [S.enumInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   // S.stmtInType bans 13 homogeneous statement node types in one selector. One representative
@@ -490,7 +489,7 @@ const FIXTURES = [
     code: 'if (globalThis) { /* runtime */ }',
     covers: [S.stmtInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   {
@@ -499,7 +498,7 @@ const FIXTURES = [
     code: 'export default 1;',
     covers: [S.defaultExportInType],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #88',
   },
   // top-level object-literal methods (#180) — the "wrap your free functions in an object"
@@ -512,7 +511,7 @@ const FIXTURES = [
     code: 'const o = { map(r: string): string { return r; } };',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -521,7 +520,7 @@ const FIXTURES = [
     code: 'const o = { map(r: string): string { return r; } } as const;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -530,7 +529,7 @@ const FIXTURES = [
     code: 'const o = { map(r: string): string { return r; } } satisfies object;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -539,7 +538,7 @@ const FIXTURES = [
     code: 'export const o = { map(r: string): string { return r; } };',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -548,7 +547,7 @@ const FIXTURES = [
     code: 'export const o = { map(r: string): string { return r; } } as const;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -557,7 +556,7 @@ const FIXTURES = [
     code: 'export const o = { map(r: string): string { return r; } } satisfies object;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -566,7 +565,7 @@ const FIXTURES = [
     code: 'export default { map(r: string): string { return r; } };',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -575,7 +574,7 @@ const FIXTURES = [
     code: 'export default { map(r: string): string { return r; } } as const;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   {
@@ -584,7 +583,7 @@ const FIXTURES = [
     code: 'export default { map(r: string): string { return r; } } satisfies object;',
     covers: [S.objectLiteralMethod],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issues #89/#100/#180',
   },
   // raw Intl / toLocale* ban (#155) — one fixture per selector: plain member call, computed
@@ -595,7 +594,7 @@ const FIXTURES = [
     code: 'const s = new Date().toLocaleDateString();',
     covers: [S.intlToLocaleName],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #155',
   },
   {
@@ -604,7 +603,7 @@ const FIXTURES = [
     code: "const s = new Date()['toLocaleString']();",
     covers: [S.intlToLocaleComputed],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #155',
   },
   {
@@ -613,7 +612,7 @@ const FIXTURES = [
     code: 'const f = Intl.NumberFormat;',
     covers: [S.intlMember],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #155',
   },
   // module/feature public-API boundary (#107) — deep cross-boundary import
@@ -623,7 +622,7 @@ const FIXTURES = [
     code: "import Panel from '@/modules/example/features/example-list/components/example-list-panel';\nconst A = () => <Panel />;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: '',
   },
   {
@@ -632,7 +631,7 @@ const FIXTURES = [
     code: "import UiKit from '@vilnacrm/ui-toolkit';\nconst A = () => <div>{String(UiKit)}</div>;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -641,7 +640,7 @@ const FIXTURES = [
     code: "import '@vilnacrm/ui-toolkit/styles.css';",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -650,7 +649,7 @@ const FIXTURES = [
     code: "import { websiteColorTheme } from '@vilnacrm/ui-toolkit/ui-color-theme';\nexport { websiteColorTheme };",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -659,7 +658,7 @@ const FIXTURES = [
     code: "import UiAddButton from '@vilnacrm/ui-toolkit/ui-add-button';\nconst A = () => <UiAddButton />;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -668,7 +667,7 @@ const FIXTURES = [
     code: "import UiContainer from '@vilnacrm/ui-toolkit/ui-container';\nconst A = () => <UiContainer />;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -677,7 +676,7 @@ const FIXTURES = [
     code: "import UiTypography from '@vilnacrm/ui-toolkit/ui-typography';\nexport default UiTypography;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -686,7 +685,7 @@ const FIXTURES = [
     code: "import UiTypography from '@vilnacrm/ui-toolkit/ui-typography';\nexport default UiTypography;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -695,7 +694,7 @@ const FIXTURES = [
     code: "import UiContainer from '@vilnacrm/ui-toolkit/ui-container';\nexport default UiContainer;",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: '',
   },
   {
@@ -704,7 +703,7 @@ const FIXTURES = [
     code: "import UiContainer, { UiContainerInternals } from '@vilnacrm/ui-toolkit/ui-container';\nexport default [UiContainer, UiContainerInternals];",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -713,7 +712,7 @@ const FIXTURES = [
     code: "import websiteBreakpoints from '@vilnacrm/ui-toolkit/ui-breakpoints';\nexport default websiteBreakpoints;",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'docs/ui-toolkit.md',
   },
   {
@@ -722,7 +721,7 @@ const FIXTURES = [
     code: "import { crmBreakpointsTheme } from '@vilnacrm/ui-toolkit/ui-breakpoints';\nexport default crmBreakpointsTheme;",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: '',
   },
   // E2E console guard (#168) — a spec must take `test`/`expect` from the fixtures module.
@@ -732,7 +731,7 @@ const FIXTURES = [
     code: "import { test, expect } from '@playwright/test';\ntest('probe', async () => {\n  expect(1).toBe(1);\n});",
     covers: [],
     expect: 'fail',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: 'issue #168',
   },
   {
@@ -741,7 +740,7 @@ const FIXTURES = [
     code: "import type { Page } from '@playwright/test';\nexport type Probe = Page;",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-imports',
+    rule: 'eslint-js/no-restricted-imports',
     tag: '',
   },
   // DI collaborator ban (#130) — a logic class may not value-import a project collaborator or
@@ -752,7 +751,7 @@ const FIXTURES = [
     code: "import exampleApi from './example-api';\nexport { exampleApi };",
     covers: [S.collaboratorProject],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -761,7 +760,7 @@ const FIXTURES = [
     code: "import { gql } from 'dayjs';\nexport { gql };",
     covers: [S.collaboratorLibrary],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   // The runtime-import union has four alternatives (default, namespace, non-type named,
@@ -773,7 +772,7 @@ const FIXTURES = [
     code: "import * as exampleApi from './example-api';\nexport { exampleApi };",
     covers: [S.collaboratorProject],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -782,7 +781,7 @@ const FIXTURES = [
     code: "import './example-api';",
     covers: [S.collaboratorProject],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -791,7 +790,7 @@ const FIXTURES = [
     code: "import { exampleApi } from './example-api';\nexport { exampleApi };",
     covers: [S.collaboratorProject],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -800,7 +799,7 @@ const FIXTURES = [
     code: "import * as dayjs from 'dayjs';\nexport { dayjs };",
     covers: [S.collaboratorLibrary],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -809,7 +808,7 @@ const FIXTURES = [
     code: "import 'dayjs';",
     covers: [S.collaboratorLibrary],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   {
@@ -818,7 +817,7 @@ const FIXTURES = [
     code: "import dayjs from 'dayjs';\nexport { dayjs };",
     covers: [S.collaboratorLibrary],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #130',
   },
   // Suspense fallback (#116) — S.suspenseNullishFallback is a 4-alternative `:matches`; one
@@ -829,7 +828,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={null}><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -838,7 +837,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={undefined}><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -847,7 +846,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={false}><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -856,7 +855,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={""}><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -865,7 +864,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -874,7 +873,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback=""><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -883,7 +882,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={true}><b /></Suspense>;',
     covers: [S.suspenseNullishFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   // S.suspenseWithoutFallback is a 2-alternative `:matches` on the element name: the bare
@@ -894,7 +893,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense><b /></Suspense>;',
     covers: [S.suspenseWithoutFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -903,19 +902,19 @@ const FIXTURES = [
     code: 'const A = () => <React.Suspense><b /></React.Suspense>;',
     covers: [S.suspenseWithoutFallback],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   // Router construction (#116) — the named-factory import and the namespace-import evasion, on
   // BOTH the component scope and the logic `.ts` scope, since a router built in a plain module
-  // would otherwise pass (flat config replaces `no-restricted-syntax` per block).
+  // would otherwise pass (an override replaces `no-restricted-syntax` per block).
   {
     id: 'router-factory-import-component',
     file: PROBES.component,
     code: "import { createBrowserRouter } from 'react-router';\nexport default createBrowserRouter([]);",
     covers: [S.routerFactoryImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -924,7 +923,7 @@ const FIXTURES = [
     code: "import { createMemoryRouter } from 'react-router';\nexport default createMemoryRouter([]);",
     covers: [S.routerFactoryImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -933,7 +932,7 @@ const FIXTURES = [
     code: "import * as RR from 'react-router';\nexport default RR.createBrowserRouter([]);",
     covers: [S.routerNamespaceImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -942,7 +941,7 @@ const FIXTURES = [
     code: "import * as RR from 'react-router';\nexport default RR.createHashRouter([]);",
     covers: [S.routerNamespaceImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   // Route-object shape (#116) — a literal in the route shell that renders an `element` without
@@ -954,7 +953,7 @@ const FIXTURES = [
     code: 'const r = { path: "/", element: <A />, children: [{ index: true, element: <B />, errorElement: <E /> }] };',
     covers: [S.routeObjectWithoutErrorElement],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -963,7 +962,7 @@ const FIXTURES = [
     code: 'const r = { "path": "/", "element": <A /> };',
     covers: [S.routeObjectWithoutErrorElement],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #116',
   },
   {
@@ -972,7 +971,7 @@ const FIXTURES = [
     code: 'const r = { path: "/", element: <A />, "errorElement": <E /> };',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   // Must-PASS exemptions
@@ -982,7 +981,7 @@ const FIXTURES = [
     code: "import { createBrowserRouter } from 'react-router';\nexport default createBrowserRouter([]);",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   // Client-state primitive (#110, #334, ADR-002) — a Zustand store in a hook passes, and a
@@ -994,7 +993,7 @@ const FIXTURES = [
     code: "import { create } from 'zustand';\nconst useCounterStore = create<{ count: number }>()(() => ({ count: 0 }));\nexport default useCounterStore;",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #334',
   },
   {
@@ -1003,7 +1002,7 @@ const FIXTURES = [
     code: "import { useSyncExternalStore } from 'react';\nexport default function useX() { return useSyncExternalStore(() => () => {}, () => 1); }",
     covers: [S.useSyncExternalStoreImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1012,7 +1011,7 @@ const FIXTURES = [
     code: "import { useSyncExternalStore as useStore } from 'react';\nexport default function X() { return useStore(() => () => {}, () => 1); }",
     covers: [S.useSyncExternalStoreImport],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1021,7 +1020,7 @@ const FIXTURES = [
     code: "import React from 'react';\nexport default class ThingSelectors { public read(): number { return React.useSyncExternalStore(() => () => {}, () => 1); } }",
     covers: [S.useSyncExternalStoreMember],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1030,7 +1029,7 @@ const FIXTURES = [
     code: "import React from 'react';\nexport default function X() { return React['useSyncExternalStore'](() => () => {}, () => 1); }",
     covers: [S.useSyncExternalStoreMember],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1039,7 +1038,7 @@ const FIXTURES = [
     code: "import React from 'react';\nconst { useSyncExternalStore: subscribe } = React;\nexport default function useX() { return subscribe(() => () => {}, () => 1); }",
     covers: [S.useSyncExternalStoreDestructured],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1048,7 +1047,7 @@ const FIXTURES = [
     code: "import React from 'react';\nconst { ['useSyncExternalStore']: subscribe } = React;\nexport default function X() { return subscribe(() => () => {}, () => 1); }",
     covers: [S.useSyncExternalStoreDestructured],
     expect: 'fail',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: 'issue #110',
   },
   {
@@ -1057,7 +1056,7 @@ const FIXTURES = [
     code: 'const r = { path: "/", element: <A />, errorElement: <E />, children: [{ index: true, element: <B />, errorElement: <E /> }] };',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -1066,7 +1065,7 @@ const FIXTURES = [
     code: 'const A = () => <Suspense fallback={<Spinner />}><b /></Suspense>;',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -1075,7 +1074,7 @@ const FIXTURES = [
     code: 'export const useX = (): void => {};',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -1084,7 +1083,7 @@ const FIXTURES = [
     code: 'class EB { static getDerivedStateFromError() { return {}; } }',
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -1093,7 +1092,7 @@ const FIXTURES = [
     code: "import type ExampleApi from './example-api';",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
   {
@@ -1102,7 +1101,7 @@ const FIXTURES = [
     code: "import { injectable } from 'tsyringe';\nimport TOKENS from './tokens';",
     covers: [],
     expect: 'pass',
-    rule: 'no-restricted-syntax',
+    rule: 'eslint-js/no-restricted-syntax',
     tag: '',
   },
 ];
@@ -1116,7 +1115,7 @@ const tbFail = (id, file, code, covers, tag) => ({
   code,
   covers: [covers],
   expect: 'fail',
-  rule: 'no-restricted-syntax',
+  rule: 'eslint-js/no-restricted-syntax',
   tag,
 });
 const tbPass = (id, file, code) => ({
@@ -1125,7 +1124,7 @@ const tbPass = (id, file, code) => ({
   code,
   covers: [],
   expect: 'pass',
-  rule: 'no-restricted-syntax',
+  rule: 'eslint-js/no-restricted-syntax',
   tag: '',
 });
 
@@ -1648,115 +1647,42 @@ const TB_FIXTURES = [
 ];
 FIXTURES.push(...TB_FIXTURES);
 
-/** @param {unknown} entry a resolved rule value @returns {unknown} its severity (index 0 of an array form) */
-function severityOf(entry) {
-  return Array.isArray(entry) ? entry[0] : entry;
-}
-/** @param {unknown} entry a resolved `no-restricted-syntax` value @returns {string[]} its selector strings */
-function selectorsOf(entry) {
-  return Array.isArray(entry)
-    ? entry.slice(1).map((e) => (typeof e === 'string' ? e : e.selector))
-    : [];
-}
+const selectorsOf = ([, ...entries]) =>
+  entries.map((entry) => (typeof entry === 'string' ? entry : entry.selector));
 
-/**
- * Resolve the effective `no-restricted-syntax` severity + selectors for a virtual src path.
- * @param {string} file a representative (possibly non-existent) path under a src override scope
- * @returns {Promise<{severity: unknown, selectors: string[]}>}
- */
-async function resolveProbe(file) {
-  const cfg = await eslint.calculateConfigForFile(file);
-  const nrs = cfg.rules?.['no-restricted-syntax'];
-  return { severity: severityOf(nrs), selectors: selectorsOf(nrs) };
-}
+const resolveProbe = (file) => {
+  const setting = resolveOxlintConfig(file).rules[RESTRICTED_SYNTAX];
+  return { severity: setting[0], selectors: selectorsOf(setting) };
+};
 
-/**
- * Strip type-aware parser settings: calculateConfigForFile returns `parserOptions.project`
- * (type-checked linting), which rejects the virtual fixture paths ("TSConfig does not include
- * this file"). The gates under test are purely syntactic (no-restricted-syntax /
- * no-restricted-imports), so a non-type-aware parse is both sufficient and correct.
- * @param {object} languageOptions resolved languageOptions from calculateConfigForFile
- * @returns {object} the same options with type-aware project settings removed
- */
-function sanitizeLanguageOptions(languageOptions) {
-  const parserOptions = { ...(languageOptions.parserOptions || {}) };
-  delete parserOptions.project;
-  delete parserOptions.projectService;
-  delete parserOptions.program;
-  delete parserOptions.EXPERIMENTAL_useProjectService;
-  delete parserOptions.tsconfigRootDir;
-  return { ...languageOptions, parserOptions };
-}
-
-/**
- * Lint a fixture's code with the RESOLVED languageOptions + rule for its scope.
- * @param {{file: string, code: string, rule: string}} fx a fixture entry
- * @returns {Promise<{ruleId: string|null, message: string, line: number}[]>} the rule's messages
- */
-async function runFixture(fx) {
-  const cfg = await eslint.calculateConfigForFile(fx.file);
-  const linter = new Linter({ configType: 'flat' });
-  const messages = linter.verify(
-    fx.code,
-    [
-      {
-        files: ['**/*.ts', '**/*.tsx'],
-        languageOptions: sanitizeLanguageOptions(cfg.languageOptions),
-        rules: { [fx.rule]: cfg.rules[fx.rule] },
-      },
-    ],
-    { filename: fx.file }
-  );
-  return messages.map((m) => ({ ruleId: m.ruleId, message: m.message, line: m.line }));
-}
-
-// Resolve all probes concurrently (independent calculateConfigForFile calls).
-const probeEntries = await Promise.all(
-  Object.entries(PROBES).map(async ([key, file]) => [key, await resolveProbe(file)])
+const probes = Object.fromEntries(
+  Object.entries(PROBES).map(([key, file]) => [key, resolveProbe(file)])
 );
-const probes = Object.fromEntries(probeEntries);
 
-// Universe: every error-severity `no-restricted-syntax` selector in EVERY src-scoped override
-// block, derived from the flat config itself — NOT from the handful of representative probe
-// paths. A selector added to a new/unprobed `src/**` scope therefore still enters the universe
-// (and the rot-guard demands a fixture for it). A block counts as src-scoped when any of its
-// `files` globs targets `src/`; the warn-level base block and the tests-scoped overrides are
-// excluded by the severity + scope filters. Config selector strings are identical to those
-// `calculateConfigForFile` resolves (ESLint never rewrites them).
-const SRC_ERROR_SEVERITIES = new Set(['error', 2]);
-/** @param {unknown} files a flat-config block's `files` @returns {boolean} true if any glob targets src/ */
-function isSrcScoped(files) {
-  return Array.isArray(files) && files.some((f) => typeof f === 'string' && f.startsWith('src/'));
-}
-/**
- * @param {Array<{files?: unknown, rules?: Record<string, unknown>}>} config the flat config array
- * @returns {string[]} sorted union of error-severity no-restricted-syntax selectors in src scopes
- */
-function deriveUniverse(config) {
-  const selectors = new Set();
-  for (const entry of config) {
-    const nrs = entry?.rules?.['no-restricted-syntax'];
-    if (!Array.isArray(nrs) || !SRC_ERROR_SEVERITIES.has(nrs[0]) || !isSrcScoped(entry.files)) {
-      continue;
-    }
-    for (const selector of selectorsOf(nrs)) selectors.add(selector);
-  }
-  return [...selectors].sort();
-}
-const universe = deriveUniverse(flatConfig);
+// Universe: every error-severity selector in EVERY src-scoped override, derived from the
+// configuration itself rather than from the representative probe paths. A selector added to an
+// unprobed `src/**` scope therefore still enters it, and the rot-guard demands a fixture.
+const isSrcScoped = ({ files }) => files.some((glob) => glob.startsWith('src/'));
+const universe = [
+  ...new Set(
+    oxlintConfig.overrides
+      .filter(isSrcScoped)
+      .map(({ rules }) => rules?.[RESTRICTED_SYNTAX])
+      .filter((setting) => setting?.[0] === 'error')
+      .flatMap(selectorsOf)
+  ),
+].sort();
 
-// Run all fixtures concurrently; each resolves its own config and lints in isolation.
-const fixtures = await Promise.all(
-  FIXTURES.map(async (fx) => ({
-    id: fx.id,
-    file: fx.file,
-    covers: fx.covers,
-    expect: fx.expect,
-    rule: fx.rule,
-    tag: fx.tag,
-    messages: await runFixture(fx),
-  }))
-);
+const messages = lintFixtures(FIXTURES);
+const fixtures = FIXTURES.map(({ id, file, covers, expect, rule, tag }, index) => ({
+  id,
+  file,
+  covers,
+  expect,
+  rule,
+  tag,
+  messages: messages[index],
+}));
 
 process.stdout.write(
   JSON.stringify({

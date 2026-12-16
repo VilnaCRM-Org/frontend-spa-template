@@ -1,7 +1,7 @@
 /**
  * Issue #129 — class names in non-React source are `<DomainNoun…><RecognizedPatternSuffix>`.
  *
- * This module is the SINGLE SOURCE OF TRUTH for the convention. `eslint.config.mjs` builds its
+ * This module is the SINGLE SOURCE OF TRUTH for the convention. `oxlint.config.mts` builds its
  * `no-restricted-syntax` selectors from it, and `tests/unit/tooling/class-naming-gate.test.ts`
  * pins that the documented table in CLAUDE.md lists exactly these suffixes, so the docs an agent
  * reads and the gate the build runs cannot drift apart.
@@ -190,7 +190,7 @@ const onClasses = (predicate) => `ClassDeclaration${predicate}, ClassExpression$
 
 /**
  * The four `no-restricted-syntax` entries, in the order they are spread into the non-React
- * override blocks of eslint.config.mjs: unnamed classes, the banned suffixes, the bare `Service`,
+ * override blocks of oxlint.config.mts: unnamed classes, the banned suffixes, the bare `Service`,
  * and the approved-suffix allowlist. The allowlist demands at least one character before the
  * suffix, so a bare `Repository` or `Factory` is as unnamed as `Thing`. Abstract `Base*`
  * superclasses are the one allowlist carve-out: `BaseAPI` exists to be extended, so its leaf

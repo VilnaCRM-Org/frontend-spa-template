@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import * as ts from 'typescript';
+import { parseSync, type Expression } from 'oxc-parser';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
@@ -12,48 +12,40 @@ const readFile = (relativePath: string): string =>
 
 const readJson = <T>(relativePath: string): T => JSON.parse(readFile(relativePath)) as T;
 
-const WRAPPER_GUARDS: ReadonlyArray<(node: ts.Node) => boolean> = [
-  ts.isParenthesizedExpression,
-  ts.isAsExpression,
-  ts.isSatisfiesExpression,
-  ts.isNonNullExpression,
-  ts.isTypeAssertionExpression,
-];
+const unwrapExpression = (node: Expression): Expression => {
+  switch (node.type) {
+    case 'ParenthesizedExpression':
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSNonNullExpression':
+    case 'TSTypeAssertion':
+      return unwrapExpression(node.expression);
+    default:
+      return node;
+  }
+};
 
-const isWrapperExpression = (
-  node: ts.Expression
-): node is
-  | ts.ParenthesizedExpression
-  | ts.AsExpression
-  | ts.SatisfiesExpression
-  | ts.NonNullExpression
-  | ts.TypeAssertion => WRAPPER_GUARDS.some((guard) => guard(node));
-
-const unwrapExpression = (node: ts.Expression): ts.Expression =>
-  isWrapperExpression(node) ? unwrapExpression(node.expression) : node;
-
-const constructsChunkRetryLoader = (node: ts.Expression | undefined): boolean => {
-  const inner = node === undefined ? undefined : unwrapExpression(node);
+const constructsChunkRetryLoader = (node: Expression | null): boolean => {
+  const inner = node === null ? null : unwrapExpression(node);
   return (
-    inner !== undefined &&
-    ts.isNewExpression(inner) &&
-    ts.isIdentifier(inner.expression) &&
-    inner.expression.text === 'ChunkRetryLoader'
+    inner?.type === 'NewExpression' &&
+    inner.callee.type === 'Identifier' &&
+    inner.callee.name === 'ChunkRetryLoader'
   );
 };
 
 const moduleLevelChunkLoadersOf = (source: string): string[] =>
-  ts
-    .createSourceFile('probe.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-    .statements.flatMap((statement) => {
-      if (ts.isExportAssignment(statement)) {
-        return constructsChunkRetryLoader(statement.expression) ? ['default'] : [];
-      }
-      if (!ts.isVariableStatement(statement)) return [];
-      return statement.declarationList.declarations
-        .filter((declaration) => constructsChunkRetryLoader(declaration.initializer))
-        .map((declaration) => declaration.name.getText());
-    });
+  parseSync('probe.ts', source).program.body.flatMap((statement) => {
+    if (statement.type === 'ExportDefaultDeclaration') {
+      return constructsChunkRetryLoader(statement.declaration as Expression) ? ['default'] : [];
+    }
+    const declaration =
+      statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
+    if (declaration?.type !== 'VariableDeclaration') return [];
+    return declaration.declarations.flatMap(({ id, init }) =>
+      id.type === 'Identifier' && constructsChunkRetryLoader(init) ? [id.name] : []
+    );
+  });
 
 // Static value-level module edges only: `import type` and an all-`type` specifier list are
 // erased, and `import()` is a chunk boundary.

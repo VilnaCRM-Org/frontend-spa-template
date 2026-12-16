@@ -4,7 +4,7 @@ Fails a Jest test when it emits unexpected `console.error` or `console.warn` out
 
 ## Why
 
-ESLint's `no-console` gates code that _writes_ `console.*` calls. It cannot see output _emitted by_
+Oxlint's `no-console` gates code that _writes_ `console.*` calls. It cannot see output _emitted by_
 React, MUI, react-router, or i18next while a component renders. That channel carried real defects
 past every green build: `act()` warnings from un-awaited state updates, missing list `key` props,
 invalid DOM nesting, duplicate providers, and i18next `missingKey` output — the last of which is a

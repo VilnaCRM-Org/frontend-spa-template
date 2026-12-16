@@ -49,10 +49,10 @@ run_lint_tests_dind() {
     prepare_temp_container dev-lint
     mkdir -p "lint-logs"
     : > "lint-logs/summary.log"
-    if make run-eslint-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
-        printf "ESLint PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null
+    if make run-oxlint-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
+        printf "Oxlint PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null
     else
-        printf "ESLint FAILED\n" | tee -a "lint-logs/summary.log" >/dev/null
+        printf "Oxlint FAILED\n" | tee -a "lint-logs/summary.log" >/dev/null
     fi
     if make run-typescript-tests-dind TEMP_CONTAINER_NAME=dev-lint; then
         printf "TypeScript check PASSED\n" | tee -a "lint-logs/summary.log" >/dev/null

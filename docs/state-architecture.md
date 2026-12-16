@@ -135,13 +135,13 @@ needs a new ADR, not a `localStorage` line.
 
 | You wrote                                          | What fails                            |
 | -------------------------------------------------- | ------------------------------------- |
-| `useSyncExternalStore(...)` anywhere in `src/`     | ESLint `clientStateSelectors`         |
+| `useSyncExternalStore(...)` anywhere in `src/`     | Oxlint `clientStateSelectors`         |
 | `src/hooks/use-x.ts` importing the HTTP client     | `no-shared-ui-to-http-client`         |
 | A feature component importing the HTTP client      | `no-feature-direct-http-client`       |
 | A gated class value-importing a `use-*-store` hook | `injectable-classes-no-value-imports` |
 | `CLAUDE.md` / `AGENTS.md` naming the reactive var  | `state-architecture-contract.test.ts` |
 
-The ESLint rows fail `make lint-eslint`, the dependency-cruiser rows `make lint-deps`, and the
+The Oxlint rows fail `make lint-oxlint`, the dependency-cruiser rows `make lint-deps`, and the
 last row `make test-unit-all`.
 
 Satisfy a failure by moving the code to the layer that owns it — never with `eslint-disable`, a

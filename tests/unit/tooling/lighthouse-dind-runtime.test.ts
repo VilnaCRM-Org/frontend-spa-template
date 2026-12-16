@@ -120,6 +120,6 @@ describe('Lighthouse DIND runtime contract', () => {
     );
     expect(makefile).toContain('NODE_PATH=/usr/local/install/global/node_modules');
     expect(makefile).not.toMatch(/\bnpm install\b/);
-    expect(makefile).toContain('chromium=156.0.8078.79-r0');
+    expect(makefile).toContain('chromium=158.0.8127.107-r0');
   });
 });

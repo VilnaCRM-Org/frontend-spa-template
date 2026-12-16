@@ -1,11 +1,11 @@
-// tests/unit/config/eslint-policy.test.ts
+// tests/unit/config/oxlint-policy.test.ts
 //
-// Pins the load-bearing convention gates in eslint.config.mjs so a config-level rule deletion
+// Pins the load-bearing convention gates in oxlint.config.mts so a config-level rule deletion
 // or severity downgrade fails CI (issue #165). Both existing enforcement layers — `make
-// lint-eslint` and the `eslint-suppressions` grep — verify the rules AS CONFIGURED are obeyed
+// lint-oxlint` and the `eslint-suppressions` grep — verify the rules AS CONFIGURED are obeyed
 // and not suppressed inline; neither verifies the rules REMAIN configured. A config-level
-// rule-off or an `eslint.config.mjs` selector deletion carries no inline suppression directive
-// and passes the grep by construction, after which `lint-eslint` runs green because the rule it
+// rule-off or an `oxlint.config.mts` selector deletion carries no inline suppression directive
+// and passes the grep by construction, after which `lint-oxlint` runs green because the rule it
 // would have fired no longer exists. This test closes that bypass.
 //
 // Assertions pin severities + one distinctive selector/message substring per gate — NEVER
@@ -15,13 +15,16 @@
 // fallbacks, router construction, route-object shape) — a rule rename must update both the
 // config and this test together. The #116 router-construction carve-out for the single
 // sanctioned `createBrowserRouter` site (`src/routes/routes.tsx`) is pinned by the must-pass
-// fixture in scripts/ci/eslint-gate-fixtures.mjs, which resolves that real path.
+// fixture in scripts/ci/oxlint-gate-fixtures.mjs, which resolves that real path.
 //
-// Config resolution runs in a child `node` process (scripts/ci/print-eslint-policy-config.mjs),
-// NOT in-process: jest.config.ts runs CJS Jest with no --experimental-vm-modules, and ESLint v9
-// loads the flat eslint.config.mjs via a native dynamic import() that fails inside Jest's vm.
-import { execFileSync } from 'node:child_process';
+// `oxlint --print-config` prints the root configuration only, so the per-file view comes from
+// scripts/ci/resolve-oxlint-config.mjs, which runs in a child process because the configuration is
+// an ES module the CommonJS Jest runtime cannot load. The gate fixtures run the real binary under
+// the same configuration, so a resolver that disagreed with Oxlint would fail there.
 import { readFileSync, readdirSync } from 'node:fs';
+
+import { resolveOxlint } from '@tests/utils/lint-snippets';
+import type { OxlintResolution } from '@tests/utils/types/lint-snippets';
 
 const LOGIC_TS = 'src/services/https-client/fetch-https-client.ts'; // non-hook logic .ts
 const COMPONENT_TSX =
@@ -40,10 +43,6 @@ const LOCAL_BUTTON_TSX = 'src/components/ui-button/index.tsx';
 const UI_TOOLKIT = '@vilnacrm/ui-toolkit';
 const UI_TOOLKIT_SUBPATHS = `${UI_TOOLKIT}/*`;
 
-interface ResolvedConfig {
-  rules: Record<string, unknown>;
-}
-
 interface RestrictedImportPath {
   name: string;
   importNames?: string[];
@@ -59,33 +58,6 @@ interface RestrictedImportOptions {
   patterns: RestrictedImportPattern[];
 }
 
-const configs: Record<string, ResolvedConfig> = JSON.parse(
-  execFileSync('node', ['scripts/ci/print-eslint-policy-config.mjs'], {
-    encoding: 'utf8',
-    maxBuffer: 1024 * 1024 * 16,
-  })
-);
-
-const printedConfigs: Record<string, ResolvedConfig> = Object.fromEntries(
-  [
-    ROUTE_SHELL_TSX,
-    CONTAINER_SEAM_TSX,
-    BREAKPOINTS_SEAM_TS,
-    BASE_SRC_JS,
-    TEXT_LINK_SEAM_TSX,
-    LOCAL_LINK_TSX,
-    LOCAL_BUTTON_TSX,
-  ].map((file) => [
-    file,
-    JSON.parse(
-      execFileSync('node', ['node_modules/eslint/bin/eslint.js', '--print-config', file], {
-        encoding: 'utf8',
-        maxBuffer: 1024 * 1024 * 16,
-      })
-    ),
-  ])
-);
-
 const severityOf = (rule: unknown): unknown => (Array.isArray(rule) ? rule[0] : rule);
 const jsonOf = (rule: unknown): string => JSON.stringify(rule ?? []);
 const selectorsOf = (rule: unknown): string[] =>
@@ -93,35 +65,20 @@ const selectorsOf = (rule: unknown): string[] =>
 const hasSelectorContaining = (rule: unknown, fragment: string): boolean =>
   selectorsOf(rule).some((selector) => selector.includes(fragment));
 
-// `noUncheckedIndexedAccess` (issue #166) types this lookup as possibly undefined. Guard for
-// real rather than asserting: a missing entry means the probe file dropped out of the resolved
-// config, which must fail loudly here instead of surfacing as a confusing property access.
-const rulesFor = (file: string): Record<string, unknown> => {
+const rulesFor = (file: string): Record<string, unknown[]> => {
   const resolved = configs[file];
   if (!resolved) {
-    throw new Error(`No resolved ESLint config for probe file ${file}`);
-  }
-  return resolved.rules;
-};
-
-const anyRulesFor = (file: string): Record<string, unknown> => {
-  const resolved = configs[file] ?? printedConfigs[file];
-  if (!resolved) {
-    throw new Error(`No resolved ESLint config for probe file ${file}`);
+    throw new Error(`No resolved Oxlint config for probe file ${file}`);
   }
   return resolved.rules;
 };
 
 const restrictedImportsFor = (file: string): RestrictedImportOptions => {
-  const resolved = configs[file] ?? printedConfigs[file];
-  if (!resolved) {
-    throw new Error(`No resolved ESLint config for probe file ${file}`);
-  }
-  const rule = resolved.rules['no-restricted-imports'];
-  if (!Array.isArray(rule) || rule[0] !== 2) {
+  const rule = rulesFor(file)['eslint-js/no-restricted-imports'];
+  if (rule?.[0] !== 2) {
     throw new Error(`no-restricted-imports is not an error on ${file}`);
   }
-  return rule[1];
+  return rule[1] as RestrictedImportOptions;
 };
 
 const toolkitGroupFor = (file: string): string[] => {
@@ -141,7 +98,7 @@ const classNamingPolicy = require('../../../config/class-naming-policy.js') as {
   classNamingSelectors: () => { selector: string; message: string }[];
 };
 
-const carriedRules = require('../../../config/eslint-carried-rules.js') as Record<string, unknown>;
+const carriedRules = require('../../../config/oxlint-carried-rules.js') as Record<string, unknown>;
 
 const CLASS_NAMING_MESSAGES = [
   'Unnamed class',
@@ -172,6 +129,25 @@ const TB_TYPE_FILE_FRAGMENTS = [
   'Program > ExportNamedDeclaration TSInterfaceBody TSTypeReference',
 ];
 
+const configs = resolveOxlint([
+  LOGIC_TS,
+  COMPONENT_TSX,
+  TYPE_ONLY_TS,
+  HOOK_TS,
+  MODULE_SHARED_TS,
+  PLAYWRIGHT_SPEC,
+  ROUTE_SHELL_TSX,
+  CONTAINER_SEAM_TSX,
+  BREAKPOINTS_SEAM_TS,
+  BASE_SRC_JS,
+  TEXT_LINK_SEAM_TSX,
+  LOCAL_LINK_TSX,
+  LOCAL_BUTTON_TSX,
+  ROUTE_COMPOSER_TSX,
+  LOCALE_FORMATTER_TS,
+  ENV_TS,
+]);
+
 const SRC_PROBES = [
   LOGIC_TS,
   COMPONENT_TSX,
@@ -200,9 +176,9 @@ const ALWAYS_FORBIDDEN_TOOLKIT_GROUP = [
   `!${UI_TOOLKIT}/ui-color-theme`,
 ];
 
-describe('rules carried over from the previous ESLint presets', () => {
+describe('rules carried over from the previous lint presets', () => {
   it.each([LOGIC_TS, COMPONENT_TSX, TYPE_ONLY_TS, HOOK_TS])('are all errors on %s', (file) => {
-    const resolved = anyRulesFor(file);
+    const resolved = rulesFor(file);
     const relaxed = Object.keys(carriedRules).filter((rule) => severityOf(resolved[rule]) !== 2);
 
     expect(Object.keys(carriedRules)).toContain('eqeqeq');
@@ -210,16 +186,16 @@ describe('rules carried over from the previous ESLint presets', () => {
   });
 });
 
-describe('eslint.config.mjs policy integrity (issue #165)', () => {
+describe('oxlint.config.mts policy integrity (issue #165)', () => {
   it('pins the no-static gate (#100) at error on non-hook logic files', () => {
-    const nrs = rulesFor(LOGIC_TS)['no-restricted-syntax'];
+    const nrs = rulesFor(LOGIC_TS)['eslint-js/no-restricted-syntax'];
     expect(severityOf(nrs)).toBe(2);
     expect(jsonOf(nrs)).toContain('PropertyDefinition[static=true]');
     expect(jsonOf(nrs)).toContain('MethodDefinition[static=true]');
   });
 
   it('keeps hooks EXEMPT from the no-static gate (issue #100 override for use-*)', () => {
-    const nrs = rulesFor(HOOK_TS)['no-restricted-syntax'];
+    const nrs = rulesFor(HOOK_TS)['eslint-js/no-restricted-syntax'];
     // The gate itself stays active on hooks (data-testid / type-purity)...
     expect(severityOf(nrs)).toBe(2);
     // ...but the static/free-function selectors must NOT apply — hooks are functions by design.
@@ -228,16 +204,16 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
   });
 
   it('keeps the data-testid ban (issue #90) at error on components and logic files', () => {
-    const componentNrs = rulesFor(COMPONENT_TSX)['no-restricted-syntax'];
+    const componentNrs = rulesFor(COMPONENT_TSX)['eslint-js/no-restricted-syntax'];
     expect(severityOf(componentNrs)).toBe(2);
     expect(jsonOf(componentNrs)).toContain("JSXAttribute[name.name='data-testid']");
-    expect(jsonOf(rulesFor(LOGIC_TS)['no-restricted-syntax'])).toContain(
+    expect(jsonOf(rulesFor(LOGIC_TS)['eslint-js/no-restricted-syntax'])).toContain(
       "JSXAttribute[name.name='data-testid']"
     );
   });
 
   it('pins the class-naming gate (issue #129) at error on logic files and off hooks', () => {
-    const logicNrs = rulesFor(LOGIC_TS)['no-restricted-syntax'];
+    const logicNrs = rulesFor(LOGIC_TS)['eslint-js/no-restricted-syntax'];
     expect(severityOf(logicNrs)).toBe(2);
     expect(jsonOf(logicNrs)).toContain(
       'ClassDeclaration[id.name=/^(?:Service|AppService|MyService)$/]'
@@ -246,13 +222,13 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     expect(jsonOf(logicNrs)).toContain(
       '(?:Manager|Helper|Util|Utils|Data|Info|Common|Misc|Stuff|Wrapper|Object)$/'
     );
-    expect(jsonOf(rulesFor(HOOK_TS)['no-restricted-syntax'])).not.toContain('AppService');
+    expect(jsonOf(rulesFor(HOOK_TS)['eslint-js/no-restricted-syntax'])).not.toContain('AppService');
   });
 
   it.each([LOCALE_FORMATTER_TS, ENV_TS])(
     'keeps all four class-naming selectors (issue #129) on %s, whose block re-lists the #100 gate',
     (file) => {
-      const nrs = anyRulesFor(file)['no-restricted-syntax'];
+      const nrs = rulesFor(file)['eslint-js/no-restricted-syntax'];
       const entries = Array.isArray(nrs) ? nrs.slice(1) : [];
       const policyEntries = classNamingPolicy.classNamingSelectors();
       expect(severityOf(nrs)).toBe(2);
@@ -264,7 +240,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
   );
 
   it('keeps the type-only-file purity gate (issue #88) at error on files under types/', () => {
-    const nrs = rulesFor(TYPE_ONLY_TS)['no-restricted-syntax'];
+    const nrs = rulesFor(TYPE_ONLY_TS)['eslint-js/no-restricted-syntax'];
     expect(severityOf(nrs)).toBe(2);
     expect(jsonOf(nrs)).toContain('VariableDeclaration:not([declare=true])');
   });
@@ -280,7 +256,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
       ROUTE_SHELL_TSX,
       BASE_SRC_JS,
     ].forEach((file) => {
-      const nrs = anyRulesFor(file)['no-restricted-syntax'];
+      const nrs = rulesFor(file)['eslint-js/no-restricted-syntax'];
       expect(severityOf(nrs)).toBe(2);
       TB_CODE_FRAGMENTS.forEach((fragment) => {
         expect(hasSelectorContaining(nrs, fragment)).toBe(true);
@@ -290,7 +266,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
       });
     });
 
-    const typeFileNrs = rulesFor(TYPE_ONLY_TS)['no-restricted-syntax'];
+    const typeFileNrs = rulesFor(TYPE_ONLY_TS)['eslint-js/no-restricted-syntax'];
     expect(severityOf(typeFileNrs)).toBe(2);
     TB_TYPE_FILE_FRAGMENTS.forEach((fragment) => {
       expect(hasSelectorContaining(typeFileNrs, fragment)).toBe(true);
@@ -300,21 +276,18 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
 
   it('pins consistent-type-definitions (TB-1) at error with the interface style on src', () => {
     [LOGIC_TS, COMPONENT_TSX, TYPE_ONLY_TS, HOOK_TS].forEach((file) => {
-      expect(rulesFor(file)['@typescript-eslint/consistent-type-definitions']).toEqual([
-        2,
-        'interface',
-      ]);
+      expect(rulesFor(file)['typescript/consistent-type-definitions']).toEqual([2, 'interface']);
     });
   });
 
-  it('keeps eslint-comments/no-use and max-len pinned on logic files', () => {
+  it('keeps the suppression-directive ban and max-len pinned on logic files', () => {
     const rules = rulesFor(LOGIC_TS);
-    expect(severityOf(rules['eslint-comments/no-use'])).toBe(2);
-    expect(rules['max-len']).toEqual([2, { code: 100 }]);
+    expect(severityOf(rules['local/no-suppression-directives'])).toBe(2);
+    expect(rules['eslint-js/max-len']).toEqual([2, { code: 100 }]);
   });
 
   it('pins the Suspense-fallback gate (issue #116) at error on components', () => {
-    const nrs = rulesFor(COMPONENT_TSX)['no-restricted-syntax'];
+    const nrs = rulesFor(COMPONENT_TSX)['eslint-js/no-restricted-syntax'];
     expect(severityOf(nrs)).toBe(2);
     expect(hasSelectorContaining(nrs, 'JSXAttribute[name.name="fallback"]')).toBe(true);
     expect(hasSelectorContaining(nrs, 'Identifier[name="undefined"]')).toBe(true);
@@ -326,7 +299,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     const factory = 'ImportSpecifier[imported.name=/^create(Browser|Hash|Memory)Router$/]';
     const namespace = 'ImportDeclaration[source.value="react-router"] > ImportNamespaceSpecifier';
     [COMPONENT_TSX, LOGIC_TS, HOOK_TS].forEach((file) => {
-      const nrs = rulesFor(file)['no-restricted-syntax'];
+      const nrs = rulesFor(file)['eslint-js/no-restricted-syntax'];
       expect(severityOf(nrs)).toBe(2);
       expect(hasSelectorContaining(nrs, factory)).toBe(true);
       expect(hasSelectorContaining(nrs, namespace)).toBe(true);
@@ -337,7 +310,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     const zustand = 'source.value=/^zustand(\\/|$)/';
     const bridge = 'ImportSpecifier[imported.name="useSyncExternalStore"]';
     [COMPONENT_TSX, LOGIC_TS, HOOK_TS].forEach((file) => {
-      const nrs = rulesFor(file)['no-restricted-syntax'];
+      const nrs = rulesFor(file)['eslint-js/no-restricted-syntax'];
       expect(severityOf(nrs)).toBe(2);
       expect(hasSelectorContaining(nrs, zustand)).toBe(false);
       expect(hasSelectorContaining(nrs, bridge)).toBe(true);
@@ -348,10 +321,12 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     // The shape gate lives only in the `src/routes/**/*.tsx` blocks (its must-fail and must-pass
     // fixtures resolve those paths); a component or logic file never builds a route object.
     const shape = ':has(> Property[key.name="element"])';
-    expect(hasSelectorContaining(rulesFor(COMPONENT_TSX)['no-restricted-syntax'], shape)).toBe(
+    expect(
+      hasSelectorContaining(rulesFor(COMPONENT_TSX)['eslint-js/no-restricted-syntax'], shape)
+    ).toBe(false);
+    expect(hasSelectorContaining(rulesFor(LOGIC_TS)['eslint-js/no-restricted-syntax'], shape)).toBe(
       false
     );
-    expect(hasSelectorContaining(rulesFor(LOGIC_TS)['no-restricted-syntax'], shape)).toBe(false);
   });
 
   it('pins the Playwright liveness gates (issues #167, #118, #144) at error on spec files', () => {
@@ -365,32 +340,30 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
     expect(severityOf(rules['playwright/no-wait-for-timeout'])).toBe(2);
   });
 
-  it('pins the sonarjs bug-pattern gate (issue #136) at error on src and off tests', () => {
-    // A representative slice; the full adopted set, its exclusions and a must-fail fixture per
-    // rule are pinned by tests/unit/tooling/sonarjs-gate.test.ts.
+  it('pins the bug-pattern gate (issue #136) at error on src and off tests', () => {
+    // A representative slice; the full adopted set and a must-fail fixture per rule are pinned by
+    // tests/unit/tooling/bug-pattern-gate.test.ts.
     const pinned = [
-      'sonarjs/no-identical-conditions',
-      'sonarjs/no-identical-expressions',
-      'sonarjs/no-all-duplicated-branches',
-      'sonarjs/no-ignored-return',
-      'sonarjs/jsx-no-leaked-render',
+      'no-dupe-else-if',
+      'oxc/const-comparisons',
+      'local/no-all-duplicated-branches',
+      'local/no-ignored-return',
+      'react-js/jsx-no-leaked-render',
     ];
     [LOGIC_TS, COMPONENT_TSX, HOOK_TS].forEach((file) => {
       const rules = rulesFor(file);
       pinned.forEach((rule) => expect(severityOf(rules[rule])).toBe(2));
-      // The recommended preset is deliberately not spread: complexity belongs to
-      // rust-code-analysis (`make lint-metrics`), duplication to jscpd (`make lint-dup`).
-      expect(rules['sonarjs/cognitive-complexity']).toBeUndefined();
-      expect(rules['sonarjs/no-duplicate-string']).toBeUndefined();
     });
-    expect(rulesFor(PLAYWRIGHT_SPEC)['sonarjs/no-identical-conditions']).toBeUndefined();
+    expect(rulesFor(PLAYWRIGHT_SPEC)['local/no-all-duplicated-branches']).toBeUndefined();
   });
 
   it('keeps the module/feature public-API import boundary (issue #107) pinned', () => {
     // The module deep-import ban resolves onto cross-boundary logic files (services) and
     // type files, guarding the module public-API contract for ESLint's half of the gate.
-    expect(jsonOf(rulesFor(LOGIC_TS)['no-restricted-imports'])).toContain('@/modules/*/*');
-    expect(severityOf(rulesFor(LOGIC_TS)['no-restricted-imports'])).toBe(2);
+    expect(jsonOf(rulesFor(LOGIC_TS)['eslint-js/no-restricted-imports'])).toContain(
+      '@/modules/*/*'
+    );
+    expect(severityOf(rulesFor(LOGIC_TS)['eslint-js/no-restricted-imports'])).toBe(2);
   });
 
   it('bans the ui-toolkit root barrel, styles.css, colour theme and theme default (#250)', () => {
@@ -466,7 +439,7 @@ describe('eslint.config.mjs policy integrity (issue #165)', () => {
   });
 });
 
-describe('ESLint coverage of repository tooling', () => {
+describe('Oxlint coverage of repository tooling', () => {
   const LINTED_EXTENSION = /\.(?:[cm]?js|tsx?)$/;
   const toolingFiles = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -494,42 +467,11 @@ describe('ESLint coverage of repository tooling', () => {
     'no-unsanitized/property',
     'security/detect-unsafe-regex',
   ];
-  const probeScript = `
-    import { ESLint } from 'eslint';
-    import { readFileSync } from 'node:fs';
-    const eslint = new ESLint({ cwd: process.cwd() });
-    const { files, rules } = JSON.parse(readFileSync(0, 'utf8'));
-    const result = {};
-    for (const file of files) {
-      const ignored = await eslint.isPathIgnored(file);
-      const config = ignored ? null : await eslint.calculateConfigForFile(file);
-      result[file] = {
-        ignored,
-        severities: Object.fromEntries(
-          rules.map((rule) => {
-            const entry = config ? config.rules[rule] : undefined;
-            return [rule, Array.isArray(entry) ? entry[0] : (entry ?? null)];
-          })
-        ),
-      };
-    }
-    process.stdout.write(JSON.stringify(result));
-  `;
-  const resolved: Record<string, { ignored: boolean; severities: Record<string, unknown> }> =
-    JSON.parse(
-      execFileSync('node', ['--input-type=module', '-e', probeScript], {
-        encoding: 'utf8',
-        input: JSON.stringify({
-          files: [...scripts, ...storybook],
-          rules: [...SINK_RULES, ...RUNTIME_RULES],
-        }),
-        maxBuffer: 1024 * 1024 * 16,
-      })
-    );
-  const probe = (file: string): { ignored: boolean; severities: Record<string, unknown> } => {
+  const resolved = resolveOxlint([...scripts, ...storybook]);
+  const probe = (file: string): OxlintResolution => {
     const entry = resolved[file];
     if (!entry) {
-      throw new Error(`No ESLint probe result for ${file}`);
+      throw new Error(`No Oxlint probe result for ${file}`);
     }
     return entry;
   };
@@ -555,7 +497,7 @@ describe('ESLint coverage of repository tooling', () => {
 
   it('bans code-execution sinks in every script', () => {
     const gaps = scripts.flatMap((file) =>
-      SINK_RULES.filter((rule) => probe(file).severities[rule] !== 2).map(
+      SINK_RULES.filter((rule) => severityOf(probe(file).rules[rule]) !== 2).map(
         (rule) => `${file} ${rule}`
       )
     );
@@ -564,7 +506,7 @@ describe('ESLint coverage of repository tooling', () => {
 
   it('applies the unsanitized-sink and ReDoS rules to every script the runtime image runs', () => {
     const gaps = RUNTIME_IMAGE_SCRIPTS.flatMap((file) =>
-      RUNTIME_RULES.filter((rule) => probe(file).severities[rule] !== 2).map(
+      RUNTIME_RULES.filter((rule) => severityOf(probe(file).rules[rule]) !== 2).map(
         (rule) => `${file} ${rule}`
       )
     );

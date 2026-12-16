@@ -3,8 +3,8 @@
  * named type, never an anonymous object, tuple, bare array, catch-all or inline derivation.
  *
  * This module is the SINGLE SOURCE OF TRUTH for the two `no-restricted-syntax` selector arrays.
- * `eslint.config.mjs` spreads them into every `src` block that sets the rule, and
- * `scripts/ci/eslint-gate-fixtures.mjs` derives the fixture selector strings from it, so the
+ * `oxlint.config.mts` spreads them into every `src` block that sets the rule, and
+ * `scripts/ci/oxlint-gate-fixtures.mjs` derives the fixture selector strings from it, so the
  * gate the build runs and the strings the rot guard pins cannot drift apart.
  *
  * The gate is syntactic. It reads declared annotations at the signature positions of code files

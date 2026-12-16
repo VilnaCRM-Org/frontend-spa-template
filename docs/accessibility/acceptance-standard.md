@@ -11,13 +11,13 @@ automatically and are part of the definition of done below.
 
 ## What is enforced
 
-| Layer          | Tool                     | Check                              |
-| -------------- | ------------------------ | ---------------------------------- |
-| Static JSX     | `eslint-plugin-jsx-a11y` | `make lint-eslint`                 |
-| Component      | `jest-axe`               | `make test-a11y-unit`              |
-| Route          | `@axe-core/playwright`   | `make test-a11y-e2e`               |
-| Keyboard       | Playwright               | `make test-a11y-e2e`               |
-| Category score | Lighthouse               | `performance testing`, second line |
+| Layer          | Tool                   | Check                              |
+| -------------- | ---------------------- | ---------------------------------- |
+| Static JSX     | Oxlint `jsx-a11y`      | `make lint-oxlint`                 |
+| Component      | `jest-axe`             | `make test-a11y-unit`              |
+| Route          | `@axe-core/playwright` | `make test-a11y-e2e`               |
+| Keyboard       | Playwright             | `make test-a11y-e2e`               |
+| Category score | Lighthouse             | `performance testing`, second line |
 
 The component lane calls [`expectNoA11yViolations`][component-helper] over the `UI*` components
 and pages listed in [`tests/unit/a11y/`][unit] and also runs inside `make test-unit-all`. The

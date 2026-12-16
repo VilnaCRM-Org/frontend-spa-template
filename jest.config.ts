@@ -31,8 +31,24 @@ const setupFiles: string[] = isIntegration
   ? ['<rootDir>/tests/integration/setup.ts']
   : ['<rootDir>/jest.setup.ts'];
 
+const swcJest = (tsx: boolean): [string, Record<string, unknown>] => [
+  '@swc/jest',
+  {
+    jsc: {
+      target: 'es2022',
+      parser: { syntax: 'typescript', tsx, decorators: true },
+      transform: {
+        legacyDecorator: true,
+        decoratorMetadata: true,
+        useDefineForClassFields: false,
+        react: { runtime: 'automatic' },
+      },
+    },
+    module: { type: 'commonjs' },
+  },
+];
+
 const config: Config = {
-  preset: 'ts-jest',
   clearMocks: true,
   workerIdleMemoryLimit: '1500MB',
   collectCoverage: true,
@@ -58,10 +74,10 @@ const config: Config = {
   testEnvironment,
   testEnvironmentOptions: { customExportConditions: [''] },
   testMatch,
-  extensionsToTreatAsEsm: ['.mts'],
   transform: {
-    '^.+\\.(ts|tsx)$': 'ts-jest',
-    '^.+\\.(mts)$': ['ts-jest', { useESM: true }],
+    '^.+\\.ts$': swcJest(false),
+    '^.+\\.tsx$': swcJest(true),
+    '/node_modules/oxc-parser/.+\\.js$': swcJest(false),
     '^.+\\.(js|mjs)$': [
       'babel-jest',
       {
@@ -86,7 +102,7 @@ const config: Config = {
       '@faker-js/|msw/|@msw/|@mswjs/|@bundled-es-modules/|until-async/|rettime/|',
       'outvariant/|strict-event-emitter/|headers-polyfill/|is-node-process/|@open-draft/|',
       '@vilnacrm/ui-toolkit/|uuid/|react-router/|@remix-run/route-pattern/|cookie-es/|',
-      'cookie/|set-cookie-parser/|tough-cookie/',
+      'cookie/|set-cookie-parser/|tough-cookie/|oxc-parser/',
       ')',
     ].join(''),
     '\\.pnp\\.[^\\/]+$',

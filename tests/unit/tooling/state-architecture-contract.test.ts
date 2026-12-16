@@ -120,11 +120,11 @@ describe('frontend state architecture contract (issues #110, #334, ADR-002)', ()
 
   it('names the gates in the guide so a reader can map a failure to its rule', () => {
     const guide = readFile(GUIDE);
-    const eslintConfig = readFile('eslint.config.mjs');
+    const oxlintConfig = readFile('oxlint.config.mts');
     const depcruise = readFile('.dependency-cruiser.js');
 
     expect(guide).toContain('clientStateSelectors');
-    expect(eslintConfig).toContain('const clientStateSelectors = [');
+    expect(oxlintConfig).toContain('const clientStateSelectors = [');
     expect(guide).toContain('no-shared-ui-to-http-client');
     expect(depcruise).toContain("name: 'no-shared-ui-to-http-client'");
   });

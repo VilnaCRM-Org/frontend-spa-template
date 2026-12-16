@@ -35,7 +35,7 @@ export default function RouteErrorFallback({ landmark }: RouteErrorProps): JSX.E
   const recovery = recoveryStrategyDetector.classify(routeError);
   const { pathname, search, hash, state, key } = location;
   const reset = useCallback((): void => {
-    navigate({ pathname, search, hash }, { replace: true, state });
+    void navigate({ pathname, search, hash }, { replace: true, state });
   }, [navigate, pathname, search, hash, state]);
 
   useEffect(() => scheduleFocusCheck);
