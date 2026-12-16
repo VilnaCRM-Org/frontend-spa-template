@@ -143,7 +143,7 @@ const S = {
     'ObjectPattern > Property:matches([key.name="useSyncExternalStore"], ' +
     '[key.value="useSyncExternalStore"])',
   // issue #332 (TB-1) — BUILT by config/typed-boundary-policy.js like the #129 and #130
-  // selectors; tests/unit/config/eslint-policy.test.ts pins their wiring per block.
+  // selectors; tests/unit/config/oxlint-policy.test.ts pins their wiring per block.
   tbObject: TB_CODE[0],
   tbTuple: TB_CODE[1],
   tbArray: TB_CODE[2],

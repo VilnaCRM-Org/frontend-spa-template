@@ -46,7 +46,7 @@ on the old compiler API instead of hiding it. It is implemented by:
 - `@swc/jest` in `jest.config.ts` in place of `ts-jest`, with `jest.config.ts` and `plopfile.ts`
   loaded by Node's own type stripping, so neither `ts-node` nor `tsx` is needed;
 - `oxc-parser` in the tests and in `scripts/ci/mutation-scope.mjs`, which parsed source with the
-  TypeScript compiler. Both versions count the same 2144 scored mutants in 193 files;
+  TypeScript compiler. Both parsers count the same scored mutants for the same source;
 - Stryker without `@stryker-mutator/typescript-checker`, and with a `tsconfigFile` that does not
   exist, so its core skips a rewrite step that calls the removed API;
 - Node 26 in `.nvmrc`, `engines.node` and the Node base images.
@@ -59,8 +59,15 @@ on the old compiler API instead of hiding it. It is implemented by:
 
 ## Negative Consequences
 
-- The change must not merge on a release candidate. Once 7.1 is stable, `package.json` moves to
-  `^7.1`, `bun.lock` is regenerated, the checks run again and this record is updated.
+- The compiler package is a release candidate. This is accepted because `dependency-cruiser` does not
+  support 7.0, the pin is exact, every check passes on it, and it is a development dependency that
+  never reaches the browser. Once 7.1 is stable, a separate change moves `package.json` to `^7.1`,
+  regenerates `bun.lock` and updates this record.
+- `eslint-plugin-storybook` and `eslint-plugin-testing-library` pull in `@typescript-eslint` packages
+  whose peer range ends below TypeScript 6.1. `make lint-oxlint` runs their rules without errors, but
+  the mismatch stays until those plugins drop the dependency.
+- The Playwright image brings its own Node, so the browser tests do not run on the Node version in
+  `.nvmrc`. The application they test is built and served by the Node 26 images.
 - Type-invalid mutants are scored. The removed checker reported them as `CompileError`, outside the
   denominator; now an assertion has to catch them, and the 100% floor stays.
 - SWC compiles each export to a getter, and Istanbul counts it as a statement. An export that no test
