@@ -4,10 +4,7 @@ import { Outlet } from 'react-router';
 
 import styles from './app-layout.styles';
 import footerLoader from './footer-loader';
-
-function FooterUnavailable(): null {
-  return null;
-}
+import FooterUnavailable from './footer-unavailable';
 
 const UIFooter = lazy<ComponentType>(() =>
   footerLoader.load().catch(() => ({ default: FooterUnavailable }))

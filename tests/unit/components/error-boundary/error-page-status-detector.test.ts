@@ -83,6 +83,10 @@ describe('ErrorPageStatusDetector', () => {
     it.each([
       ['an init without a status', { type: 'DataWithResponseInit', init: {} }],
       ['a non-numeric init status', { type: 'DataWithResponseInit', init: { status: '404' } }],
+      [
+        'a server-error init status sent as text',
+        { type: 'DataWithResponseInit', init: { status: '500' } },
+      ],
       ['a primitive init', { type: 'DataWithResponseInit', init: 404 }],
       ['a null init', { type: 'DataWithResponseInit', init: null }],
       ['a missing init', { type: 'DataWithResponseInit' }],

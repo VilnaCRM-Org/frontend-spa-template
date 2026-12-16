@@ -13,7 +13,8 @@ import oxlintConfig from '../../oxlint.config.mts';
 
 const SEVERITIES = { off: 0, allow: 0, warn: 1, error: 2, deny: 2 };
 
-const withoutLeadingDots = (value) => value.replace(/(^|\/)\.(?=[^./])/g, '$1dot-');
+const HIDDEN = '\uE000';
+const withoutLeadingDots = (value) => value.replace(/(^|\/)\.(?=[^./])/g, `$1${HIDDEN}`);
 
 const matches = (file, globs = []) =>
   globs.some((glob) => path.matchesGlob(withoutLeadingDots(file), withoutLeadingDots(glob)));

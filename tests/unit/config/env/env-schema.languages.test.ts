@@ -19,6 +19,12 @@ describe('EnvSchema language enums', () => {
     expect(EnvSchema.parse({ fallbackLanguage: language }).fallbackLanguage).toBe(language);
   });
 
+  it.each(['development', 'production', 'test'])('accepts %s as the node env', async (nodeEnv) => {
+    const { default: EnvSchema } = await import('@/config/env/env-schema');
+
+    expect(EnvSchema.parse({ nodeEnv }).nodeEnv).toBe(nodeEnv);
+  });
+
   it('accepts both language settings together', async () => {
     const { default: EnvSchema } = await import('@/config/env/env-schema');
 

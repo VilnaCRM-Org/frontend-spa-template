@@ -30,6 +30,7 @@ const rules = {
   'local/no-ignored-return': 'error',
   'local/no-misleading-array-reverse': 'error',
   'local/no-redundant-assignments': 'error',
+  'local/no-try-promise': 'error',
   'local/no-unused-collection': 'error',
   'local/reduce-initial-value': 'error',
   // React

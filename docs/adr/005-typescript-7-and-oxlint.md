@@ -36,7 +36,8 @@ the gates those tools carried?
 Chosen option: **"Replace the blocking tools with native ones"**, because it removes the dependency
 on the old compiler API instead of hiding it. It is implemented by:
 
-- `typescript` 7.1 with `oxlint` and `oxlint-tsgolint`, configured in `oxlint.config.mts` and run by
+- `typescript` 7.1, pinned to the `7.1.1-rc` release candidate until 7.1 is stable, with `oxlint`
+  and `oxlint-tsgolint`, configured in `oxlint.config.mts` and run by
   `make lint-oxlint`;
 - `config/bug-pattern-rules.js` in place of `eslint-plugin-sonarjs`: a native rule where one covers
   the pattern, otherwise a port in `config/oxlint-plugin/`, each with fixtures checked by
@@ -57,6 +58,8 @@ on the old compiler API instead of hiding it. It is implemented by:
 
 ## Negative Consequences
 
+- The change must not merge on a release candidate. Once 7.1 is stable, `package.json` moves to
+  `^7.1`, `bun.lock` is regenerated, the checks run again and this record is updated.
 - Type-invalid mutants are scored. The removed checker reported them as `CompileError`, outside the
   denominator; now an assertion has to catch them, and the 100% floor stays.
 - SWC compiles each export to a getter, and Istanbul counts it as a statement. An export that no test

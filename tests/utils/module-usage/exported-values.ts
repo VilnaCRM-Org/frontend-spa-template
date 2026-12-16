@@ -19,7 +19,14 @@ const declaredNames = (declaration: ExportNamedDeclaration['declaration']): stri
 };
 
 const statementExports = (statement: Program['body'][number]): string[] => {
-  if (statement.type === 'ExportDefaultDeclaration') return ['default'];
+  if (statement.type === 'ExportDefaultDeclaration' || statement.type === 'TSExportAssignment') {
+    return ['default'];
+  }
+  if (statement.type === 'ExportAllDeclaration') {
+    return statement.exported && statement.exportKind !== 'type'
+      ? [moduleExportName(statement.exported)]
+      : [];
+  }
   if (statement.type !== 'ExportNamedDeclaration' || statement.exportKind === 'type') return [];
   const reExported = statement.specifiers
     .filter(({ exportKind }) => exportKind !== 'type')

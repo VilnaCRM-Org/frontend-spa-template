@@ -335,7 +335,7 @@ const allowedTargetSpecifier = () =>
 /**
  * The `no-restricted-syntax` entries the Oxlint gate installs. Built here rather than in
  * `oxlint.config.mts` so `tests/unit/tooling/di-collaborator-gate.test.ts` can feed the EXACT
- * selector strings Oxlint consumes through a real `Linter` — a selector that stops parsing or
+ * selector strings Oxlint consumes through the real binary — a selector that stops parsing or
  * stops matching then fails the test suite instead of only surfacing in CI.
  */
 const collaboratorSelectors = () => {

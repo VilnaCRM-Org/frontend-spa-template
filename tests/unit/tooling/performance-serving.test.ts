@@ -42,6 +42,9 @@ const chunkLoaderNamesIn = (declaration: Statement | Declaration | null): string
     : [];
 
 const chunkLoadersInStatement = (statement: Statement): string[] => {
+  if (statement.type === 'TSExportAssignment') {
+    return constructsChunkRetryLoader(statement.expression) ? ['default'] : [];
+  }
   if (statement.type === 'ExportDefaultDeclaration') {
     return constructsChunkRetryLoader(statement.declaration as Expression) ? ['default'] : [];
   }
@@ -342,5 +345,8 @@ describe('performance serving config', () => {
       'cast',
       'default',
     ]);
+    expect(
+      moduleLevelChunkLoadersOf("export = new ChunkRetryLoader(() => import('./h'));")
+    ).toEqual(['default']);
   });
 });

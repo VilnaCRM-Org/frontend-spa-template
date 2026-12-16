@@ -17,6 +17,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'src/routes/routes.tsx': 'router construction; the pages it routes to have stories',
   'src/routes/route-composer.tsx': 'route tree builder; renders no UI of its own',
   'src/routes/route-mapper.tsx': 'maps route contracts to lazy elements; renders no UI',
+  'src/components/layouts/footer-unavailable.tsx': 'renders nothing, by design',
   'src/components/render-with-theme.tsx': 'helper function, not a component',
 };
 

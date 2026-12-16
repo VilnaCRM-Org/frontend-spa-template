@@ -16,7 +16,10 @@ const createInner = (load: jest.Mock): ChunkRetryLoader<Page> => ({ load }) as n
 
 const isPending = async (promise: Promise<unknown>): Promise<boolean> => {
   const sentinel = Symbol('pending');
-  return (await Promise.race([promise, Promise.resolve(sentinel)])) === sentinel;
+  const nextTask = new Promise((resolve) => {
+    setTimeout(() => resolve(sentinel), 0);
+  });
+  return (await Promise.race([promise, nextTask])) === sentinel;
 };
 
 describe('ReloadingChunkLoader', () => {

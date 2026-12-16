@@ -2,6 +2,7 @@ import { defineProblem } from './rule.mjs';
 
 const GROUPS = [
   'signature',
+  'call signature',
   'field',
   'static block',
   'constructor',
@@ -20,15 +21,21 @@ const METHOD_GROUPS = {
   method: 'method',
 };
 
+const SIGNATURE_GROUPS = {
+  TSIndexSignature: 'signature',
+  TSCallSignatureDeclaration: 'call signature',
+  TSConstructSignatureDeclaration: 'constructor',
+};
+
 const isFunctionField = (node) =>
   node.type === 'PropertyDefinition' &&
   ['ArrowFunctionExpression', 'FunctionExpression'].includes(node.value?.type);
 
 const groupOf = (node) => {
-  if (node.type === 'TSIndexSignature') return 'signature';
+  if (SIGNATURE_GROUPS[node.type]) return SIGNATURE_GROUPS[node.type];
   if (node.type === 'StaticBlock') return 'static block';
   if (/AccessorProperty$/.test(node.type)) return 'accessor';
-  if (/MethodDefinition$/.test(node.type)) return METHOD_GROUPS[node.kind];
+  if (/Method(?:Definition|Signature)$/.test(node.type)) return METHOD_GROUPS[node.kind];
   return isFunctionField(node) ? 'method' : 'field';
 };
 
@@ -43,7 +50,7 @@ const accessOf = (node) =>
 
 const describe = (node) => {
   const group = groupOf(node);
-  if (['signature', 'static block'].includes(group))
+  if (['signature', 'call signature', 'static block'].includes(group))
     return { rank: [GROUPS.indexOf(group), 0, 0], label: group };
   const scope = group === 'constructor' ? 'instance' : scopeOf(node);
   const access = accessOf(node);
@@ -58,23 +65,37 @@ const compare = (left, right) => {
   return index === -1 ? 0 : left.rank[index] - right.rank[index];
 };
 
-const isOverload = (node) => node.value?.type === 'TSEmptyBodyFunctionExpression';
+const isOverload = (node) =>
+  node.type === 'MethodDefinition' && node.value.type === 'TSEmptyBodyFunctionExpression';
 
-export default defineProblem('Class members follow one declaration order.', (context) => ({
-  ClassBody(body) {
+const firstOfEachName = (members) => {
+  const names = new Set();
+  return members.filter((node) => {
+    const name = node.type === 'TSMethodSignature' ? node.key.name : undefined;
+    const isRepeated = name !== undefined && names.has(name);
+    names.add(name);
+    return !isRepeated;
+  });
+};
+
+export default defineProblem('Type members follow one declaration order.', (context) => {
+  const check = (members) => {
     let highest = null;
-    body.body
-      .filter((node) => !isOverload(node))
-      .forEach((node) => {
-        const member = describe(node);
-        if (highest && compare(member, highest) < 0) {
-          context.report({
-            node,
-            message: `A ${member.label} must be declared before every ${highest.label}.`,
-          });
-          return;
-        }
-        highest = member;
-      });
-  },
-}));
+    members.forEach((node) => {
+      const member = describe(node);
+      if (highest && compare(member, highest) < 0) {
+        context.report({
+          node,
+          message: `A ${member.label} must be declared before every ${highest.label}.`,
+        });
+        return;
+      }
+      highest = member;
+    });
+  };
+  return {
+    ClassBody: ({ body }) => check(body.filter((node) => !isOverload(node))),
+    TSInterfaceBody: ({ body }) => check(firstOfEachName(body)),
+    TSTypeLiteral: ({ members }) => check(firstOfEachName(members)),
+  };
+});

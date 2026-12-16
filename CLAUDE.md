@@ -391,7 +391,7 @@ array (`route-fallback/index.tsx`, `ui-async-section/index.tsx`, `use-focus-on-m
 `["Stryker was here"]`, and React compares deps element-wise with `Object.is`, so a constant
 one-element array is equal on every render and the effect or memo fires exactly as it does with
 `[]`. Hoisting the literal to a named constant would remove the mutant, but
-`react-hooks/exhaustive-deps` (an `error` here, issue #164) rejects a deps argument that is not an
+`react/exhaustive-deps` (an `error` here, issue #164) rejects a deps argument that is not an
 array literal, so there is nothing left to change. Adding another needs the same standard of
 proof, and a non-empty array needs the stability argument spelled out, not assumed.
 
@@ -968,7 +968,7 @@ The convention gates in `oxlint.config.mts` encode policy, not style, so their *
 itself tested — a config-level rule deletion or severity downgrade carries no inline suppression
 directive and would otherwise pass every existing check:
 
-- **`react-hooks/exhaustive-deps` and `no-await-in-loop` are `error`** (issue #164), not `warn`
+- **`react/exhaustive-deps` and `no-await-in-loop` are `error`** (issue #164), not `warn`
   — only `--max-warnings=0` fails on a warning, and an editor hides it. Because
   `local/no-suppression-directives` bans all disable directives, an intentional mount-only
   effect must be **restructured** (refs / stored-callback pattern), never suppressed.
@@ -1439,10 +1439,10 @@ suppressing the finding.
 
 [`config/bug-pattern-rules.js`](config/bug-pattern-rules.js) adds a curated set of
 **bug-pattern** rules to `src/**/*.{ts,tsx}` — same scope and same `make lint` → `lint-oxlint`
-path as the #173 block, all at `error` (a `warn` never fails the lint run, the issue-#164
-lesson). Each rule flags code that does not do what it says; none of them fires on `src/` today,
-so the set is a regression guard, not a backlog. The set replaced `eslint-plugin-sonarjs`, whose
-rules need the compiler API TypeScript 7 removed: a native Oxlint rule where one covers the
+path as the #173 block, all at `error` (a `warn` fails only through `--max-warnings=0`, the
+issue-#164 lesson). Each rule flags code that does not do what it says; none of them fires on `src/`
+today, so the set is a regression guard, not a backlog. The set replaced `eslint-plugin-sonarjs`,
+whose rules need the compiler API TypeScript 7 removed: a native Oxlint rule where one covers the
 pattern, otherwise a port in [`config/oxlint-plugin/`](config/oxlint-plugin/) (`local/…`).
 
 - **Conditions and branches:** `no-constant-binary-expression`, `no-dupe-else-if`,
@@ -1455,7 +1455,8 @@ pattern, otherwise a port in [`config/oxlint-plugin/`](config/oxlint-plugin/) (`
   `typescript/no-confusing-void-expression`, `typescript/no-floating-promises`,
   `local/no-collection-size-mischeck`, `local/no-element-overwrite`,
   `local/no-empty-collection`, `local/no-ignored-return`, `local/no-misleading-array-reverse`,
-  `local/no-redundant-assignments`, `local/no-unused-collection`, `local/reduce-initial-value`.
+  `local/no-redundant-assignments`, `local/no-try-promise`, `local/no-unused-collection`,
+  `local/reduce-initial-value`.
 - **React:** `react-js/jsx-no-leaked-render`, `react/set-state-in-render`,
   `local/no-useless-react-setstate`.
 - **Regex correctness** (not ReDoS, which #173 owns): `local/anchor-precedence`,
@@ -2274,13 +2275,14 @@ class FetchHttpsClient {} // services/https-client/fetch-https-client.ts
 the rule per file): an unnamed-class ban (`export default class {}`, `const x = class {}`),
 the banned-suffix denylist, the bare-`Service` ban, and the approved-suffix allowlist. They match
 `ClassDeclaration` and `ClassExpression` alike. The allowlist ships at
-`error` rather than the issue's proposed `warn` because a warning never fails `make lint-oxlint` (the
-issue-#164 lesson) — the calibration the warn tier was meant to buy was done here instead, by
-inventorying every class in scope; the only name that did not fit, `HttpErrorThrower`, was dead
-production code (nothing under `src/` imported it) and was deleted with its tests rather than
-given a suffix. Each selector has a must-fail fixture in `scripts/ci/oxlint-gate-fixtures.mjs`
-(the issue-#189 rot guard demands one), and the gate test runs the exact selectors through a real
-`Linter` against banned, bare, unsuffixed, abstract-`Base*`, and approved names.
+`error` rather than the issue's proposed `warn` because a warning fails only through
+`--max-warnings=0` (the issue-#164 lesson) — the calibration the warn tier was meant to buy was
+done here instead, by inventorying every class in scope; the only name that did not fit,
+`HttpErrorThrower`, was dead production code (nothing under `src/` imported it) and was deleted
+with its tests rather than given a suffix. Each selector has a must-fail fixture in
+`scripts/ci/oxlint-gate-fixtures.mjs` (the issue-#189 rot guard demands one), and the gate test
+runs the exact selectors through the real Oxlint binary against banned, bare, unsuffixed,
+abstract-`Base*`, and approved names.
 
 **Honest limitation.** This is a **naming** gate, not a **role-correctness** gate. It catches
 `SessionManager` and a bare `Service`; it cannot tell whether a class named `ExampleListMapper`

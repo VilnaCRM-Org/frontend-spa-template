@@ -32,7 +32,7 @@ const destructuredNames = (parent: Node): string[] => {
     return [ALL_NAMES];
   }
   return parent.id.properties.map((property) =>
-    property.type === 'Property' && property.key.type === 'Identifier'
+    property.type === 'Property' && !property.computed && property.key.type === 'Identifier'
       ? property.key.name
       : ALL_NAMES
   );

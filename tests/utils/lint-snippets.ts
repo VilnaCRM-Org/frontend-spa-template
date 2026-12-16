@@ -19,6 +19,10 @@ const runScript = (script: string, input: unknown): string =>
 export const lintSnippets = (snippets: readonly LintSnippet[]): LintMessage[][] =>
   JSON.parse(runScript('scripts/ci/oxlint-sandbox.mjs', { snippets }));
 
+export const lintFixtures = (
+  fixtures: readonly { file: string; code: string }[]
+): LintMessage[][] => JSON.parse(runScript('scripts/ci/oxlint-sandbox.mjs', { fixtures }));
+
 export const lintAll = (
   codes: readonly string[],
   selectors: LintSnippet['selectors']

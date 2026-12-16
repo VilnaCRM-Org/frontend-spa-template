@@ -6,9 +6,10 @@ const FILLERS = new Set(['push', 'unshift', 'add', 'set', 'splice']);
 
 const PURE_METHODS = [
   'trim|trimStart|trimEnd|toUpperCase|toLowerCase|padStart|padEnd|charAt|substring|replaceAll',
-  'slice|concat|split|join|map|filter|flat|flatMap|toSorted|toReversed|toSpliced|toFixed',
-  'includes|indexOf|lastIndexOf|startsWith|endsWith|some|every|findIndex',
+  'slice|concat|split|join|flat|toSorted|toReversed|toSpliced|toFixed',
+  'includes|indexOf|lastIndexOf|startsWith|endsWith',
 ].join('|');
+const CALLBACK_METHODS = 'map|filter|flatMap|some|every|findIndex';
 
 const isEmptyCollection = (init) =>
   (init?.type === 'ArrayExpression' && init.elements.length === 0) ||
@@ -52,11 +53,25 @@ const isDiscardedWrite = (reference) => {
   );
 };
 
+const isElementRead = (reference) => {
+  const { parent } = reference.identifier;
+  return (
+    parent.type === 'MemberExpression' &&
+    parent.object === reference.identifier &&
+    parent.computed &&
+    !isElementWrite(reference) &&
+    !['UpdateExpression', 'CallExpression'].includes(parent.parent.type)
+  );
+};
+
+const isIterated = (parent, identifier) =>
+  ['ForOfStatement', 'ForInStatement'].includes(parent.type) && parent.right === identifier;
+
 const isContentRead = (reference) => {
   const { parent } = reference.identifier;
   const member = calledMethod(reference);
   if (member) return !FILLERS.has(member.property.name);
-  return parent.type === 'ForOfStatement' && parent.right === reference.identifier;
+  return isElementRead(reference) || isIterated(parent, reference.identifier);
 };
 
 const collectionRule = (message, matches, isOffence) =>
@@ -70,39 +85,7 @@ const collectionRule = (message, matches, isOffence) =>
     },
   }));
 
-const ASSIGNS_ELEMENT = (statement) =>
-  statement.type === 'ExpressionStatement' &&
-  statement.expression.type === 'AssignmentExpression' &&
-  statement.expression.operator === '=' &&
-  statement.expression.left.type === 'MemberExpression';
-
-const OVERWRITE = 'This element is overwritten before its first value is read.';
-
-const noElementOverwrite = defineProblem(OVERWRITE, (context) => {
-  const { sourceCode } = context;
-  const overwrites = (first, second) => {
-    const target = sourceCode.getText(first.expression.left);
-    return (
-      target === sourceCode.getText(second.expression.left) &&
-      !sourceCode.getText(second.expression.right).includes(target)
-    );
-  };
-  const check = ({ body }) =>
-    body.slice(1).forEach((statement, index) => {
-      const previous = body[index];
-      if (
-        ASSIGNS_ELEMENT(previous) &&
-        ASSIGNS_ELEMENT(statement) &&
-        overwrites(previous, statement)
-      ) {
-        context.report({ node: statement, message: OVERWRITE });
-      }
-    });
-  return { Program: check, BlockStatement: check };
-});
-
 export default {
-  'no-element-overwrite': noElementOverwrite,
   'no-empty-collection': collectionRule(
     'This collection is always empty where it is read.',
     isEmptyCollection,
@@ -119,7 +102,10 @@ export default {
   ),
   'no-ignored-return': selectorRule(
     'This call only returns a value; use the result or remove the call.',
-    `ExpressionStatement > CallExpression[callee.property.name=/^(?:${PURE_METHODS})$/]`
+    [
+      `ExpressionStatement > CallExpression[callee.property.name=/^(?:${PURE_METHODS})$/]`,
+      `ExpressionStatement > CallExpression[callee.property.name=/^(?:${CALLBACK_METHODS})$/][arguments.0.type=/Function/]`,
+    ].join(', ')
   ),
   'no-misleading-array-reverse': selectorRule(
     'reverse() and sort() change the array in place; copy it or use toReversed()/toSorted().',

@@ -14,7 +14,8 @@ import errorFallbackStyles from './styles';
 
 const styles = errorFallbackStyles.build();
 
-const Container = styled('main')(styles.container);
+const MainContainer = styled('main')(styles.container);
+const RegionContainer = styled('section')(styles.container);
 const MessageBlock = styled('div')(styles.messageBlock);
 const Heading = styled('h1')(styles.heading);
 const Description = styled('p')(styles.description);
@@ -78,10 +79,10 @@ export default function ErrorFallback({
   const focusOnMount = useFocusOnMount<HTMLHeadingElement>();
   const headingId = useId();
   const isMain = landmark === 'main';
+  const Container = isMain ? MainContainer : RegionContainer;
 
   return (
     <Container
-      as={isMain ? 'main' : 'section'}
       aria-labelledby={isMain ? undefined : headingId}
       lang={i18n.resolvedLanguage ?? 'en'}
     >

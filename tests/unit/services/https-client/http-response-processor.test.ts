@@ -7,6 +7,7 @@ import HttpErrorResponseParser from '@/services/https-client/http-error-response
 import HttpResponseProcessor from '@/services/https-client/http-response-processor';
 import ResponseMessages from '@/services/https-client/response-messages';
 import securityEventCore from '@/services/security-events/security-event-core';
+import loadIsolated from '@tests/unit/utils/isolated-module';
 
 const passthrough = z.unknown();
 
@@ -39,6 +40,18 @@ describe('HttpResponseProcessor', () => {
 
     await expect(
       processor.process(createResponse(204, undefined, ''), passthrough)
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([204, 205, 304])('never reads the body of a %i response', async (status) => {
+    const { default: IsolatedProcessor } = await loadIsolated(
+      () => import('@/services/https-client/http-response-processor')
+    );
+    const parser = { assertOk: jest.fn().mockResolvedValue(undefined) };
+    const processor = new IsolatedProcessor(parser as never);
+
+    await expect(
+      processor.process(createResponse(status, { token: 'abc' }), passthrough)
     ).resolves.toBeUndefined();
   });
 

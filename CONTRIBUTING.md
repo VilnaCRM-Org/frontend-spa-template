@@ -918,8 +918,8 @@ Never bypass or weaken the gate.
 
 Every Jest setup file installs `jest-fail-on-console`, so a `console.error` or `console.warn`
 emitted while a test runs **fails that test** (`log` / `info` / `debug` are never gated). This
-catches the runtime warnings Oxlint cannot see — React `act()` warnings, missing list `key`s,
-invalid DOM nesting, i18next `missingKey` — which otherwise scroll past in a green log.
+catches runtime warnings Oxlint does not fully cover — React `act()` warnings, invalid DOM nesting,
+i18next `missingKey` — which otherwise scroll past in a green log.
 
 If your test legitimately drives a path the application logs on, spy on it **and assert it**,
 scoped to that single test:

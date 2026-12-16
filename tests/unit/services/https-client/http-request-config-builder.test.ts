@@ -33,6 +33,16 @@ describe('HttpRequestConfigBuilder', () => {
     expect(headers['X-Request-Id']).toBe('test-request-id');
   });
 
+  it('sends only its own headers when the caller gives none', () => {
+    const { headers } = builder.create('GET', undefined, undefined);
+
+    expect(Object.keys(headers as Record<string, string>).sort()).toEqual([
+      'Accept',
+      'X-Correlation-Id',
+      'X-Request-Id',
+    ]);
+  });
+
   it('overrides a caller-provided X-Request-Id with the generated correlation id', () => {
     const config = builder.create('GET', undefined, {
       items: [{ name: 'X-Request-Id', value: 'caller-id' }],

@@ -503,15 +503,110 @@ const FIXTURES = [
     fail: 'export const atLeast = (a: number, b: number): boolean => a === b || a > b;',
     pass: 'export const atLeast = (a: number, b: number): boolean => a >= b;',
   },
+  {
+    rule: 'local/no-duplicated-branches',
+    ext: 'ts',
+    fail: 'export function f(a: boolean, b: boolean, log: () => void): void {\n  if (a) log();\n  else if (b) log();\n}',
+    pass: 'export function f(a: boolean, b: boolean, c: boolean): number {\n  if (a) return 1;\n  else if (b) return 2;\n  else if (c) return 1;\n  return 3;\n}',
+  },
+  {
+    rule: 'local/no-gratuitous-expressions',
+    ext: 'ts',
+    fail: 'export const f = (ready: boolean, armed: boolean): number => (ready ? (ready && armed ? 1 : 2) : 3);',
+    pass: 'export function f(ready: boolean, list: boolean[]): number {\n  if (ready) {\n    for (const ready of list) if (ready) return 1;\n  }\n  return 2;\n}',
+  },
+  {
+    rule: 'local/no-gratuitous-expressions',
+    ext: 'ts',
+    fail: 'export function f(ready: boolean): number {\n  if (ready) return 1;\n  else if (!ready) return 2;\n  return 3;\n}',
+    pass: 'export function f(ready: boolean, armed: boolean): number {\n  if (ready && armed) return 1;\n  else if (ready) return 2;\n  return 3;\n}',
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[1] = 2;\n  list[0] = 3;\n}',
+    pass: 'export function f(list: number[], log: (n: number[]) => void): void {\n  list[0] = 1;\n  log(list);\n  list[0] = 3;\n}',
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: "export function f(seen: Map<string, number>): void {\n  seen.set('a', 1);\n  seen.set('a', 2);\n}",
+    pass: "export function f(seen: Map<string, number>): void {\n  seen.set('a', 1);\n  seen.set('b', 2);\n}",
+  },
+  {
+    rule: 'local/no-empty-collection',
+    ext: 'ts',
+    fail: 'export function f(): number | undefined {\n  const items: number[] = [];\n  return items[0];\n}',
+    pass: 'export function f(n: number): number | undefined {\n  const items: number[] = [];\n  items[0] = n;\n  return items[0];\n}',
+  },
+  {
+    rule: 'local/no-redundant-assignments',
+    ext: 'ts',
+    fail: 'export function f(busy: boolean): number {\n  let size = 1;\n  if (busy) size = 1;\n  return size;\n}',
+    pass: 'export function f(busy: boolean): RegExp {\n  let pattern = /a/g;\n  if (busy) pattern = /a/g;\n  return pattern;\n}',
+  },
+  {
+    rule: 'local/no-useless-react-setstate',
+    ext: 'tsx',
+    fail: "import * as React from 'react';\nexport function Counter() {\n  const [count, setCount] = React.useState(0);\n  return <button onClick={() => setCount(count)}>{count}</button>;\n}",
+    pass: 'const store = { useState: (n: number): [number, (n: number) => void] => [n, () => undefined] };\nexport function Counter() {\n  const [count, setCount] = store.useState(0);\n  return <button onClick={() => setCount(count)}>{count}</button>;\n}',
+  },
+  {
+    rule: 'local/anchor-precedence',
+    ext: 'ts',
+    fail: 'export const isKind = (s: string): boolean => /^draft|review/.test(s);',
+    pass: "export const trim = (s: string): string => s.replace(/^\\s+|\\s+$/g, '');",
+  },
+  {
+    rule: 'local/existing-groups',
+    ext: 'ts',
+    fail: "export const tag = (s: string): string => s.replace(/(a)/, '$23');",
+    pass: "export const tag = (s: string): string => s.replace(/(a)/, '$12');",
+  },
+  {
+    rule: 'local/empty-string-repetition',
+    ext: 'ts',
+    fail: 'export const isRun = (s: string): boolean => /^(?:a*|b)+$/.test(s);',
+    pass: 'export const isRun = (s: string): boolean => /^(a)(\\1){2,}$/.test(s);',
+  },
+  {
+    rule: 'local/no-try-promise',
+    ext: 'ts',
+    fail: 'export function f(load: () => Promise<void>, log: (e: unknown) => void): void {\n  try {\n    void load();\n  } catch (error) {\n    log(error);\n  }\n}',
+    pass: 'export async function f(load: () => Promise<void>, log: (e: unknown) => void): Promise<void> {\n  try {\n    await load();\n  } catch (error) {\n    log(error);\n  }\n}',
+  },
+  {
+    rule: 'local/no-element-overwrite',
+    ext: 'ts',
+    fail: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[0] = 2;\n}',
+    pass: 'export function f(list: number[]): void {\n  list[0] = 1;\n  list[0] = Math.max(...list);\n}',
+  },
+  {
+    rule: 'local/no-ignored-return',
+    ext: 'ts',
+    fail: 'export function f(list: number[]): void {\n  list.filter((n) => n > 1);\n}',
+    pass: 'export function f(mapper: { map: (a: object, b: object) => void }, a: object, b: object): void {\n  mapper.map(a, b);\n}',
+  },
+  {
+    rule: 'local/no-useless-react-setstate',
+    ext: 'tsx',
+    fail: "import { useState } from 'react';\nexport function Counter() {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => setCount(count)}>{count}</button>;\n}",
+    pass: "import { useState } from 'react';\nexport function Counter({ apply }: { apply: (n: number, set: (n: number) => void) => void }) {\n  const [count, setCount] = useState(0);\n  return <button onClick={() => apply(count, setCount)}>{count}</button>;\n}",
+  },
+  {
+    rule: 'local/no-empty-alternatives',
+    ext: 'ts',
+    fail: 'export const isB = (s: string): boolean => /(?=a|)b/.test(s);',
+    pass: 'export const isB = (s: string): boolean => /(?=a)b/.test(s);',
+  },
 ];
 
 const universe = Object.keys(bugPatternRules).sort();
 
 const severitiesOf = (file) => {
-  const { rules } = resolveOxlintConfig(file);
-  return Object.fromEntries(
-    universe.filter((name) => name in rules).map((name) => [name, rules[name][0]])
-  );
+  const { ignored, rules } = resolveOxlintConfig(file);
+  const severities = universe.filter((name) => name in rules).map((name) => [name, rules[name][0]]);
+  return { ignored, rules: Object.fromEntries(severities) };
 };
 
 const resolveScopes = (paths) =>

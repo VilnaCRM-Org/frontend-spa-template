@@ -22,28 +22,27 @@ const regexRule = (message, findOffence) =>
     },
   }));
 
-const isEdge = (element, kind) => element?.type === 'Assertion' && element.kind === kind;
+const isAnchor = (element) =>
+  element?.type === 'Assertion' && (element.kind === 'start' || element.kind === 'end');
+const startsAnchored = ({ elements }) => isAnchor(elements[0]);
+const endsAnchored = ({ elements }) => isAnchor(elements.at(-1));
 
 const hasLooseAnchor = ({ alternatives }) => {
   if (alternatives.length < 2) return false;
-  const starts = alternatives.filter(({ elements }) => isEdge(elements[0], 'start'));
-  const ends = alternatives.filter(({ elements }) => isEdge(elements.at(-1), 'end'));
-  return (
-    (starts.length === 1 && starts[0] === alternatives[0] && alternatives.length > 2) ||
-    (ends.length === 1 && ends[0] === alternatives.at(-1) && alternatives.length > 2) ||
-    (starts.length === 1 &&
-      ends.length === 1 &&
-      starts[0] === alternatives[0] &&
-      ends[0] === alternatives.at(-1) &&
-      !isEdge(alternatives[0].elements.at(-1), 'end') &&
-      !isEdge(alternatives.at(-1).elements[0], 'start'))
-  );
+  const [first] = alternatives;
+  const last = alternatives.at(-1);
+  const isTrimIdiom = alternatives.length === 2 && startsAnchored(first) && endsAnchored(last);
+  const isAnchoredInside =
+    endsAnchored(first) ||
+    startsAnchored(last) ||
+    alternatives.slice(1, -1).some((inner) => startsAnchored(inner) || endsAnchored(inner));
+  return !isTrimIdiom && !isAnchoredInside && (startsAnchored(first) || endsAnchored(last));
 };
 
 const isGroup = ({ type }) => type === 'Group' || type === 'CapturingGroup';
 
 const matchesEmpty = (element) => {
-  if (element.type === 'Assertion' || element.type === 'Backreference') return true;
+  if (element.type === 'Assertion') return true;
   if (element.type === 'Quantifier') return element.min === 0 || matchesEmpty(element.element);
   return (
     isGroup(element) && element.alternatives.some(({ elements }) => elements.every(matchesEmpty))
@@ -56,6 +55,7 @@ const onAlternatives = (pattern, check) => {
     onPatternEnter: visit,
     onGroupEnter: visit,
     onCapturingGroupEnter: visit,
+    onAssertionEnter: (node) => node.alternatives && visit(node),
   });
 };
 
@@ -74,8 +74,11 @@ const groupsOf = (pattern) => {
   return { count, names };
 };
 
-const isMissing = ({ count, names }, [, index, name]) =>
-  index === undefined ? name !== undefined && !names.has(name) : Number(index) > count;
+const isMissing = ({ count, names }, [, index, name]) => {
+  if (index === undefined) return name !== undefined && !names.has(name);
+  const exists = (digits) => Number(digits) >= 1 && Number(digits) <= count;
+  return !exists(index) && !exists(index[0]);
+};
 
 const existingGroups = defineProblem(MISSING_GROUP, (context) => ({
   'CallExpression[callee.property.name=/^replace(?:All)?$/]'(node) {

@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -124,6 +124,7 @@ const FILLED_FEATURE_FOLDERS = [
   'types',
 ];
 
+const MAX_FIX_PASSES = 5;
 const MAX_LINE_LENGTH = 100;
 const MERGED_CATALOG = join('src', 'i18n', 'localization.json');
 const LINTABLE = ['.ts', '.tsx'];
@@ -250,10 +251,15 @@ async function formatGenerated(root: string, paths: string[]): Promise<void> {
   const absolute = paths.map((path) => join(root, path));
   const lintable = absolute.filter((path) => LINTABLE.some((ext) => path.endsWith(ext)));
   const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint');
-  const lint = spawnSync(process.execPath, [oxlint, '--fix', '--quiet', ...lintable], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const fix = (): SpawnSyncReturns<string> =>
+    spawnSync(process.execPath, [oxlint, '--fix', '--quiet', ...lintable], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  let lint = fix();
+  for (let pass = 1; pass < MAX_FIX_PASSES && lint.status !== 0; pass += 1) {
+    lint = fix();
+  }
   if (lint.status !== 0) {
     throw new Error(`Generated code still fails Oxlint after --fix:\n${lint.stdout}${lint.stderr}`);
   }

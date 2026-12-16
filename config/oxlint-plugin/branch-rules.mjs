@@ -64,7 +64,12 @@ const noAllDuplicatedBranches = defineProblem(ALL_DUPLICATED, (context) => {
 const noDuplicatedBranches = defineProblem(DUPLICATED, (context) => {
   const { sourceCode } = context;
   const check = (chain) => {
-    if (isExhaustivelyEqual(sourceCode, chain)) return;
+    if (allEqual(chain.bodies.map((body) => bodyText(sourceCode, body)))) {
+      if (!chain.exhaustive) {
+        chain.bodies.slice(1).forEach(([node]) => context.report({ node, message: DUPLICATED }));
+      }
+      return;
+    }
     const seen = new Set();
     chain.bodies.filter(spansLines).forEach((body) => {
       const text = bodyText(sourceCode, body);
@@ -78,42 +83,6 @@ const noDuplicatedBranches = defineProblem(DUPLICATED, (context) => {
   };
 });
 
-const GRATUITOUS = 'An enclosing branch already decided this condition.';
-
-const isReassigned = (sourceCode, identifier) => {
-  const reference = sourceCode
-    .getScope(identifier)
-    .references.find((candidate) => candidate.identifier === identifier);
-  const writes = reference?.resolved?.references.filter((candidate) => candidate.isWrite()) ?? [];
-  return writes.some((write) => !write.init);
-};
-
-const isInsideBranchOf = (node, name) => {
-  let child = node;
-  let { parent } = node;
-  while (parent) {
-    if (
-      parent.type === 'IfStatement' &&
-      parent.test.type === 'Identifier' &&
-      parent.test.name === name &&
-      child !== parent.test
-    ) {
-      return true;
-    }
-    if (/Function/.test(parent.type)) return false;
-    child = parent;
-    parent = parent.parent;
-  }
-  return false;
-};
-
-const noGratuitousExpressions = defineProblem(GRATUITOUS, (context) => ({
-  ':matches(IfStatement, ConditionalExpression) > Identifier.test'(node) {
-    if (isReassigned(context.sourceCode, node)) return;
-    if (isInsideBranchOf(node.parent, node.name)) context.report({ node, message: GRATUITOUS });
-  },
-}));
-
 const booleanStatement =
   ':matches(ReturnStatement[argument.value=true], ReturnStatement[argument.value=false])';
 const booleanBranch = `:matches(${booleanStatement}, BlockStatement[body.length=1]:has(> ${booleanStatement}))`;
@@ -121,7 +90,6 @@ const booleanBranch = `:matches(${booleanStatement}, BlockStatement[body.length=
 export default {
   'no-all-duplicated-branches': noAllDuplicatedBranches,
   'no-duplicated-branches': noDuplicatedBranches,
-  'no-gratuitous-expressions': noGratuitousExpressions,
   'no-inverted-boolean-check': selectorRule(
     'Use the opposite operator instead of negating a comparison.',
     "UnaryExpression[operator='!'] > BinaryExpression[operator=/^(?:===?|!==?)$/]"

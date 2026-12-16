@@ -21,11 +21,16 @@ interface FixtureResult {
   messages: { ruleId: string | null; message: string; line: number }[];
 }
 
+interface ScopeReport {
+  ignored: boolean;
+  rules: Record<string, number>;
+}
+
 interface GateReport {
   universe: string[];
   scopes: {
-    src: Record<string, Record<string, number>>;
-    outOfScope: Record<string, Record<string, number>>;
+    src: Record<string, ScopeReport>;
+    outOfScope: Record<string, ScopeReport>;
   };
   fixtures: FixtureResult[];
 }
@@ -56,7 +61,8 @@ describe('bug-pattern gate (issue #136)', () => {
 
     it.each(Object.entries(report.scopes.src))(
       'scope %s resolves each rule at error',
-      (_s, rules) => {
+      (_s, { ignored, rules }) => {
+        expect(ignored).toBe(false);
         expect(Object.keys(rules).sort()).toEqual(report.universe);
         expect(new Set(Object.values(rules))).toEqual(new Set([2]));
       }
@@ -64,7 +70,7 @@ describe('bug-pattern gate (issue #136)', () => {
 
     it.each(Object.entries(report.scopes.outOfScope))(
       'scope %s carries no ported rule',
-      (_s, rules) => {
+      (_s, { rules }) => {
         expect(Object.keys(rules).filter((rule) => rule.startsWith('local/'))).toEqual([]);
       }
     );

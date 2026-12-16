@@ -4,6 +4,7 @@ import type { ErrorPageVariantId } from '@/components/types/error-page';
 
 const SERVER_ERROR_MIN_STATUS = 500;
 const SERVER_ERROR_MAX_STATUS = 599;
+const NO_STATUS = 0;
 const DATA_WITH_RESPONSE_INIT = 'DataWithResponseInit';
 
 export class ErrorPageStatusDetector {
@@ -16,25 +17,24 @@ export class ErrorPageStatusDetector {
   ]);
 
   public detect(routeError: unknown): ErrorPageVariantId | null {
-    const status = this.statusOf(routeError);
-    return status === null ? null : this.byStatus(status);
+    return this.byStatus(this.statusOf(routeError));
   }
 
-  private statusOf(error: unknown): number | null {
+  private statusOf(error: unknown): number {
     if (isRouteErrorResponse(error)) return error.status;
     if (error instanceof Response) return error.status;
     return this.dataStatus(error);
   }
 
-  private dataStatus(error: unknown): number | null {
-    if (typeof error !== 'object' || error === null) return null;
-    if (!('type' in error) || error.type !== DATA_WITH_RESPONSE_INIT) return null;
-    return 'init' in error ? this.initStatus(error.init) : null;
+  private dataStatus(error: unknown): number {
+    if (typeof error !== 'object' || error === null) return NO_STATUS;
+    if (!('type' in error) || error.type !== DATA_WITH_RESPONSE_INIT) return NO_STATUS;
+    return 'init' in error ? this.initStatus(error.init) : NO_STATUS;
   }
 
-  private initStatus(init: unknown): number | null {
-    if (typeof init !== 'object' || init === null) return null;
-    if (!('status' in init) || typeof init.status !== 'number') return null;
+  private initStatus(init: unknown): number {
+    if (typeof init !== 'object' || init === null) return NO_STATUS;
+    if (!('status' in init) || typeof init.status !== 'number') return NO_STATUS;
     return init.status;
   }
 

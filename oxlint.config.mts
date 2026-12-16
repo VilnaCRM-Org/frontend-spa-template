@@ -595,6 +595,11 @@ export default defineConfig({
   ],
   overrides: [
     {
+      files: [...jsxGlobs, '**/*.mjs', '**/*.cjs', '**/*.mts', '**/*.cts'],
+      rules: { 'local/no-suppression-directives': 'error' },
+    },
+
+    {
       files: jsxGlobs,
       rules: { ...baseRules.coreRules, ...baseRules.reactRules },
     },
@@ -638,7 +643,6 @@ export default defineConfig({
         // `local/no-suppression-directives` bans all disable directives, intentional mount-only effects
         // must be restructured (refs / stored-callback), never suppressed. See CLAUDE.md.
         'react/exhaustive-deps': 'error',
-        'local/no-suppression-directives': 'error',
         // issue #164: `react/jsx-no-bind` deliberately stays 'warn' — React's guidance does not
         // treat inline handler props as a defect, and with disables banned, promoting it would
         // force useCallback everywhere with no escape hatch (see issue #164 scope decision 2).

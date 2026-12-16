@@ -167,7 +167,7 @@ describe('runtime configuration contract', () => {
   });
 
   // Three independent validators decide whether a runtime URL is acceptable: the zod schema in
-  // the browser, `assertHttpUrl` in the container entrypoint, and `isHttpUrl` on the paint path.
+  // the browser, `assertHttpUrl` in the container entrypoint, and `httpUrlDetector` before it.
   // If they disagree, a value can pass container start and then blow up in the browser (or the
   // reverse). This pins that they accept exactly the same set — including the single-label Docker
   // hostnames this repo actually deploys with, which `z.httpUrl()` silently rejects.
