@@ -3,7 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 
-import { parseSync, type Expression } from 'oxc-parser';
+import { parseSync, type Declaration, type Expression, type Statement } from 'oxc-parser';
 
 const projectRoot = path.resolve(__dirname, '..', '..', '..');
 
@@ -34,18 +34,24 @@ const constructsChunkRetryLoader = (node: Expression | null): boolean => {
   );
 };
 
+const chunkLoaderNamesIn = (declaration: Statement | Declaration | null): string[] =>
+  declaration?.type === 'VariableDeclaration'
+    ? declaration.declarations
+        .filter(({ init }) => constructsChunkRetryLoader(init))
+        .flatMap(({ id }) => (id.type === 'Identifier' ? [id.name] : []))
+    : [];
+
+const chunkLoadersInStatement = (statement: Statement): string[] => {
+  if (statement.type === 'ExportDefaultDeclaration') {
+    return constructsChunkRetryLoader(statement.declaration as Expression) ? ['default'] : [];
+  }
+  return chunkLoaderNamesIn(
+    statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement
+  );
+};
+
 const moduleLevelChunkLoadersOf = (source: string): string[] =>
-  parseSync('probe.ts', source).program.body.flatMap((statement) => {
-    if (statement.type === 'ExportDefaultDeclaration') {
-      return constructsChunkRetryLoader(statement.declaration as Expression) ? ['default'] : [];
-    }
-    const declaration =
-      statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
-    if (declaration?.type !== 'VariableDeclaration') return [];
-    return declaration.declarations.flatMap(({ id, init }) =>
-      id.type === 'Identifier' && constructsChunkRetryLoader(init) ? [id.name] : []
-    );
-  });
+  parseSync('probe.ts', source).program.body.flatMap(chunkLoadersInStatement);
 
 // Static value-level module edges only: `import type` and an all-`type` specifier list are
 // erased, and `import()` is a chunk boundary.

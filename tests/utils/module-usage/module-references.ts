@@ -1,16 +1,10 @@
-import {
-  visitorKeys,
-  type CallExpression,
-  type ImportDeclarationSpecifier,
-  type Node,
-} from 'oxc-parser';
+import { visitorKeys, type Node } from 'oxc-parser';
 
-import moduleExportName from './module-export-name';
+import { exportAllReference, exportNamedReference, importReference } from './declaration-reference';
+import { callReference, literalReference, loaderReference } from './expression-reference';
+import type { ModuleReference } from './module-reference';
 import parseSource from './parse-source';
 import { resolveSpecifier } from './resolve-specifier';
-
-export const ALL_NAMES = '*';
-const LOADER_CALLS = new Set(['require', 'jest.mock', 'jest.requireActual', 'jest.doMock']);
 
 export interface Edge {
   target: string;
@@ -18,90 +12,24 @@ export interface Edge {
   forwardedBy?: string;
 }
 
-interface ModuleReference {
-  specifier: string;
-  names: string[];
-  forwards?: boolean;
-}
-
-const importedName = (specifier: ImportDeclarationSpecifier): string => {
-  if (specifier.type === 'ImportNamespaceSpecifier') return ALL_NAMES;
-  return specifier.type === 'ImportDefaultSpecifier'
-    ? 'default'
-    : moduleExportName(specifier.imported);
+type ReferenceReader = (node: Node, parent: Node) => ModuleReference | undefined;
+type ReferenceReaders = {
+  [Type in Node['type']]?: (
+    node: Extract<Node, { type: Type }>,
+    parent: Node
+  ) => ModuleReference | undefined;
 };
 
-const literalText = (node: Node | undefined): string | undefined => {
-  if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
-  return node?.type === 'TemplateLiteral' && node.expressions.length === 0
-    ? (node.quasis[0]?.value.cooked ?? undefined)
-    : undefined;
+const READERS: ReferenceReaders = {
+  ImportDeclaration: importReference,
+  ExportAllDeclaration: exportAllReference,
+  ExportNamedDeclaration: exportNamedReference,
+  ImportExpression: ({ source }, parent) => loaderReference(source, parent),
+  CallExpression: callReference,
 };
 
-const calleeName = ({ callee }: CallExpression): string => {
-  if (callee.type === 'Identifier') return callee.name;
-  return callee.type === 'MemberExpression' &&
-    callee.object.type === 'Identifier' &&
-    callee.property.type === 'Identifier'
-    ? `${callee.object.name}.${callee.property.name}`
-    : '';
-};
-
-const destructuredNames = (parent: Node): string[] => {
-  if (parent.type !== 'VariableDeclarator' || parent.id.type !== 'ObjectPattern') {
-    return [ALL_NAMES];
-  }
-  return parent.id.properties.map((property) =>
-    property.type === 'Property' && property.key.type === 'Identifier'
-      ? property.key.name
-      : ALL_NAMES
-  );
-};
-
-const isModuleSpecifierPosition = ({ type }: Node): boolean =>
-  [
-    'ImportDeclaration',
-    'ExportNamedDeclaration',
-    'ExportAllDeclaration',
-    'ImportExpression',
-    'CallExpression',
-  ].includes(type);
-
-const loaderReference = (argument: Node | undefined, parent: Node): ModuleReference | undefined => {
-  const specifier = literalText(argument);
-  return specifier === undefined ? undefined : { specifier, names: destructuredNames(parent) };
-};
-
-const referenceOf = (node: Node, parent: Node): ModuleReference | undefined => {
-  switch (node.type) {
-    case 'ImportDeclaration':
-      return {
-        specifier: node.source.value,
-        names: node.specifiers.length > 0 ? node.specifiers.map(importedName) : [ALL_NAMES],
-      };
-    case 'ExportAllDeclaration':
-      return node.exported
-        ? { specifier: node.source.value, names: [ALL_NAMES] }
-        : { specifier: node.source.value, names: [], forwards: true };
-    case 'ExportNamedDeclaration':
-      return node.source
-        ? {
-            specifier: node.source.value,
-            names: node.specifiers.map(({ local }) => moduleExportName(local)),
-          }
-        : undefined;
-    case 'ImportExpression':
-      return loaderReference(node.source, parent);
-    case 'CallExpression':
-      return LOADER_CALLS.has(calleeName(node))
-        ? loaderReference(node.arguments[0], parent)
-        : undefined;
-    default: {
-      const specifier = isModuleSpecifierPosition(parent) ? undefined : literalText(node);
-      return specifier === undefined ? undefined : { specifier, names: [ALL_NAMES] };
-    }
-  }
-};
+const referenceOf: ReferenceReader = (node, parent) =>
+  ((READERS[node.type] as ReferenceReader | undefined) ?? literalReference)(node, parent);
 
 const childrenOf = (node: Node): Node[] =>
   (visitorKeys[node.type] ?? []).flatMap((key) => {

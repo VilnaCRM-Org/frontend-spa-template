@@ -1,5 +1,6 @@
 import exportedValues from '@tests/utils/module-usage/exported-values';
-import { ALL_NAMES, edgesOf } from '@tests/utils/module-usage/module-references';
+import { ALL_NAMES } from '@tests/utils/module-usage/module-reference';
+import { edgesOf } from '@tests/utils/module-usage/module-references';
 
 describe('module usage analyser', () => {
   it('records the names an import takes from a module', () => {
