@@ -15,7 +15,7 @@ skills. Before proposing any change, read the skill list and `SKILL-DECISION-GUI
 - tsyringe with `reflect-metadata` for dependency injection.
 - i18next v27 with react-i18next v18; `en` is the main language, `uk` the fallback.
 - RSBuild (Rspack) for the build; Mockoon serves the mock REST API for E2E.
-- Bun (>= 1.4.5) manages dependencies through `bun.lock`; Node >= 26.15 is the runtime.
+- Bun (>= 1.4.5) manages dependencies through `bun.lock`; Node >= 24.11 is the runtime.
 - Jest 30, Testing Library, and msw for unit and integration tests; Playwright for E2E and
   visual regression; Stryker for mutation testing.
 
@@ -57,7 +57,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   carries a named type. The gate is wider than that list: it checks every top-level function in
   `src` bound directly to a declaration, exported or not, and every non-private method, the
   constructor and its parameter properties (private ones included), and non-private properties
-  of any class. Oxlint fails an anonymous object type or `type X = { … }` (use
+  of any class. ESLint fails an anonymous object type or `type X = { … }` (use
   `interface`), a tuple, a bare array (cross a named collection interface), `any`, `object`,
   `Record`, an index signature, a mapped type over `string`, `number` or `symbol` keys, an
   `unknown` return, class property, type-file member or type-alias body (only `error` /
@@ -71,7 +71,7 @@ make test-mutation    # Stryker; the enforced floor is 100%
   container-free carve-outs; the root `UIErrorBoundary` needs none because it takes its
   reporter by prop and imports only `src/lib/**`.
 - **Every Suspense boundary ships a real fallback and every route carries an `errorElement`**:
-  Oxlint fails `fallback={null|undefined|false|true|""}`, a `<Suspense>` with no `fallback`, a
+  ESLint fails `fallback={null|undefined|false|true|""}`, a `<Suspense>` with no `fallback`, a
   `create*Router` or `import * as` from `react-router` outside `src/routes/routes.tsx`, and a
   route object in `src/routes/**` with an `element` but no `errorElement`. Use
   `<RouteFallback />` for loading and let the composer attach `<RouteError />`; a boundary
@@ -171,7 +171,7 @@ coordinated by a hook, not a class.
 
 ## Quality gates
 
-`make lint` runs Oxlint, `bun check`, dependency-cruiser, Prettier, markdownlint, jscpd (zero clones
+`make lint` runs ESLint, `bun check`, dependency-cruiser, Prettier, markdownlint, jscpd (zero clones
 at 70 tokens), the rust-code-analysis metrics policy (cyclomatic above 10, cognitive above 15,
 more than 3 arguments, or more than 10 function LLOC fail the build), i18n parity, the docs
 gates, the license allowlist, the lockfile provenance gate (the npm registry plus one pinned

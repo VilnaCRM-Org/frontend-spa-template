@@ -1,4 +1,4 @@
-FROM mirror.gcr.io/library/node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392 AS base
+FROM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499 AS base
 
 ARG BUN_VERSION=1.4.5
 
@@ -6,20 +6,20 @@ SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 COPY scripts/docker/install-bun.sh /usr/local/bin/install-bun
 RUN apk add --no-cache \
-    bash=5.3.9-r1 \
+    bash=5.2.37-r0 \
     ca-certificates=20261020-r0 \
-    chromium=158.0.8127.107-r0 \
-    curl=8.23.0-r0 \
-    dbus=1.16.6-r0 \
-    freetype=2.14.3-r0 \
-    harfbuzz=13.2.1-r0 \
-    libx11=1.8.14-r0 \
-    libxcomposite=0.4.7-r0 \
-    libxdamage=1.1.7-r0 \
-    libxext=1.3.7-r0 \
-    nss=3.133-r0 \
-    font-freefont=20120503-r4 \
-    xvfb=21.1.26-r0 \
+    chromium=136.0.7103.113-r0 \
+    curl=8.14.1-r3 \
+    dbus=1.14.10-r4 \
+    freetype=2.13.3-r0 \
+    harfbuzz=9.0.0-r1 \
+    libx11=1.8.10-r0 \
+    libxcomposite=0.4.6-r5 \
+    libxdamage=1.1.6-r5 \
+    libxext=1.3.6-r2 \
+    nss=3.109-r0 \
+    ttf-freefont=20120503-r4 \
+    xvfb=21.1.16-r0 \
     && install-bun "${BUN_VERSION}"
 
 ENV BUN_INSTALL=/root/.bun

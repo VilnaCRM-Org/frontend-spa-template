@@ -18,12 +18,12 @@ setup() {
     PATH="$STUB_BIN_DIR:$PATH" \
     COMMAND_LOG="$COMMAND_LOG" \
     FAKE_MAKE_FAIL_TARGET=lint-tsc \
-    in-dir "$SCRIPT_SANDBOX" "$script_path" lint-oxlint lint-tsc
+    in-dir "$SCRIPT_SANDBOX" "$script_path" lint-eslint lint-tsc
   [ "$status" -eq 1 ]
-  assert_output_contains '===== lint-oxlint ====='
+  assert_output_contains '===== lint-eslint ====='
   assert_output_contains '===== lint-tsc ====='
   assert_output_contains 'ci-lint: lint-tsc failed with exit code 1'
-  assert_log_contains 'make lint-oxlint'
+  assert_log_contains 'make lint-eslint'
   assert_log_contains 'make lint-tsc'
 }
 
@@ -79,7 +79,7 @@ setup() {
   reset_command_log
   run_ci_script "$script_path" test-lint
   [ "$status" -eq 0 ]
-  assert_log_contains 'make run-oxlint-tests-dind TEMP_CONTAINER_NAME=dev-lint'
+  assert_log_contains 'make run-eslint-tests-dind TEMP_CONTAINER_NAME=dev-lint'
   assert_log_contains 'make run-typescript-tests-dind TEMP_CONTAINER_NAME=dev-lint'
   assert_log_contains 'make run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=dev-lint'
 }
@@ -731,7 +731,7 @@ home	e2e	tests/e2e/..	Parent of the suite root."
   local target="$BATS_TEST_TMPDIR/assert-target.log"
   printf 'make lint-tsc\n' > "$target"
 
-  assert_file_not_contains "$target" 'make lint-oxlint'
+  assert_file_not_contains "$target" 'make lint-eslint'
 
   run assert_file_not_contains "$target" 'make lint-tsc'
   [ "$status" -eq 1 ]

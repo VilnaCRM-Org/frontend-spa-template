@@ -26,7 +26,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
-        "oxc.oxc-vscode",
+        "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "EditorConfig.EditorConfig",
         "DavidAnson.vscode-markdownlint",
@@ -34,7 +34,9 @@
       ],
       "settings": {
         "editor.defaultFormatter": "esbenp.prettier-vscode",
-        "editor.formatOnSave": true
+        "editor.formatOnSave": true,
+        "eslint.validate": ["javascript", "javascriptreact", "typescript", "typescriptreact"],
+        "typescript.tsdk": "node_modules/typescript/lib"
       }
     }
   }

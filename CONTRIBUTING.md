@@ -75,13 +75,13 @@ If you find an issue to work on, you are welcome to open a PR with a fix.
 [`.devcontainer/devcontainer.json`](.devcontainer/devcontainer.json) attaches VS Code, or a
 GitHub Codespace, to the same `dev` service `make start` runs: it starts `dev` and `mockoon`
 from `docker-compose.yml`, keeps the RSBuild dev server as the container's main
-process, forwards the dev server, Storybook and Mockoon ports, and installs the Oxlint, Prettier,
+process, forwards the dev server, Storybook and Mockoon ports, and installs the ESLint, Prettier,
 EditorConfig, markdownlint and Playwright extensions with format-on-save. Its
 `initializeCommand` bootstraps `.env` from the template and creates the external `crm-network`
 before compose starts, the two steps any `make` invocation would otherwise do for you.
 
 Inside the container the workspace is `/app` and `node_modules` is the named volume, so run
-the tools directly — `bun x jest`, `bun x oxlint`, `bun check`, `bun x prettier`
+the tools directly — `bun x jest`, `bun x eslint .`, `bun check`, `bun x prettier`
 — rather than through `make`: the Docker-backed targets (`make lint`, `make test-unit-all`,
 `make lint-metrics`, the browser suites) shell out to `docker compose exec`, which needs the
 host's Docker socket. Run those from a host terminal against the same containers, exactly as
@@ -377,19 +377,25 @@ on it instead of being left uncovered. (Stryker's jest-runner can't use Jest `pr
 `perTest` coverage, so the suites are unioned into one flat config; `tests/mutation/setup.ts` keys
 off the test path so the unit fetch-stub and the integration MSW server never collide.) That config
 excludes the `tests/unit/{tooling,scripts,performance,load}` meta-tests — they read source files as
-text and break once Stryker instruments them — and transpiles with SWC (no per-file
+text and break once Stryker instruments them — and runs ts-jest with `isolatedModules` (no per-file
 type-check). `stryker.config.mjs` sets `ignoreStatic: true`. Those three keep the run affordable:
 CI runners are 2-core, so parallelism comes from the shard count (currently 16), not from Stryker's
 in-process concurrency.
 
 **Every mutant is classified on its merits.** A score is only worth enforcing when each status was
-earned for the reason it names. `jest.enableFindRelatedTests: true` is what makes that real: with
-it off each mutant run reloaded the whole test suite, blew past the timeout window, and came back
-`Timeout` — detected by hanging rather than by an assertion. No type checker runs, because
-Stryker's plugin needs the compiler API TypeScript 7 removed
-([ADR-005](docs/adr/005-typescript-7-and-oxlint.md)), so a mutant that does not compile is scored
-like any other. `tests/unit/tooling/mutation-checker-config.test.ts` fails the build if these
-settings regress; never relax them to buy wall-clock.
+earned for the reason it names, so `stryker.config.mjs` runs the
+`@stryker-mutator/typescript-checker` (`checkers: ['typescript']`) over
+[`tsconfig.stryker.json`](tsconfig.stryker.json) — the root tsconfig narrowed to the mutated
+`src/**/*` tree. Type-invalid mutants come back `CompileError` and drop out of the denominator
+instead of executing and being miscounted as kills nobody's assertion earned. Two companion
+settings make that real: `disableTypeChecks: false`, because Stryker's default writes
+`// @ts-nocheck` into every sandbox file and would blind the checker completely, and
+`jest.enableFindRelatedTests: true`, because with it off each mutant run reloaded the whole test
+suite, blew past the timeout window, and came back `Timeout` — detected by hanging rather than by
+an assertion. `typescriptChecker.prioritizePerformanceOverAccuracy: true` batches independent
+mutants into one type-check pass and re-splits any group whose error cannot be pinned on a single
+mutant. `tests/unit/tooling/mutation-checker-config.test.ts` fails the build if any of these
+regresses; never relax them to buy wall-clock.
 
 `mutation-testing.yml` fans `make test-mutation-shard` across a 16-way matrix; each shard mutates a
 deterministic, disjoint slice and uploads a per-shard JSON report. The slice is bin-packed by
@@ -648,7 +654,7 @@ third-party component), waive it with a reviewed entry in
 
 Both fields are required and the file is reviewed in the pull request diff. Never satisfy this
 gate by deleting a scenario, skipping the `findLeaks()` call, or widening the allowlist to a
-match-everything string — the same root-cause-not-suppression policy used for Oxlint, metrics,
+match-everything string — the same root-cause-not-suppression policy used for ESLint, metrics,
 and jscpd applies. `tests/bats/memlab_gate.bats` pins every exit-code path.
 
 ### Post-merge verification of `main`
@@ -864,16 +870,21 @@ reverted on its own. `open-pull-requests-limit` is 10 for `bun` (the grouped min
 request takes one slot and each pending major takes one) and 5 for `github-actions` and
 `docker`.
 
-Three updates are declined standing, as `ignore` entries in `.github/dependabot.yml`, so they
+Four updates are declined standing, as `ignore` entries in `.github/dependabot.yml`, so they
 stop reopening:
 
 - `dotenv-expand` 1000 and later. That release runs command substitution (`$(…)`) and decrypts
   values while expanding a dotenv file, through the new `@dotenvx/primitives` dependency. Our
   scripts expand `.env.example` and `.env` in CI jobs that check out pull-request code, so a
   dotenv value would become a shell command. 13.x is the last line without that behavior.
-- The Node 27 base image. A new major moves the engine, so the image, `.nvmrc` and
-  `engines.node` move together to the next LTS line through the major-version playbook instead.
-- `@types/node` 27 and later. The types track the Node engine (26), not npm `latest`; they move
+- The Node 25 base image. Node 25 is an odd, non-LTS line that reached end of life on
+  2026-06-01; the image, `.nvmrc` and `engines.node` move together to the next LTS line through
+  the major-version playbook instead.
+- `typescript` 7 and later. TypeScript 7's package no longer exposes the compiler API that
+  `ts-jest` and the Stryker checker call, and `typescript-eslint` accepts only `<6.1.0`, so the
+  package stays on 6.x and `bun check` does the fast type-check
+  ([ADR-003](docs/adr/003-rust-javascript-toolchain.md)). Lift the entry when both support it.
+- `@types/node` 25 and later. The types track the Node engine (24), not npm `latest`; they move
   with `.nvmrc`, `engines.node` and the base image through the major-version playbook.
 
 Dependabot has no equivalent of Renovate's `lockFileMaintenance`, so `bun.lock` is never
@@ -918,7 +929,7 @@ Never bypass or weaken the gate.
 
 Every Jest setup file installs `jest-fail-on-console`, so a `console.error` or `console.warn`
 emitted while a test runs **fails that test** (`log` / `info` / `debug` are never gated). This
-catches the runtime warnings Oxlint cannot see — React `act()` warnings, missing list `key`s,
+catches the runtime warnings ESLint cannot see — React `act()` warnings, missing list `key`s,
 invalid DOM nesting, i18next `missingKey` — which otherwise scroll past in a green log.
 
 If your test legitimately drives a path the application logs on, spy on it **and assert it**,
@@ -971,7 +982,7 @@ candidate cause.
    moving a CommonJS bootstrap to ESM so the bundler can analyse it — never by raising a limit.
 6. **Run the whole static lane**: `make format` then `make lint`, plus `make lint-metrics`,
    `make lint-shell`, `make lint-actionlint`, and `make lint-lockfile`. Remove `dist/` first —
-   Oxlint and dependency-cruiser do not ignore it.
+   ESLint and dependency-cruiser do not ignore it.
 7. **Prove the SDK contract where the code casts around it.** Any boundary that reaches a
    vendor through `as unknown as` is invisible to the compiler, and tests that replace the
    module wholesale cannot fail on a real API break. Add a conformance test that imports the

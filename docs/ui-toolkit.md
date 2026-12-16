@@ -74,8 +74,8 @@ import {
 - **Eager path:** no module in the `src/index.tsx` closure may import the toolkit, so the
   470,000 B initial-entrypoint budget is untouched. Every seam is reached only from lazily
   loaded route, footer and story chunks.
-- **Enforcement:** the Oxlint `no-restricted-imports` gate in `oxlint.config.mts` fails
-  `make lint-oxlint` on the root barrel, `styles.css`, `ui-color-theme`, the `ui-breakpoints`
+- **Enforcement:** the ESLint `no-restricted-imports` gate in `eslint.config.mjs` fails
+  `make lint-eslint` on the root barrel, `styles.css`, `ui-color-theme`, the `ui-breakpoints`
   `default` export, every subpath not adopted, and an adopted subpath imported anywhere but its
   own seam. It is set in each flat-config block that configures the
   rule, because flat config replaces a rule's options per file. `no-restricted-imports` only

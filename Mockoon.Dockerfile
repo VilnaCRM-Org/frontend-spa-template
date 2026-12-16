@@ -1,4 +1,4 @@
-FROM mirror.gcr.io/library/node:26.15.0-alpine3.24@sha256:5ad993aa6dbdfde1ee44f2e9d3cfba127e9985815965d4269b7ade77b54a8392
+FROM mirror.gcr.io/library/node:24.11.0-alpine3.21@sha256:0d4cd385375043fc4612c20ede8b240b6b560dfdaef7cdaeff8e440c6a5b8499
 
 ARG BUN_VERSION=1.4.5
 ARG MOCKOON_CLI_VERSION=9.2.0
@@ -8,7 +8,7 @@ WORKDIR /app
 SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 
 COPY scripts/docker/install-bun.sh /usr/local/bin/install-bun
-RUN apk add --no-cache curl=8.23.0-r0 \
+RUN apk add --no-cache curl=8.14.1-r3 \
     && install-bun "${BUN_VERSION}"
 
 ENV BUN_INSTALL=/root/.bun

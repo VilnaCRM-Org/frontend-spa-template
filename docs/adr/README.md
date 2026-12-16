@@ -6,7 +6,6 @@ This index lists the Architecture Decision Records for this repository.
 - [ADR-002: Zustand vs Redux for Client State Management](./002-zustand-over-redux.md)
 - [ADR-003: Move the toolchain to Bun 1.4, installing with Bun](./003-rust-javascript-toolchain.md)
 - [ADR-004: Rebuild the template on Bun and RSBuild with CI parity to the CRM app](./004-bun-and-crm-parity.md)
-- [ADR-005: Move to TypeScript 7 and Node 26, and lint with Oxlint](./005-typescript-7-and-oxlint.md)
 
 ## Writing a new ADR
 
