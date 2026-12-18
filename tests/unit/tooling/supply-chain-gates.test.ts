@@ -267,7 +267,9 @@ describe('production runtime image (issue #140)', () => {
 
   it('pins every apk package it adds and runs as the unprivileged node user', () => {
     const runtime = stageOf(dockerfile, 'serve-base');
-    const apkAdd = runtime.match(/^RUN apk add --no-cache \\\n((?: {4}\S+ (?:\\|&&).*\n)+)/m);
+    const apkAdd = runtime.match(
+      /^RUN if \[ "\$\{TARGETARCH\}" = "arm64" \]; then BUSYBOX_VERSION="\$\{BUSYBOX_ARM64_VERSION\}"; fi && \\\n {4}apk add --no-cache \\\n((?: {4}\S+ (?:\\|&&).*\n)+)/m
+    );
     const packages = (apkAdd?.[1] ?? '')
       .split('\n')
       .map((line) => line.trim().replace(/ (?:\\|&&.*)$/, ''))
@@ -284,6 +286,9 @@ describe('production runtime image (issue #140)', () => {
       'busybox-binsh=${BUSYBOX_VERSION}',
       'ssl_client=${BUSYBOX_VERSION}',
     ]);
+    expect(runtime).toMatch(/^ARG BUSYBOX_VERSION=1\.38\.0-r13$/m);
+    expect(runtime).toMatch(/^ARG BUSYBOX_ARM64_VERSION=\S+$/m);
+    expect(runtime).toMatch(/^ARG TARGETARCH$/m);
     expect(runtime).not.toMatch(/apk upgrade/);
     expect(runtime).toContain('adduser -u 1000 -G node -s /bin/sh -D node');
     expect(stageOf(dockerfile, 'production')).toMatch(/^USER node$/m);
