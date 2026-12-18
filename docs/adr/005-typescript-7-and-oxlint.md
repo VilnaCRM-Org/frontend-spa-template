@@ -59,6 +59,10 @@ on the old compiler API instead of hiding it. It is implemented by:
 
 ## Negative Consequences
 
+- `oxlint-tsgolint` stays on 7.0.2009. The 7.1.2000 Linux binary is linked against glibc, so it
+  cannot start in the Alpine dev container that runs `make lint` and `make verify-scaffold`; 7.0.2009
+  is the last statically linked release and lints this repository on TypeScript 7.1 without errors.
+  Move it once a release ships a static or musl Linux binary.
 - `eslint-plugin-storybook` and `eslint-plugin-testing-library` pull in `@typescript-eslint` packages
   whose peer range ends below TypeScript 6.1. `make lint-oxlint` runs their rules without errors, but
   the mismatch stays until those plugins drop the dependency.
