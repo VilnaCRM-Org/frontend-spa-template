@@ -102,7 +102,7 @@ describe('Lighthouse DIND runtime contract', () => {
     const dotenvExpandVersion = lock.match(/^\s*"dotenv-expand": \["dotenv-expand@([^"]+)"/m)?.[1];
     const dotenvVersion = lock.match(/^\s*"dotenv": \["dotenv@([^"]+)"/m)?.[1];
 
-    expect(lhciVersion).toBe('0.17.0');
+    expect(lhciVersion).toBe('0.18.0');
     expect(dotenvExpandVersion).toBe('13.0.0');
     expect(dotenvVersion).toBe('18.0.10');
     expect(makefile).toMatch(/LHCI_DIND_CLI_VERSION\s*:=\s*\$\(shell sed .*bun\.lock/);

@@ -301,7 +301,7 @@ EOF
   done 4<<'EOF'
 build-prod|docker compose -f docker-compose.test.yml build --no-cache prod|
 build-k6|docker compose -f docker-compose.test.yml build k6|
-install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; BUN_VERSION="1.4.5"; LHCI_VERSION="0.17.0";|bun add --global "@lhci/cli@$LHCI_VERSION"
+install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; BUN_VERSION="1.4.5"; LHCI_VERSION="0.18.0";|bun add --global "@lhci/cli@$LHCI_VERSION"
 test-chromium|docker compose -f docker-compose.test.yml exec -T prod sh -c chromium-browser --version|
 memory-leak-dind|docker compose -p memleak -f docker-compose.memory-leak.yml exec -T memory-leak node ./tests/memory-leak/run-memlab-tests.js|
 lighthouse-desktop-dind|docker compose -f docker-compose.test.yml exec -T prod sh -lc set -e; cd /app;|lhci autorun --config=$CONFIG_PATH

@@ -62,7 +62,7 @@ assert_lighthouse_compose_files() {
   [ "$status" -eq 0 ]
   assert_output_contains 'chromium=159.0.8154.58-r0'
   assert_output_contains 'BUN_INSTALL=/usr/local sh /tmp/install-bun.sh "$BUN_VERSION"'
-  assert_output_contains 'LHCI_VERSION="0.17.0"'
+  assert_output_contains 'LHCI_VERSION="0.18.0"'
   assert_output_contains 'DOTENV_EXPAND_VERSION="13.0.0"'
   assert_output_contains 'DOTENV_VERSION="18.0.10"'
   assert_output_contains '"@lhci/cli@$LHCI_VERSION"'
