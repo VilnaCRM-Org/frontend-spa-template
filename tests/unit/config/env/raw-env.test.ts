@@ -22,6 +22,25 @@ describe('rawEnv', () => {
     });
   });
 
+  describe.each([
+    ['nodeEnv', 'NODE_ENV'],
+    ['release', 'REACT_APP_RELEASE'],
+    ['sentryDsn', 'REACT_APP_SENTRY_DSN'],
+    ['sentryEnvironment', 'REACT_APP_SENTRY_ENVIRONMENT'],
+  ] as const)('%s', (method, variable) => {
+    it(`trims ${variable}`, () => {
+      process.env = { ...ORIGINAL_ENV, [variable]: '  probe  ' };
+
+      expect(rawEnv[method]()).toBe('probe');
+    });
+
+    it(`reports a blank ${variable} as undefined`, () => {
+      process.env = { ...ORIGINAL_ENV, [variable]: '   ' };
+
+      expect(rawEnv[method]()).toBeUndefined();
+    });
+  });
+
   describe('requestTimeoutMs', () => {
     it('trims the configured request timeout', () => {
       process.env.REACT_APP_REQUEST_TIMEOUT_MS = '  2500  ';

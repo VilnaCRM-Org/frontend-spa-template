@@ -162,14 +162,14 @@ page.
   of a page fails the gate. `no-routes-import-module-internals` keeps every other
   module internal behind the module index. Verified by
   `tests/unit/tooling/route-registry-boundary.test.ts`.
-- **ESLint** (`no-restricted-syntax`, `make lint-eslint`, issue #116) — a named
+- **Oxlint** (`no-restricted-syntax`, `make lint-oxlint`, issue #116) — a named
   `create{Browser,Hash,Memory}Router` import or an `import * as` from
   `react-router` anywhere in `src/` except `routes.tsx`, the single sanctioned
   construction site; inside `src/routes/**/*.tsx`, a route object literal with
   an `element` and no own `errorElement` (`:has(> …)`, so a child's does not
   satisfy its parent); and, everywhere, a `fallback={null|undefined|false|""}`
   or a `<Suspense>` with no `fallback`. Must-fail fixtures per selector live in
-  `scripts/ci/eslint-gate-fixtures.mjs`. Honest limit: the shape selector sees
+  `scripts/ci/oxlint-gate-fixtures.mjs`. Honest limit: the shape selector sees
   object literals only, so the composer and mapper must keep building routes as
   literals.
 - **Unit tests** — `tests/unit/routes/*` cover the composer (one `RootLayout`

@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -124,6 +124,7 @@ const FILLED_FEATURE_FOLDERS = [
   'types',
 ];
 
+const MAX_FIX_PASSES = 5;
 const MAX_LINE_LENGTH = 100;
 const MERGED_CATALOG = join('src', 'i18n', 'localization.json');
 const LINTABLE = ['.ts', '.tsx'];
@@ -248,22 +249,19 @@ function assertLineLength(root: string, paths: string[]): void {
 
 async function formatGenerated(root: string, paths: string[]): Promise<void> {
   const absolute = paths.map((path) => join(root, path));
-  const { ESLint } = await import('eslint');
-  const eslint = new ESLint({ cwd: root, fix: true });
   const lintable = absolute.filter((path) => LINTABLE.some((ext) => path.endsWith(ext)));
-  const results = await eslint.lintFiles(lintable);
-  await ESLint.outputFixes(results);
-
-  const unfixed = results.filter((result) => result.errorCount > 0);
-  if (unfixed.length > 0) {
-    const detail = unfixed
-      .flatMap((result) =>
-        result.messages
-          .filter((message) => message.severity === 2)
-          .map((message) => `${result.filePath}:${message.line} ${message.message}`)
-      )
-      .join('\n  ');
-    throw new Error(`Generated code still fails ESLint after --fix:\n  ${detail}`);
+  const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint');
+  const fix = (): SpawnSyncReturns<string> =>
+    spawnSync(process.execPath, [oxlint, '--fix', '--quiet', ...lintable], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+  let lint = fix();
+  for (let pass = 1; pass < MAX_FIX_PASSES && lint.status !== 0; pass += 1) {
+    lint = fix();
+  }
+  if (lint.status !== 0) {
+    throw new Error(`Generated code still fails Oxlint after --fix:\n${lint.stdout}${lint.stderr}`);
   }
 
   const prettier = await import('prettier');

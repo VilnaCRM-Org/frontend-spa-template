@@ -25,6 +25,7 @@ import observabilityRegistrar from '@/services/observability/di';
 import ObservabilityService from '@/services/observability/observability-service';
 import OBSERVABILITY_TOKENS from '@/services/observability/tokens';
 import resilienceRegistrar from '@/services/resilience/di';
+import RequestRetryService from '@/services/resilience/request-retry-service';
 import securityEventRegistrar from '@/services/security-events/di';
 import AbortErrorDetector from '@/utils/error/abort-error-detector';
 import errorUtilsRegistrar from '@/utils/error/di';
@@ -162,6 +163,12 @@ describe('https client composition root', () => {
       RequestDeadlineFactory
     );
     expect(child.resolve(HTTP_TOKENS.HttpsClient)).toBeInstanceOf(FetchHttpsClient);
+    expect(child.resolve(HTTP_TOKENS.HttpsClientDeps)).toEqual({
+      requestConfigBuilder: expect.any(HttpRequestConfigBuilder),
+      responseProcessor: expect.any(HttpResponseProcessor),
+      deadlines: expect.any(RequestDeadlineFactory),
+      retries: expect.any(RequestRetryService),
+    });
   });
 
   it('registers one deadline factory carrying the configured request timeout', () => {

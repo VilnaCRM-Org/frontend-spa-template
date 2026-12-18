@@ -3,6 +3,10 @@
 import fs from 'fs';
 import path from 'path';
 
+import { parseSync } from 'oxc-parser';
+
+import { lintAll } from '@tests/utils/lint-snippets';
+
 type AllowedTarget = {
   id: string;
   reason: string;
@@ -117,8 +121,8 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
     expect(inScope(file)).toBe(true);
   });
 
-  it('wires the ESLint gate straight from the same shared policy', () => {
-    const config = readFile('eslint.config.mjs');
+  it('wires the Oxlint gate straight from the same shared policy', () => {
+    const config = readFile('oxlint.config.mts');
 
     expect(config).toContain(
       "import diCollaboratorPolicy from './config/di-collaborator-policy.js'"
@@ -134,7 +138,7 @@ describe('DI collaborator gate — one policy, two layers (issue #130)', () => {
       .split('\n')
       .find((line) => line.startsWith('lint:'));
 
-    expect(lintTarget).toContain('lint-eslint');
+    expect(lintTarget).toContain('lint-oxlint');
     expect(lintTarget).toContain('lint-deps');
   });
 });
@@ -163,7 +167,7 @@ describe('DI collaborator gate — scope covers every injectable class (issue #1
     expect(components.filter(inScope)).toEqual([]);
   });
 
-  // ESLint only ever sees `.ts` (its `files` globs say so), so dependency-cruiser needs an
+  // Oxlint only ever sees `.ts` (its `files` globs say so), so dependency-cruiser needs an
   // explicit `.tsx` exclusion or a component placed in a gated directory would be flagged by
   // BOTH this rule and the #128 component rule — the double-flag the policy promises not to do.
   it('excludes .tsx on the dependency-cruiser layer too, not just by convention', () => {
@@ -220,7 +224,7 @@ describe('DI collaborator gate — the policy lists stay honest (issue #130)', (
   });
 });
 
-describe('DI collaborator gate — the ESLint specifier policy behaves (issue #130)', () => {
+describe('DI collaborator gate — the Oxlint specifier policy behaves (issue #130)', () => {
   // Real collaborators the gate must reject, plus near-miss names that a loose allowlist
   // regex would wrongly let through (`base-api-client-impl`, `tokens-registry`,
   // `evil-mutation`, `error-codes` outside its home). An allowlist entry that starts
@@ -336,17 +340,12 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
       .map((statement) => /from ['"]([^'"]+)['"]/.exec(statement)?.[1] ?? '')
       .filter(Boolean);
 
-  const parser = require('@typescript-eslint/parser') as {
-    parse: (
-      code: string,
-      options: object
-    ) => { body: ReadonlyArray<{ type: string; exportKind?: string }> };
-  };
-
   const valueExports = (code: string): string[] =>
-    parser
-      .parse(code, { sourceType: 'module' })
-      .body.filter(({ type, exportKind }) => type.startsWith('Export') && exportKind !== 'type')
+    parseSync('barrel.ts', code)
+      .program.body.filter(
+        (node) =>
+          node.type.startsWith('Export') && !('exportKind' in node && node.exportKind === 'type')
+      )
       .map(({ type }) => type);
 
   it('re-exports values only from allowlisted contract modules in every allowlisted barrel', () => {
@@ -387,29 +386,41 @@ describe('DI collaborator gate — allowlisted barrels expose data only (issue #
   });
 });
 
-describe('DI collaborator gate — the real ESLint selectors compile and match (#130)', () => {
+describe('DI collaborator gate — the real selectors compile and match (#130)', () => {
   // The assertions above validate policy DATA. They would still pass if a selector string were
   // syntactically invalid or silently stopped matching, because they re-derive the semantics in
-  // plain `RegExp` instead of running esquery. This block feeds the EXACT selector strings
-  // `eslint.config.mjs` installs through a real `Linter`, so a selector regression fails here
-  // rather than only surfacing when `make lint-eslint` runs in CI.
-  const { Linter } = require('eslint') as typeof import('eslint');
-  const tsParser = require('@typescript-eslint/parser') as unknown;
-
+  // plain `RegExp` instead of running them. This block feeds the EXACT selector strings
+  // `oxlint.config.mts` installs through the real Oxlint binary, so a selector regression fails
+  // here rather than only surfacing when `make lint-oxlint` runs in CI.
   const selectors = policy.collaboratorSelectors();
 
-  const lint = (code: string): number[] => {
-    const messages = new Linter({ configType: 'flat' }).verify(code, {
-      languageOptions: {
-        parser: tsParser as never,
-        ecmaVersion: 'latest',
-        sourceType: 'module',
-      },
-      rules: { 'no-restricted-syntax': ['error', ...selectors] },
-    });
-
-    return messages.map((message) => message.line);
+  const IMPORTS = {
+    injectable: "import { injectable } from 'tsyringe';",
+    guard: "import HttpErrorGuard from '@/services/https-client/http-error-guard';",
+    sibling: "import Sibling from './api-status-error-factory';",
+    allowlisted: [
+      "import HTTP_TOKENS from './tokens';",
+      "import { ApiError } from '@/lib/api-errors';",
+      "import HttpError from '@/services/https-client/http-error';",
+      "import Contract from '@/services/types/observability/observability';",
+    ].join('\n'),
+    traversalErrors: "import M from '@/lib/api-errors/../../services/error/error-handler';",
+    traversalEnv: "import C from '@/config/env/../../services/observability/observability-core';",
+    traversalTypes: "import R from '@/services/types/../https-client/fetch-https-client';",
+    typeDefault: "import type Guard from '@/services/https-client/http-error-guard';",
+    typeInline: "import { type UiError } from '@/services/error';",
+    typeMixed: "import { type UiError, ErrorHandler } from '@/services/error';",
+    dayjs: "import dayjs from 'dayjs';",
+    lodash: "import * as lodash from 'lodash';",
+    zod: "import { z } from 'zod';",
+    sideEffect: "import '@/services/observability/observability-core';",
+    inject: "import { inject, injectable } from 'tsyringe';",
+    reflect: "import 'reflect-metadata';",
+    uuid: "import { v4 as uuidv4 } from 'uuid';",
+    zodType: "import type { ZodType } from 'zod';",
   };
+  const messagesFor = lintAll(Object.values(IMPORTS), selectors);
+  const lint = (code: string): number[] => messagesFor(code).map(({ line }) => line);
 
   it('installs both selectors', () => {
     expect(selectors).toHaveLength(2);
@@ -430,61 +441,46 @@ describe('DI collaborator gate — the real ESLint selectors compile and match (
     });
   });
 
-  it('parses and runs against real source without throwing', () => {
-    expect(() => lint("import { injectable } from 'tsyringe';\n")).not.toThrow();
+  it('parses and runs against real source without a finding', () => {
+    expect(lint(IMPORTS.injectable)).toEqual([]);
   });
 
   it('rejects a value import of a project collaborator', () => {
-    expect(
-      lint("import HttpErrorGuard from '@/services/https-client/http-error-guard';\n")
-    ).toEqual([1]);
-    expect(lint("import Sibling from './api-status-error-factory';\n")).toEqual([1]);
+    expect(lint(IMPORTS.guard)).toEqual([1]);
+    expect(lint(IMPORTS.sibling)).toEqual([1]);
   });
 
   it('accepts the contract and data modules on the allowlist', () => {
-    const allowlisted = [
-      "import HTTP_TOKENS from './tokens';",
-      "import { ApiError } from '@/lib/api-errors';",
-      "import HttpError from '@/services/https-client/http-error';",
-      "import Contract from '@/services/types/observability/observability';",
-    ].join('\n');
-
-    expect(lint(`${allowlisted}\n`)).toEqual([]);
+    expect(lint(IMPORTS.allowlisted)).toEqual([]);
   });
 
   it('rejects an allowlisted prefix that traverses back out of its directory', () => {
-    const traversals = [
-      "import M from '@/lib/api-errors/../../services/error/error-handler';",
-      "import C from '@/config/env/../../services/observability/observability-core';",
-      "import R from '@/services/types/../https-client/fetch-https-client';",
-    ];
+    const traversals = [IMPORTS.traversalErrors, IMPORTS.traversalEnv, IMPORTS.traversalTypes];
 
     traversals.forEach((traversal) => {
-      expect(lint(`${traversal}\n`)).toEqual([1]);
+      expect(lint(traversal)).toEqual([1]);
     });
   });
 
   it('accepts type-only imports in both spellings, and rejects a mixed one', () => {
-    expect(lint("import type Guard from '@/services/https-client/http-error-guard';\n")).toEqual(
-      []
-    );
+    expect(lint(IMPORTS.typeDefault)).toEqual([]);
     // Inline-type specifiers are erased by the compiler, so they are not collaborator edges —
     // rejecting them would put this layer at odds with dependency-cruiser's `type-only` class.
-    expect(lint("import { type UiError } from '@/services/error';\n")).toEqual([]);
-    expect(lint("import { type UiError, ErrorHandler } from '@/services/error';\n")).toEqual([1]);
+    expect(lint(IMPORTS.typeInline)).toEqual([]);
+    expect(lint(IMPORTS.typeMixed)).toEqual([1]);
   });
 
   it('rejects a value import of a library outside the allowlist, and side-effect imports', () => {
-    expect(lint("import dayjs from 'dayjs';\n")).toEqual([1]);
-    expect(lint("import * as lodash from 'lodash';\n")).toEqual([1]);
-    expect(lint("import { z } from 'zod';\n")).toEqual([1]);
-    expect(lint("import '@/services/observability/observability-core';\n")).toEqual([1]);
+    expect(lint(IMPORTS.dayjs)).toEqual([1]);
+    expect(lint(IMPORTS.lodash)).toEqual([1]);
+    expect(lint(IMPORTS.zod)).toEqual([1]);
+    expect(lint(IMPORTS.sideEffect)).toEqual([1]);
   });
 
   it('accepts the DI mechanism and pure leaf utilities', () => {
-    expect(lint("import { inject, injectable } from 'tsyringe';\n")).toEqual([]);
-    expect(lint("import 'reflect-metadata';\n")).toEqual([]);
-    expect(lint("import { v4 as uuidv4 } from 'uuid';\n")).toEqual([]);
-    expect(lint("import type { ZodType } from 'zod';\n")).toEqual([]);
+    expect(lint(IMPORTS.inject)).toEqual([]);
+    expect(lint(IMPORTS.reflect)).toEqual([]);
+    expect(lint(IMPORTS.uuid)).toEqual([]);
+    expect(lint(IMPORTS.zodType)).toEqual([]);
   });
 });

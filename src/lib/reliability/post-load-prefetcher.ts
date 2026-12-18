@@ -42,6 +42,6 @@ export default class PostLoadPrefetcher<TModule> {
       return;
     }
 
-    Promise.allSettled(this.targets.items.map((target) => target.load()));
+    void Promise.allSettled(this.targets.items.map((target) => target.load()));
   }
 }

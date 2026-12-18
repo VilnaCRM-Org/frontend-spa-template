@@ -1,5 +1,7 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 
+import { lintSnippets } from '@tests/utils/lint-snippets';
+
 interface TypedBoundaryPolicy {
   TB_FUNCTION_HOLDERS: string[];
   TB_CODE_POSITIONS: string[];
@@ -13,18 +15,7 @@ interface PositionCase {
 
 const policy = require('../../../config/typed-boundary-policy.js') as TypedBoundaryPolicy;
 
-const { Linter } = require('eslint') as typeof import('eslint');
-const tsParser = require('@typescript-eslint/parser') as unknown;
-
 const LITERAL = '{ x: string }';
-
-const reportsFor = (code: string, selector: string): number =>
-  new Linter({ configType: 'flat' })
-    .verify(code, {
-      languageOptions: { parser: tsParser as never, ecmaVersion: 'latest', sourceType: 'module' },
-      rules: { 'no-restricted-syntax': ['error', selector] },
-    })
-    .filter((message) => message.ruleId === 'no-restricted-syntax').length;
 
 const HOLDER_SNIPPETS: ReadonlyArray<(params: string, annotation: string) => string> = [
   (params, annotation): string => `class C { public m(${params})${annotation} {} }`,
@@ -88,6 +79,31 @@ const TYPE_FILE_SNIPPETS: Readonly<Record<string, string>> = {
   'Program > TSTypeAliasDeclaration': `type T = Item | ${LITERAL};\nexport type { T };`,
 };
 
+const AUGMENTATION = [
+  `declare module "x" { interface T { m: ${LITERAL} }`,
+  `type U = ${LITERAL}; }`,
+].join('\n');
+
+const countReports = (cases: readonly PositionCase[]): number[] =>
+  lintSnippets(
+    cases.map(({ position, code }) => ({ code, selectors: [`${position} TSTypeLiteral`] }))
+  ).map(
+    (messages) =>
+      messages.filter(({ ruleId }) => ruleId === 'eslint-js/no-restricted-syntax').length
+  );
+
+const typeFileCases = policy.TB_TYPE_FILE_ROOTS.map((position) => ({
+  position,
+  code: TYPE_FILE_SNIPPETS[position] ?? '',
+}));
+const augmentationCases = policy.TB_TYPE_FILE_ROOTS.map((position) => ({
+  position,
+  code: AUGMENTATION,
+}));
+const counts = countReports([...codeCases, ...typeFileCases, ...augmentationCases]);
+const typeFileStart = codeCases.length;
+const augmentationStart = typeFileStart + typeFileCases.length;
+
 describe('TB-1 selector alternatives (issue #332)', () => {
   it('has a snippet for every code position the policy generates', () => {
     expect(codeCases.filter((testCase) => testCase.code === '').map((c) => c.position)).toEqual([]);
@@ -96,27 +112,23 @@ describe('TB-1 selector alternatives (issue #332)', () => {
     );
   });
 
-  it.each(codeCases)('fires for an anonymous object at $position', ({ position, code }) => {
-    expect(reportsFor(code, `${position} TSTypeLiteral`)).toBe(1);
-  });
+  it.each(codeCases.map(({ position }, index) => ({ position, reports: counts[index] })))(
+    'fires for an anonymous object at $position',
+    ({ reports }) => {
+      expect(reports).toBe(1);
+    }
+  );
 
   it('has a snippet for every type-file root the policy generates', () => {
     expect(Object.keys(TYPE_FILE_SNIPPETS)).toEqual(policy.TB_TYPE_FILE_ROOTS);
   });
 
-  it.each(policy.TB_TYPE_FILE_ROOTS)('fires for a nested literal under %s', (root) => {
-    expect(reportsFor(TYPE_FILE_SNIPPETS[root] ?? '', `${root} TSTypeLiteral`)).toBe(1);
+  it('fires for a nested literal under every type-file root', () => {
+    expect(counts.slice(typeFileStart, augmentationStart)).toEqual(typeFileCases.map(() => 1));
   });
 
   it('never reaches into a module augmentation from any type-file root', () => {
-    const augmentation = [
-      `declare module "x" { interface T { m: ${LITERAL} }`,
-      `type U = ${LITERAL}; }`,
-    ].join('\n');
-
-    expect(
-      policy.TB_TYPE_FILE_ROOTS.map((root) => reportsFor(augmentation, `${root} TSTypeLiteral`))
-    ).toEqual(policy.TB_TYPE_FILE_ROOTS.map(() => 0));
+    expect(counts.slice(augmentationStart)).toEqual(augmentationCases.map(() => 0));
   });
 });
 

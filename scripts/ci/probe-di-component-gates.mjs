@@ -1,7 +1,7 @@
 // Issue #128 gate probe. Proves the two DI-bridge gates still fire on a violating fixture and
 // stay silent on each documented carve-out, so neither can rot into a vacuous pass. Runs as a
-// child process because both tools load ESM (ESLint dynamically imports the flat config,
-// dependency-cruiser ships as ESM) and the Jest CJS runner cannot do that. Emits JSON on stdout.
+// child process because dependency-cruiser ships as ESM, which the Jest CJS runner cannot load.
+// Emits JSON on stdout.
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { cruise } from 'dependency-cruiser';
-import { ESLint } from 'eslint';
+
+import { lintFixtures } from './oxlint-sandbox.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(path.join(repoRoot, 'package.json'));
@@ -42,7 +43,7 @@ export default function useThing(): Thing {
   return new Thing();
 }`;
 
-const ESLINT_FIXTURES = {
+const OXLINT_FIXTURES = {
   component: { code: NEW_BEHAVIORAL_CLASS, filePath: 'src/components/fixture.tsx' },
   builtins: { code: NEW_BUILTINS, filePath: 'src/components/fixture.tsx' },
   featureComponent: {
@@ -65,27 +66,19 @@ const ESLINT_FIXTURES = {
   hook: { code: NEW_IN_HOOK, filePath: 'src/hooks/use-thing.ts' },
 };
 
-// `parserOptions.project` is dropped for the virtual fixtures: ESLint never reads them from disk
-// (lintText carries the source), and the type-aware parser rejects a path outside the program.
-// Only the syntactic no-restricted-syntax gate under test depends on this config.
-const eslintGateErrors = async () => {
-  const eslint = new ESLint({
-    cwd: repoRoot,
-    overrideConfigFile: path.join(repoRoot, 'eslint.config.mjs'),
-    overrideConfig: {
-      languageOptions: { parserOptions: { project: null, projectService: false } },
-    },
-  });
-  const entries = await Promise.all(
-    Object.entries(ESLINT_FIXTURES).map(async ([name, { code, filePath }]) => {
-      const [result] = await eslint.lintText(code, { filePath, warnIgnored: false });
-      const messages = (result?.messages ?? [])
-        .filter((message) => message.severity === 2 && message.message.includes('issue #128'))
-        .map((message) => message.message);
-      return [name, messages];
-    })
+const oxlintGateErrors = () => {
+  const names = Object.keys(OXLINT_FIXTURES);
+  const reports = lintFixtures(
+    names.map((name) => ({
+      file: OXLINT_FIXTURES[name].filePath,
+      code: OXLINT_FIXTURES[name].code,
+    }))
   );
-  return Object.fromEntries(entries);
+  const gateMessages = (messages) =>
+    messages
+      .filter(({ severity, message }) => severity === 'error' && message.includes('issue #128'))
+      .map(({ message }) => message);
+  return Object.fromEntries(names.map((name, index) => [name, gateMessages(reports[index])]));
 };
 
 const SERVICE_FILES = {
@@ -233,4 +226,4 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 
-process.stdout.write(JSON.stringify({ eslint: await eslintGateErrors(), depcruise }));
+process.stdout.write(JSON.stringify({ oxlint: oxlintGateErrors(), depcruise }));

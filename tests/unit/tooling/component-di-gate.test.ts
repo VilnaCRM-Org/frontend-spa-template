@@ -14,14 +14,14 @@ const PROBE_SCRIPT = path.join(
 const report = JSON.parse(
   execFileSync(process.execPath, [PROBE_SCRIPT], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 })
 ) as {
-  eslint: Record<string, string[]>;
+  oxlint: Record<string, string[]>;
   depcruise: Record<string, string[]>;
 };
 
 describe('component DI gate (issue #128)', () => {
-  it('ESLint fails a component that news a behavioral class', () => {
-    expect(report.eslint.component).toHaveLength(1);
-    expect(report.eslint.component?.[0]).toContain('useService(TOKENS.X)');
+  it('Oxlint fails a component that news a behavioral class', () => {
+    expect(report.oxlint.component).toHaveLength(1);
+    expect(report.oxlint.component?.[0]).toContain('useService(TOKENS.X)');
   });
 
   it.each([
@@ -31,24 +31,24 @@ describe('component DI gate (issue #128)', () => {
     ['story files', 'story'],
     ['test files', 'test'],
     ['hooks, which stay a review-gate concern', 'hook'],
-  ])('ESLint exempts %s', (_label, fixture) => {
-    expect(report.eslint[fixture]).toEqual([]);
+  ])('Oxlint exempts %s', (_label, fixture) => {
+    expect(report.oxlint[fixture]).toEqual([]);
   });
 
-  it('ESLint gates a feature component like any other component', () => {
-    expect(report.eslint.featureComponent).toHaveLength(1);
+  it('Oxlint gates a feature component like any other component', () => {
+    expect(report.oxlint.featureComponent).toHaveLength(1);
   });
 
-  it('ESLint gates the root error boundary like any other component (issue #116)', () => {
-    expect(report.eslint.rootErrorBoundary).toHaveLength(1);
+  it('Oxlint gates the root error boundary like any other component (issue #116)', () => {
+    expect(report.oxlint.rootErrorBoundary).toHaveLength(1);
   });
 
-  it('ESLint still gates a functional error-boundary descendant', () => {
-    expect(report.eslint.errorBoundaryDescendant).toHaveLength(1);
+  it('Oxlint still gates a functional error-boundary descendant', () => {
+    expect(report.oxlint.errorBoundaryDescendant).toHaveLength(1);
   });
 
-  it('ESLint still gates a non-shell file under src/routes', () => {
-    expect(report.eslint.routeShellOtherFile).toHaveLength(1);
+  it('Oxlint still gates a non-shell file under src/routes', () => {
+    expect(report.oxlint.routeShellOtherFile).toHaveLength(1);
   });
 
   it('dependency-cruiser fails a component value-importing a service', () => {

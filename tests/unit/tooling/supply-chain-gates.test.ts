@@ -275,11 +275,13 @@ describe('production runtime image (issue #140)', () => {
 
     expect(packages).toEqual([
       'curl=${CURL_VERSION}',
+      'libatomic=${LIBSTDCPP_VERSION}',
       'libgcc=${LIBSTDCPP_VERSION}',
       'libstdc++=${LIBSTDCPP_VERSION}',
       'libcrypto3=${OPENSSL_VERSION}',
       'libssl3=${OPENSSL_VERSION}',
       'busybox=${BUSYBOX_VERSION}',
+      'busybox-binsh=${BUSYBOX_VERSION}',
       'ssl_client=${BUSYBOX_VERSION}',
     ]);
     expect(runtime).not.toMatch(/apk upgrade/);

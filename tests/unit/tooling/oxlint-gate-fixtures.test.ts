@@ -1,12 +1,12 @@
 // @jest-environment @stryker-mutator/jest-runner/jest-env/node
 //
-// tests/unit/tooling/eslint-gate-fixtures.test.ts
+// tests/unit/tooling/oxlint-gate-fixtures.test.ts
 //
-// Adversarial, must-fail coverage for the custom ESLint enforcement selectors in
-// eslint.config.mjs (issue #189). `make lint-eslint` proves the rules AS CONFIGURED are obeyed,
+// Adversarial, must-fail coverage for the custom lint enforcement selectors in
+// oxlint.config.mts (issue #189). `make lint-oxlint` proves the rules AS CONFIGURED are obeyed,
 // but nothing else proves a configured selector actually MATCHES the code it was written to ban.
-// A syntactically wrong selector, a reordered flat-config override that drops a selector family
-// (flat config REPLACES, not merges, `no-restricted-syntax`), or a narrowed `files`/`ignores`
+// A syntactically wrong selector, a reordered override that drops a selector family
+// (an override REPLACES, not merges, `no-restricted-syntax`), or a narrowed `files`/`excludeFiles`
 // scope all silently stop a gate firing while CI stays green. This suite closes that gap in
 // three layers:
 //
@@ -14,12 +14,11 @@
 //   2. Behavior — a must-fail fixture per selector fires with the expected issue tag, and the
 //      sanctioned exemptions (use-* hooks, static members in .tsx error boundaries) stay clean.
 //   3. Rot-guard — the union of fixture `covers` equals the live error-severity selector
-//      universe, so a NEW selector added to eslint.config.mjs cannot ship without a fixture.
+//      universe, so a NEW selector added to oxlint.config.mts cannot ship without a fixture.
 //
-// The ESLint Node API (config resolution + Linter#verify with RESOLVED languageOptions) runs in
-// a child `node` process — jest's CJS vm cannot load ESLint v9's dynamic import() of the flat
-// config. Assertions match only the stable issue tag (e.g. "issue #100"), never full message
-// text. Fixture table + selector strings: scripts/ci/eslint-gate-fixtures.mjs.
+// The real Oxlint binary runs the fixtures in a child `node` process. Assertions match only the
+// stable issue tag (e.g. "issue #100"), never full message text. Fixture table and selector
+// strings: scripts/ci/oxlint-gate-fixtures.mjs.
 import { execFileSync } from 'node:child_process';
 
 interface FixtureResult {
@@ -40,13 +39,13 @@ interface GateReport {
 }
 
 const report: GateReport = JSON.parse(
-  execFileSync('node', ['scripts/ci/eslint-gate-fixtures.mjs'], {
+  execFileSync('node', ['scripts/ci/oxlint-gate-fixtures.mjs'], {
     encoding: 'utf8',
     maxBuffer: 1024 * 1024 * 16,
   })
 );
 
-describe('custom ESLint selector coverage (issue #189)', () => {
+describe('custom lint selector coverage (issue #189)', () => {
   describe('wiring: no-restricted-syntax is error-severity in every src scope', () => {
     it.each(Object.entries(report.probes))('scope %s resolves at error (2)', (_scope, probe) => {
       expect(probe.severity).toBe(2);
@@ -127,9 +126,9 @@ describe('custom ESLint selector coverage (issue #189)', () => {
       const universe = new Set(report.universe);
       const uncovered = [...universe].filter((s) => !covered.has(s));
       const extra = [...covered].filter((s) => !universe.has(s));
-      // A new/edited selector in eslint.config.mjs surfaces here as `uncovered`; a removed
+      // A new/edited selector in oxlint.config.mts surfaces here as `uncovered`; a removed
       // selector surfaces as `extra`. Add or update a fixture in
-      // scripts/ci/eslint-gate-fixtures.mjs — never delete the assertion.
+      // scripts/ci/oxlint-gate-fixtures.mjs — never delete the assertion.
       expect({ uncovered, extra }).toEqual({ uncovered: [], extra: [] });
     });
   });

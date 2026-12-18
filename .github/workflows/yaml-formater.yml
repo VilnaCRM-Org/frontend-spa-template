@@ -49,5 +49,5 @@ jobs:
       #
       - name: Check YAML formatting
         env:
-          PRETTIER_VERSION: 3.10.2
+          PRETTIER_VERSION: 3.10.3
         run: bunx "prettier@$PRETTIER_VERSION" "**/*.{yml,yaml}" --check --ignore-path .prettierignore

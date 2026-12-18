@@ -26,11 +26,11 @@ const UIOfflineNotice = forwardRef<HTMLSpanElement, UIOfflineNoticeProps>(
         tabIndex={-1}
         sx={message ? styles.notice : styles.empty}
       >
-        {message && (
+        {message ? (
           <UITypography component="span" sx={styles.text}>
             {message}
           </UITypography>
-        )}
+        ) : null}
       </Box>
     );
   }

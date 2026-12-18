@@ -110,19 +110,26 @@ async function loadInstrumenter() {
   return new Instrumenter(SILENT_LOGGER);
 }
 
-async function loadTypeScript() {
-  const { default: ts } = await import(pathToFileURL(projectRequire().resolve('typescript')).href);
-  return ts;
+async function loadParser() {
+  return import(pathToFileURL(projectRequire().resolve('oxc-parser')).href);
 }
 
-function runsOnCall(ts, node) {
-  if (ts.isFunctionLike(node)) return node.body !== undefined;
-  const isStatic = (modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword;
-  return (
-    ts.isPropertyDeclaration(node) &&
-    node.initializer !== undefined &&
-    !(node.modifiers ?? []).some(isStatic)
-  );
+function runsOnCall(node) {
+  switch (node.type) {
+    case 'ArrowFunctionExpression':
+    case 'FunctionDeclaration':
+    case 'FunctionExpression':
+      return true;
+    case 'MethodDefinition':
+      return node.value.body !== null;
+    case 'Property':
+      return node.method || node.kind !== 'init';
+    case 'PropertyDefinition':
+    case 'AccessorProperty':
+      return node.value !== null && !node.static;
+    default:
+      return false;
+  }
 }
 
 /**
@@ -130,15 +137,22 @@ function runsOnCall(ts, node) {
  * with a body, and every instance property initializer, which runs when a test constructs the
  * class.
  */
-function functionRanges(ts, name, content) {
-  const source = ts.createSourceFile(name, content, ts.ScriptTarget.Latest, true);
+function functionRanges({ parseSync, visitorKeys }, name, content) {
+  const { program, errors } = parseSync(name, content);
+  if (errors.length > 0) throw new SyntaxError(`${name}: ${errors[0].message}`);
   const ranges = [];
   const visit = (node) => {
-    if (runsOnCall(ts, node)) ranges.push([node.getStart(source), node.getEnd()]);
-    ts.forEachChild(node, visit);
+    if (runsOnCall(node)) ranges.push([node.start, node.end]);
+    for (const key of visitorKeys[node.type] ?? []) {
+      [node[key]].flat().filter(Boolean).forEach(visit);
+    }
   };
-  visit(source);
-  return { source, ranges };
+  visit(program);
+  const lineStarts = [0];
+  for (const { index, 0: terminator } of content.matchAll(/\r\n|[\n\r\u2028\u2029]/g)) {
+    lineStarts.push(index + terminator.length);
+  }
+  return { lineStarts, ranges };
 }
 
 /**
@@ -147,9 +161,9 @@ function functionRanges(ts, name, content) {
  * without running it; the mutant that replaces a whole module-level function is one of those too,
  * so the function's own exact range does not count.
  */
-function runsInsideFunction({ source, ranges }, location) {
-  const start = source.getPositionOfLineAndCharacter(location.start.line, location.start.column);
-  const end = source.getPositionOfLineAndCharacter(location.end.line, location.end.column);
+function runsInsideFunction({ lineStarts, ranges }, location) {
+  const start = lineStarts[location.start.line] + location.start.column;
+  const end = lineStarts[location.end.line] + location.end.column;
   return ranges.some(([from, to]) => from <= start && end <= to && (from !== start || to !== end));
 }
 
@@ -161,7 +175,7 @@ function runsInsideFunction({ source, ranges }, location) {
  * property initializer, which `ignoreStatic` skips, so it tracks what a shard spends its time on. Every file is present.
  */
 export async function countMutants(files) {
-  const [instrumenter, ts] = await Promise.all([loadInstrumenter(), loadTypeScript()]);
+  const [instrumenter, parser] = await Promise.all([loadInstrumenter(), loadParser()]);
   const contents = new Map(files.map((name) => [name, fs.readFileSync(name, 'utf8')]));
   const { mutants } = await instrumenter.instrument(
     files.map((name) => ({ name, mutate: true, content: contents.get(name) })),
@@ -177,7 +191,7 @@ export async function countMutants(files) {
     if (!parsed.has(mutant.fileName)) {
       parsed.set(
         mutant.fileName,
-        functionRanges(ts, mutant.fileName, contents.get(mutant.fileName))
+        functionRanges(parser, mutant.fileName, contents.get(mutant.fileName))
       );
     }
     if (runsInsideFunction(parsed.get(mutant.fileName), mutant.location)) count.scored += 1;

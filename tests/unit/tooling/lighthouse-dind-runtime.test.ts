@@ -102,7 +102,7 @@ describe('Lighthouse DIND runtime contract', () => {
     const dotenvExpandVersion = lock.match(/^\s*"dotenv-expand": \["dotenv-expand@([^"]+)"/m)?.[1];
     const dotenvVersion = lock.match(/^\s*"dotenv": \["dotenv@([^"]+)"/m)?.[1];
 
-    expect(lhciVersion).toBe('0.17.0');
+    expect(lhciVersion).toBe('0.18.0');
     expect(dotenvExpandVersion).toBe('13.0.0');
     expect(dotenvVersion).toBe('18.0.10');
     expect(makefile).toMatch(/LHCI_DIND_CLI_VERSION\s*:=\s*\$\(shell sed .*bun\.lock/);
@@ -120,6 +120,7 @@ describe('Lighthouse DIND runtime contract', () => {
     );
     expect(makefile).toContain('NODE_PATH=/usr/local/install/global/node_modules');
     expect(makefile).not.toMatch(/\bnpm install\b/);
-    expect(makefile).toContain('chromium=156.0.8078.79-r0');
+    expect(makefile).toContain('$(PROD_CHROMIUM_APK_PACKAGES)');
+    expect(makefile).toMatch(/^PROD_CHROMIUM_APK_PACKAGES\s*= chromium=159\.0\.8154\.58-r0 /m);
   });
 });

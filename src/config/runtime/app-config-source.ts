@@ -1,3 +1,4 @@
+import httpUrlDetector from './http-url-detector';
 import type { AppConfigParse, AppConfigUrlKey, AppConfigValues } from './types/app-config';
 import type { FeatureFlag } from './types/feature-flag';
 
@@ -31,7 +32,7 @@ class AppConfigSource {
   public url(key: AppConfigUrlKey): string | undefined {
     const value = this.text(key);
 
-    return value !== undefined && this.isHttpUrl(value) ? value : undefined;
+    return httpUrlDetector.is(value) ? value : undefined;
   }
 
   public flag(name: FeatureFlag): boolean | undefined {
@@ -74,16 +75,6 @@ class AppConfigSource {
 
   private isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
-  }
-
-  private isHttpUrl(value: string): boolean {
-    try {
-      const { protocol } = new URL(value);
-
-      return protocol === 'http:' || protocol === 'https:';
-    } catch {
-      return false;
-    }
   }
 }
 

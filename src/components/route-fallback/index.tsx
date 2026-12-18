@@ -40,13 +40,13 @@ export default function RouteFallback({
 
   return (
     <>
-      {pending && (
+      {pending ? (
         <Wrapper style={{ minHeight }}>
           <Pill>
             <Spinner aria-hidden="true" />
           </Pill>
         </Wrapper>
-      )}
+      ) : null}
       <UILiveStatus message={pending ? announcement : ''} />
     </>
   );

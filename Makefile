@@ -35,11 +35,10 @@ LHCI                        = $(BUNX) lhci autorun
 LHCI_CONFIG_DESKTOP         = --config=./lighthouse/lighthouserc.desktop.js
 LHCI_CONFIG_MOBILE          = --config=./lighthouse/lighthouserc.mobile.js
 CHROMIUM_BIN_PATH           = /usr/bin/chromium-browser
-# Alpine 3.21 package pins (verified 2026-01-05); update when base image bumps
-CHROMIUM_APK_PACKAGES       = chromium=136.0.7103.113-r0 font-freefont=20120503-r4 freetype=2.13.3-r0 harfbuzz=9.0.0-r1 nss=3.109-r0
-# The prod image runs on serve-base (Alpine 3.24), not the dev image's Node Alpine 3.21 base, so the
-# Lighthouse DIND install into it needs that branch's versions.
-PROD_CHROMIUM_APK_PACKAGES  = chromium=156.0.8078.79-r0 font-freefont=20120503-r4 freetype=2.14.3-r0 harfbuzz=13.2.1-r0 nss=3.133-r0
+# Alpine package pins (verified 2026-12-16): the dev image is on 3.24 and the production image, which the
+# Lighthouse DIND run installs Chromium into, is on 3.25; update each when its base image moves
+CHROMIUM_APK_PACKAGES       = chromium=158.0.8127.107-r0 font-freefont=20120503-r4 freetype=2.14.3-r0 harfbuzz=13.2.1-r0 nss=3.133-r0
+PROD_CHROMIUM_APK_PACKAGES  = chromium=159.0.8154.58-r0 font-freefont=20120503-r4 freetype=2.14.3-r0 harfbuzz=15.1.0-r0 nss=3.134-r0
 # Evaluate once: recursive shell variables interact with the global export above.
 BUN_DIND_VERSION            := $(shell sed -n 's/^[[:space:]]*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json | head -n 1)
 LHCI_DIND_CLI_VERSION       := $(shell sed -n 's/^[[:space:]]*"@lhci\/cli": \["@lhci\/cli@\([^"]*\)".*/\1/p' bun.lock | head -n 1)
@@ -230,7 +229,7 @@ BATS_FORMATTER              ?= pretty
 # proves a freshly generated module still clears every static gate.
 PLOP                        = $(BUNX) plop
 SCAFFOLD_OWNER_DEFAULT      = $(shell awk '$$1 == "*" { print $$2; exit }' .github/CODEOWNERS 2>/dev/null)
-SCAFFOLD_VERIFY_TARGETS     ?= lint-deps lint-tsc lint-eslint lint-dup lint-md lint-docs lint-prettier lint-metrics
+SCAFFOLD_VERIFY_TARGETS     ?= lint-deps lint-tsc lint-oxlint lint-dup lint-md lint-docs lint-prettier lint-metrics
 
 NETWORK_NAME                = crm-network
 
@@ -247,7 +246,7 @@ ifneq ($(filter 1 true TRUE,$(CI)),)
 CI_SETUP_UP_FLAGS           = -d --build
 endif
 CI_SETUP_CMD                = $(DOCKER_COMPOSE) $(DOCKER_COMPOSE_DEV_FILE) up $(CI_SETUP_UP_FLAGS) $(CI_SETUP_SERVICES) && make wait-for-dev && make wait-for-mockoon
-CI_LINT_TARGETS             = check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers
+CI_LINT_TARGETS             = check-env-sync check-browser-support lint-oxlint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers
 CI_LINT_RUNNER              = ./scripts/ci/run-parallel-lint.sh
 DOCKER_ONLY_LINT_TARGETS    = lint-metrics lint-shell lint-actionlint lint-compose
 DEV_LINT_TARGETS            = $(filter-out $(DOCKER_ONLY_LINT_TARGETS),$(CI_LINT_TARGETS))
@@ -288,7 +287,7 @@ RUN_MEMLAB                  = $(MEMLEAK_RUN_DOCKER)
 # .RECIPEPREFIX not overridden; keep default TAB
 .PHONY: $(filter-out node_modules,$(MAKECMDGOALS))
 .PHONY: clean lint lint-dup lint-metrics lint-metrics-run check-env-sync check-browser-support env-bootstrap
-.PHONY: lint-eslint lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
+.PHONY: lint-oxlint lint-eslint run-oxlint-tests-dind run-eslint-tests-dind lint-tsc lint-md lint-deps lint-prettier lint-shell lint-actionlint lint-zizmor lint-compose lint-lockfile lint-licenses lint-ui-toolkit update-ui-toolkit
 .PHONY: lint-docs lint-adr lint-doc-coverage lint-doc-references lint-doc-links check-adr-drift
 .PHONY: lint-i18n i18n-generate
 .PHONY: lint-security-headers security-headers-generate check-security-headers
@@ -451,8 +450,10 @@ fmt-prettier: ## This command executes Prettier formatting
 fmt-qlty: ## This command executes Qlty formatting
 	$(QLTY_FMT)
 
-lint-eslint: ## This command executes ESLint
-	$(BUNX) eslint . --max-warnings=0
+lint-oxlint: ## This command executes Oxlint
+	$(BUNX) oxlint --max-warnings=0
+
+lint-eslint: lint-oxlint ## Former name of lint-oxlint
 
 lint-tsc: ## Type-check the repository with bun check (ADR-003)
 	$(BUN) check
@@ -658,20 +659,20 @@ verify-scaffold: ensure-dev ## Generate a throwaway module, run the static gates
 
 # Both halves always run so one bump reports every unapproved break; either failing fails the target.
 
-lint: check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers ## Runs all linters: env-sync, browser-support, ESLint, TypeScript, Markdown, documentation drift, dependency-cruiser, jscpd duplication, rust-code-analysis metrics, Prettier formatting, ShellCheck, actionlint, compose validation, the bun.lock provenance gate, the dependency license-policy gate, the ui-toolkit digest gate, the i18n locale-parity gate, and the serve.json security-header drift gate.
+lint: check-env-sync check-browser-support lint-oxlint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers ## Runs all linters: env-sync, browser-support, Oxlint, TypeScript, Markdown, documentation drift, dependency-cruiser, jscpd duplication, rust-code-analysis metrics, Prettier formatting, ShellCheck, actionlint, compose validation, the bun.lock provenance gate, the dependency license-policy gate, the ui-toolkit digest gate, the i18n locale-parity gate, and the serve.json security-header drift gate.
 
 lint-in-dev: ## Run every linter that needs no Docker of its own, calling the tools directly (for Git hooks inside the dev container)
 	$(MAKE) EXEC_DEV_TTYLESS= $(DEV_LINT_TARGETS)
 
-# ESLint suppression inventory policy. Standalone during MVP: intentionally not
+# Oxlint suppression inventory policy. Standalone during MVP: intentionally not
 # wired into aggregate `lint` until the suppression baseline decision
 # (specs/eslint-suppressions) explicitly changes that. Run it directly via
 # `make lint-eslint-suppressions`; it stays independent of `make lint`. If a
 # later baseline decision wires it into aggregate `lint`, add it to the `lint:`
 # prerequisites and update tests/bats/eslint_suppressions.bats so both the
 # standalone target and aggregate `lint` stay validated.
-ESLINT_SUPPRESSION_PATTERN = eslint-(disable-next-line|disable-line|disable|enable)([^[:alnum:]_-]|$$)
-ESLINT_SUPPRESSION_SCAN_PATHS = src tests scripts eslint.config.mjs
+ESLINT_SUPPRESSION_PATTERN = (eslint|oxlint)-(disable-next-line|disable-line|disable|enable)([^[:alnum:]_-]|$$)
+ESLINT_SUPPRESSION_SCAN_PATHS = src tests scripts oxlint.config.mts
 # Portable scan: grep -r companions --exclude-dir and --binary-files are GNU-only
 # and fail on the BusyBox grep in the Alpine dev container. Use find for recursion
 # and directory pruning, then grep the file list with only POSIX-portable flags.
@@ -679,7 +680,7 @@ ESLINT_SUPPRESSION_PRUNE_DIRS = .git node_modules dist coverage test-results \
 	playwright-report storybook-static out specs docs
 ESLINT_SUPPRESSION_GREP_ARGS = -HnEI
 
-lint-eslint-suppressions: ## Report ESLint suppression directives with file/line output (standalone; not part of `make lint`)
+lint-eslint-suppressions: ## Report Oxlint suppression directives with file/line output (standalone; not part of `make lint`)
 	@scan_paths=""; \
 	for scan_path in $(ESLINT_SUPPRESSION_SCAN_PATHS); do \
 		if [ -e "$$scan_path" ]; then scan_paths="$$scan_paths $$scan_path"; fi; \
@@ -698,16 +699,16 @@ lint-eslint-suppressions: ## Report ESLint suppression directives with file/line
 		exit "$$find_status"; \
 	fi; \
 	if [ -z "$$scan_files" ]; then \
-		echo "No ESLint suppression directives found in:$$scan_paths"; \
+		echo "No Oxlint suppression directives found in:$$scan_paths"; \
 		exit 0; \
 	fi; \
 	grep $(ESLINT_SUPPRESSION_GREP_ARGS) '$(ESLINT_SUPPRESSION_PATTERN)' $$scan_files; \
 	grep_status=$$?; \
 	if [ "$$grep_status" -eq 0 ]; then \
-		echo "ESLint suppression directives found; fix the underlying issues instead of suppressing." >&2; \
+		echo "Oxlint suppression directives found; fix the underlying issues instead of suppressing." >&2; \
 		exit 1; \
 	elif [ "$$grep_status" -eq 1 ]; then \
-		echo "No ESLint suppression directives found in:$$scan_paths"; \
+		echo "No Oxlint suppression directives found in:$$scan_paths"; \
 	else \
 		exit "$$grep_status"; \
 	fi
@@ -1033,9 +1034,11 @@ run-mutation-tests-dind: ## Run mutation tests in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi
 	docker exec "$(TEMP_CONTAINER_NAME)" $(STRYKER_CMD_DIND)
 
-run-eslint-tests-dind: ## Run ESLint in temp container for dind
+run-oxlint-tests-dind: ## Run Oxlint in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi
-	docker exec "$(TEMP_CONTAINER_NAME)" bun x eslint . --max-warnings=0
+	docker exec "$(TEMP_CONTAINER_NAME)" bun x oxlint --max-warnings=0
+
+run-eslint-tests-dind: run-oxlint-tests-dind ## Former name of run-oxlint-tests-dind
 
 run-typescript-tests-dind: ## Run TypeScript check in temp container for dind
 	@if [ -z "$(TEMP_CONTAINER_NAME)" ]; then echo "TEMP_CONTAINER_NAME is required"; exit 1; fi

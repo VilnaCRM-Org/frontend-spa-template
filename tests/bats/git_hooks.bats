@@ -164,7 +164,7 @@ STUB
 
   [ "$status" -eq 0 ]
   assert_output_contains 'EXEC_DEV_TTYLESS= check-env-sync'
-  assert_output_contains 'lint-eslint lint-tsc'
+  assert_output_contains 'lint-oxlint lint-tsc'
   assert_output_contains 'lint-i18n lint-security-headers'
   [[ "$output" != *lint-metrics* ]]
   [[ "$output" != *lint-shell* ]]

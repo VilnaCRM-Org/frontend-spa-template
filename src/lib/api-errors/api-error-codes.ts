@@ -1,4 +1,4 @@
-export const ApiErrorCodes = {
+const ApiErrorCodes = {
   VALIDATION: 'VALIDATION_ERROR',
   AUTH: 'AUTHENTICATION_ERROR',
   CONFLICT: 'CONFLICT_ERROR',

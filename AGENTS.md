@@ -187,7 +187,7 @@ make new-module name=orders feature=order-list        # new module + its first f
 make new-feature module=orders feature=order-detail   # feature inside an existing module
 ```
 
-The generated skeleton already satisfies dependency-cruiser, TypeScript, ESLint, jscpd,
+The generated skeleton already satisfies dependency-cruiser, TypeScript, Oxlint, jscpd,
 markdownlint, Prettier and the metrics gate, and it ships both `i18n/en.json` and
 `i18n/uk.json` plus mirrored unit and E2E test skeletons covering positive, negative, and
 edge cases per the Mandatory Test-Scenario Coverage Policy.
@@ -224,7 +224,7 @@ barrel. Deep imports across the boundary fail the build.
   one-way so `no-circular` stays green.
 - **Enforcement** — `no-module-internal-imports` and
   `no-feature-internal-imports` in `.dependency-cruiser.js` (authoritative),
-  plus scoped `no-restricted-imports` in `eslint.config.mjs` (fast signal) that
+  plus scoped `no-restricted-imports` in `oxlint.config.mts` (fast signal) that
   blocks deep `@/modules/*/*` imports from outside the boundary.
 - **Sanctioned exceptions** (documented, narrow, enforced): the DI composition
   roots — the aggregator (`src/config/dependency-injection-config.ts`) and each
@@ -257,7 +257,7 @@ key in one of them resolves only in the files its `owners` list names.
   including a namespaced key-shaped constant that feeds one — undefined in either locale.
 - **Fix a failure** by adding the missing translation or correcting the key, then rerunning
   `make i18n-generate`. Never narrow the scan scope, drop a locale from the required set, or add
-  an ignore entry; the same root-cause-not-suppression policy as ESLint, TypeScript, metrics,
+  an ignore entry; the same root-cause-not-suppression policy as Oxlint, TypeScript, metrics,
   and jscpd applies here.
 
 The full gate description lives under "Localization Parity (issue #151)" in `CLAUDE.md`.
@@ -370,7 +370,7 @@ New tests SHOULD generate arbitrary domain data (emails, names, passwords, URLs,
 tokens) with `@tests/builders` rather than introducing fresh hardcoded fixtures. This is a
 review-gate convention: "hardcoded fixture vs intentional literal" is a semantic distinction
 that a static rule cannot reliably tell apart (the same reasoning the repo applies to the
-issue #89 class-only gate), so reviewers enforce it rather than ESLint.
+issue #89 class-only gate), so reviewers enforce it rather than Oxlint.
 
 ## Code Review Workflow and PR Refactoring
 
@@ -492,7 +492,7 @@ git commit -m "Apply code review suggestion: improve component naming"
 ```bash
 # For code changes
 make format                   # Prettier and qlty fmt
-make lint-eslint              # ESLint
+make lint-oxlint              # Oxlint
 make lint-tsc                 # Static type checking
 make test-unit-all            # Run all unit tests
 make lint                     # Full linting suite (for significant changes)
@@ -519,7 +519,7 @@ Verify changes meet requirements:
 
 - All tests pass with expected coverage
 - No regressions introduced
-- Code quality metrics maintained (ESLint, TypeScript)
+- Code quality metrics maintained (Oxlint, TypeScript)
 - Architectural boundaries respected (module structure)
 
 #### 6. Comment Response Strategy
@@ -608,7 +608,7 @@ git commit -m "refactor: extract email validation to helper function
 Per review suggestion in PR #123"
 
 # Step 3: Run quality checks
-make lint-eslint
+make lint-oxlint
 make test-unit-client
 
 # Step 4: Address LLM prompts
@@ -756,8 +756,8 @@ instead of via module mocking.
 - **Exempt:** React components (`*.tsx`, incl. class error boundaries using
   `static getDerivedStateFromError`) and hooks (`use-*.ts` / `use-*.tsx`).
 
-Enforced by an ESLint `no-restricted-syntax` gate in `eslint.config.mjs` (scoped to
-`src/**/*.ts`, ignoring `use-*`), run by `make lint-eslint` and the `static testing`
+Enforced by an Oxlint `no-restricted-syntax` gate in `oxlint.config.mts` (scoped to
+`src/**/*.ts`, ignoring `use-*`), run by `make lint-oxlint` and the `static testing`
 workflow. Fix violations by refactoring — never with `eslint-disable`. In tests, inject a
 mock collaborator (or pass a stub to the constructor / resolve from a child container)
 rather than mocking the module.
@@ -770,10 +770,10 @@ interfaces type their members as plain function properties. Pin the receiver in 
 
 This gate is the canonical enforcement of the **only classes outside React components**
 convention (issue #89, closed as covered here): banning free functions in non-React `.ts`
-makes all such logic class-encapsulated, so #89 needs no separate ESLint or
+makes all such logic class-encapsulated, so #89 needs no separate Oxlint or
 dependency-cruiser rule. The dependency-cruiser placement rule #89 originally proposed is
 superseded — dep-cruiser reasons about the import graph, not whether a module's exports are
-classes, and the blanket ESLint ban is stricter than the helper-zone carve-out #89 sketched.
+classes, and the blanket Oxlint ban is stricter than the helper-zone carve-out #89 sketched.
 Issue #180 closed the common statically-detectable half of #89's residual (top-level
 object-literal methods, including `as const` / `satisfies` wrappers). What stays a
 **review-gate** concern — deliberately unmatched, so idiomatic nested MUI `sx` callbacks
@@ -786,7 +786,7 @@ Every class in non-React `src/**/*.ts` is named `<DomainNoun…><RecognizedPatte
 PascalCase, singular, the suffix naming the **role** and the nouns the **domain**, and the pair
 must be true (a `*Mapper` maps, a `*Factory` constructs). The approved suffixes and their
 pattern lineage are the single source of truth in `config/class-naming-policy.js`, mirrored by
-the table in `CLAUDE.md` ("Class naming convention"); an ESLint `no-restricted-syntax` gate at
+the table in `CLAUDE.md` ("Class naming convention"); an Oxlint `no-restricted-syntax` gate at
 `error` bans the vague names and requires an approved suffix, and
 `tests/unit/tooling/class-naming-gate.test.ts` fails the build if the table and the policy
 disagree.
@@ -866,10 +866,10 @@ config and the fixtures: `typedBoundarySelectors` (five code entries) is spread 
 `src` block that sets the rule — flat config replaces the rule per file, and the hooks block
 needs it too, since hooks are exempt from #100 but not from TB-1 — and
 `typedBoundaryTypeFileSelectors` (five entries) into the type-only block, rooted at `Program`
-so a `declare module` augmentation is never matched. `@typescript-eslint/consistent-type-definitions`
-is `error` (`interface`) for `src/**`. Both run in `make lint-eslint`.
+so a `declare module` augmentation is never matched. `typescript/consistent-type-definitions`
+is `error` (`interface`) for `src/**`. Both run in `make lint-oxlint`.
 
-**Gate integrity.** [`scripts/ci/eslint-gate-fixtures.mjs`](scripts/ci/eslint-gate-fixtures.mjs)
+**Gate integrity.** [`scripts/ci/oxlint-gate-fixtures.mjs`](scripts/ci/oxlint-gate-fixtures.mjs)
 carries one must-fail fixture per entry, one per function shape the positions cover (a top-level
 function, arrow or function expression exported later, a non-private class arrow or
 function-expression property), and the must-pass controls (a named collection interface, a
@@ -877,7 +877,7 @@ private method, a `#private` arrow property, `normalize(error: unknown)`, a call
 `unknown` parameter (bare and nullable), a `declare module`, a named derivation, a mapped type over
 a named key union). The
 universe test fails a selector edited without its fixture, asserts every `src` code probe resolves
-all five code selectors, and `tests/unit/config/eslint-policy.test.ts` pins each array on every
+all five code selectors, and `tests/unit/config/oxlint-policy.test.ts` pins each array on every
 block, the base `src` block included.
 [`tests/unit/tooling/typed-boundary-alternatives.test.ts`](tests/unit/tooling/typed-boundary-alternatives.test.ts)
 lints a snippet for every holder × position alternative and every type-file root the policy
@@ -975,11 +975,11 @@ Presets: medium date style, short time style, `UAH` with a narrow symbol (`curre
 an optional ISO 4217 code), `numeric: 'auto'` relative time. Extend the service with a new
 preset instead of passing one-off options at call sites.
 
-Enforced by an ESLint `no-restricted-syntax` gate in `eslint.config.mjs`
+Enforced by an Oxlint `no-restricted-syntax` gate in `oxlint.config.mts`
 (`noRawIntlSelectors`, re-included in every overlapping block that carries the shared
 selector spreads — the type-only-file override forbids all runtime syntax, so it needs no
 Intl selectors — and lifted only inside `src/services/locale-formatter/`), run by
-`make lint-eslint` and the `static testing`
+`make lint-oxlint` and the `static testing`
 workflow. Tests are exempt — they construct `Intl` formatters freely and pin **exact**
 uk/en outputs as fixed contracts (hardcoded literals per the Faker convention, e.g.
 `1234.5` → `₴1,234.50` (en) vs `1 234,50 ₴` (uk, U+00A0 separators)). Fix violations by
@@ -1016,7 +1016,7 @@ are exempt by explicit path in `EXEMPT_RENDER_PATH_FILES`. Hooks inside gated di
 carved out by the structural `react-hooks` entry in `EXEMPT_PATTERNS` (`src/**/use-*.ts`) — that
 entry is load-bearing, so do not delete it.
 
-Enforced by two layers reading that one policy file: an ESLint `no-restricted-syntax` selector and
+Enforced by two layers reading that one policy file: an Oxlint `no-restricted-syntax` selector and
 the dependency-cruiser rule `injectable-classes-no-value-imports`, both under `make lint`, plus
 the rule-rot guard `tests/unit/tooling/di-collaborator-gate.test.ts`. Component-side (`.tsx`)
 consumption is the disjoint companion gate #128 (`components-no-direct-injectable-import`) — do
@@ -1100,7 +1100,7 @@ tests, swap the collaborator by registering a mock against the token
 (`container.register(TOKENS.X, { useValue: mock })`) or by jest-mocking
 `@/providers/di/use-service`.
 
-Two `make lint` gates enforce this on `src/**/*.tsx`: an ESLint `no-restricted-syntax` selector
+Two `make lint` gates enforce this on `src/**/*.tsx`: an Oxlint `no-restricted-syntax` selector
 (built-in constructors allowlisted) and dependency-cruiser
 `components-no-direct-injectable-import`. Carve-outs — the route shell and the app entrypoint —
 are container-free by design; leave their module singletons alone and never eager-import the
@@ -1120,7 +1120,7 @@ category are in
 `create<State>()(…)` and no middleware in a `use-*-store.ts` hook file, with named patch types
 at every writer; React reads it through a selector. `zustand` is imported from its root
 specifier only (no `persist`, no `devtools`), and a hand-rolled `useSyncExternalStore` fails
-`make lint-eslint`. A test that writes a store calls `resetClientStores()`
+`make lint-oxlint`. A test that writes a store calls `resetClientStores()`
 (`tests/utils/reset-client-stores.ts`) in `beforeEach`. See
 `src/lib/connectivity/use-connectivity-store.ts` for the reference store.
 
@@ -1208,7 +1208,7 @@ happy-path test is **not** adequate coverage and does **not** make the work done
 Follow the five steps below in order. Skipping a scenario class or step is allowed **only**
 with a recorded, concrete justification (see Step 3) — never by silent omission.
 
-**Every test you write must be alive and asserting (issue #167).** `make lint-eslint` fails
+**Every test you write must be alive and asserting (issue #167).** `make lint-oxlint` fails
 on a skipped (`.skip` / `.fixme` / `xit`), focused, or assertion-free test, and on `expect`
 nested inside a conditional. To narrow a discriminated union, use the throwing helpers in
 `tests/utils/assert-result.ts` (`assertInstanceOf`, `assertDefined`, `elementAt`) instead of
@@ -1303,7 +1303,7 @@ make test-unit-all    # Client + server unit suites
 make test-integration # Integration suite (global 100% coverage gate)
 make test-e2e         # User-facing flows (for UI / behavior changes)
 make test-visual      # Visual regression (for UI / styling changes)
-make lint             # Full gate: ESLint, TS, markdown, deps, metrics
+make lint             # Full gate: Oxlint, TS, markdown, deps, metrics
 ```
 
 Run only the suites the change affects, but never skip a suite that does apply. For CI
@@ -1320,7 +1320,7 @@ parity, prefix unit runs with `CI=1` (for example, `CI=1 make test-unit-all`).
 Every Jest setup file installs `jest-fail-on-console` via `installConsoleGate()`, so an
 unexpected `console.error` or `console.warn` emitted while a test runs **fails that test**;
 `log` / `info` / `debug` are never gated. This
-closes the channel ESLint's `no-console` cannot see: React `act()` warnings, missing list
+closes the channel Oxlint's `no-console` cannot see: React `act()` warnings, missing list
 `key`s, invalid DOM nesting, and i18next `missingKey` output.
 
 When a test legitimately drives a path the application logs on, spy on it **and assert it**,
@@ -1479,7 +1479,7 @@ make build
 **Solution**:
 
 ```bash
-node --version  # Should be >=24.11.0
+node --version  # Should be >=26.15.0
 bun --version   # Should be >=1.4.5
 nvm use         # If using nvm
 ```
@@ -1566,7 +1566,7 @@ unless the lazy `ErrorPage` chunk still fails after its retry, when `RouteErrorP
 error renders `RouteErrorFallback` → `ErrorFallback` exactly as before. The
 `performance serving` golden test (`tests/unit/tooling/performance-serving.test.ts`) fails CI if a
 page loader loses its named dynamic `import()` or that boundary reverts to `fallback={null}`; the
-issue-#116 ESLint selectors (`make lint-eslint`) fail a `fallback={null|undefined|false|true|""}`
+issue-#116 Oxlint selectors (`make lint-oxlint`) fail a `fallback={null|undefined|false|true|""}`
 or a `<Suspense>` without a `fallback` anywhere in `src/**`, and a router built outside
 `src/routes/routes.tsx`. Satisfy a budget by reducing/splitting the bundle, never by raising a
 limit without rationale or disabling the gate.
@@ -1674,7 +1674,7 @@ make logs       # View logs
 
 GitHub Actions runs:
 
-1. Lint checks (ESLint, TSC, Markdown)
+1. Lint checks (Oxlint, TSC, Markdown)
 2. Unit and integration tests
 3. Build verification
 4. E2E tests (Playwright)
@@ -1705,7 +1705,7 @@ build goes red. Know them before you touch a config file:
   "Relaxing a gate threshold" in `CONTRIBUTING.md` for the local reproduction commands.
 - **`tsconfig` strictness (issues #166, #136)** — `noUncheckedIndexedAccess` makes every index
   read `T | undefined`. Narrow it for real (`??`, a guard, `in`, `Map.get` + guard, optional
-  chaining). `@typescript-eslint/no-non-null-assertion` is an error in `src/**` precisely because
+  chaining). `typescript/no-non-null-assertion` is an error in `src/**` precisely because
   `!` silences that result instead of handling it; a cast is the same evasion.
   `noImplicitReturns` fails a function whose branches do not all return; give the missing branch
   a real value rather than an explicit `return undefined`. `exactOptionalPropertyTypes` rejects
@@ -1874,7 +1874,7 @@ make test-mutation      # Mutation testing
 
 ```bash
 make lint               # All linters
-make lint-eslint        # ESLint only
+make lint-oxlint        # Oxlint only
 make lint-tsc           # TypeScript only
 make lint-md            # Markdown only
 make lint-dup           # Duplication (jscpd) only

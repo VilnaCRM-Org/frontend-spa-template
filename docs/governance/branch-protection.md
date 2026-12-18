@@ -217,7 +217,7 @@ belongs in its own pull request, together with the triage of what it newly block
 
 Fix the code. A CodeQL finding is never resolved by widening `paths-ignore`, by dismissing the
 alert as "won't fix", or by dropping back to the default query suite — the same
-root-cause-not-suppression policy the repository applies to ESLint, TypeScript, metrics, and
+root-cause-not-suppression policy the repository applies to Oxlint, TypeScript, metrics, and
 duplication.
 
 ## Secret scanning and push protection

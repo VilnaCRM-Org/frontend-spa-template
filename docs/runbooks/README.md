@@ -20,7 +20,7 @@ Two rules hold for all of them:
 
 - **Fix the cause, never the signal.** None of these issues is resolved by closing it, by
   re-running until green, by raising a budget, by adding an ignore entry, or by narrowing the
-  scope the monitor watches. The same root-cause-not-suppression policy the ESLint, TypeScript,
+  scope the monitor watches. The same root-cause-not-suppression policy the Oxlint, TypeScript,
   metrics, jscpd and performance gates follow applies to every runbook here.
 - **A monitor that closes its own issue must be left to do so.** Closing `main-is-red`,
   `release-broken` or `dependency-audit` by hand hides whether the fix actually landed. For

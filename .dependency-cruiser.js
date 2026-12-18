@@ -23,8 +23,8 @@ const DI_COMPOSITION_ROOTS = [
 ];
 const DI_MODULE_COMPOSITION_ROOT = '^src/modules/[^/]+/config/di[.]ts$';
 
-// Issue #130: the scope, carve-outs, and contract/data allowlist shared with the ESLint gate
-// (`noUninjectedCollaboratorSelectors` in eslint.config.mjs). Keeping both layers on one source
+// Issue #130: the scope, carve-outs, and contract/data allowlist shared with the Oxlint gate
+// (`noUninjectedCollaboratorSelectors` in oxlint.config.mts). Keeping both layers on one source
 // of truth is what stops the module-graph rule and the import-specifier rule from drifting.
 const DI_COLLABORATOR_POLICY = require('./config/di-collaborator-policy.js');
 

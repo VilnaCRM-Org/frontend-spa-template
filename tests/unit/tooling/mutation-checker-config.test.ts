@@ -19,7 +19,6 @@ interface StrykerConfigShape {
   disableTypeChecks?: boolean;
   timeoutMS?: number;
   tsconfigFile?: string;
-  typescriptChecker?: { prioritizePerformanceOverAccuracy?: boolean };
   jest?: { enableFindRelatedTests?: boolean };
   thresholds?: { high?: number; low?: number; break?: number | null };
   mutate?: string[];
@@ -88,35 +87,24 @@ const readJson = (relativePath: string): Record<string, unknown> =>
 describe('stryker mutant-classification config', () => {
   const base = loadStrykerConfig('stryker.config.mjs');
 
-  describe('the TypeScript checker wiring a regression could silently undo', () => {
-    it('registers the typescript checker plugin and enables it', () => {
-      expect(base.plugins).toContain('@stryker-mutator/typescript-checker');
-      expect(base.checkers).toEqual(['typescript']);
+  describe('the settings TypeScript 7 forces', () => {
+    it('runs no TypeScript checker, which needs the compiler API TypeScript 7 removed', () => {
+      const { devDependencies } = readJson('package.json') as {
+        devDependencies: Record<string, string>;
+      };
+
+      expect(base.plugins).toEqual(['@stryker-mutator/jest-runner']);
+      expect(base.checkers).toBeUndefined();
+      expect(devDependencies).not.toHaveProperty('@stryker-mutator/typescript-checker');
     });
 
-    it('keeps disableTypeChecks off so the checker is not blinded by @ts-nocheck', () => {
+    it('names a missing tsconfig, so Stryker never calls that API to rewrite one', () => {
+      expect(base.tsconfigFile).toMatch(/\.json$/);
+      expect(fs.existsSync(path.join(projectRoot, base.tsconfigFile ?? ''))).toBe(false);
+    });
+
+    it('leaves the sandbox sources untouched', () => {
       expect(base.disableTypeChecks).toBe(false);
-    });
-
-    it('points the checker at a tsconfig that exists and covers the mutated sources', () => {
-      const tsconfigFile = base.tsconfigFile ?? '';
-      expect(fs.existsSync(path.join(projectRoot, tsconfigFile))).toBe(true);
-
-      const tsconfig = readJson(tsconfigFile);
-      expect(tsconfig.extends).toBe('./tsconfig.json');
-      expect(tsconfig.include).toEqual(['src/**/*']);
-    });
-
-    it('pins the checker to the same major as the Stryker core it plugs into', () => {
-      const packageJson = readJson('package.json');
-      const devDependencies = packageJson.devDependencies as Record<string, string>;
-      const major = (range: string): string => /\d+/.exec(range)?.[0] ?? '';
-      const checkerMajor = major(devDependencies['@stryker-mutator/typescript-checker'] ?? '');
-      const coreMajor = major(devDependencies['@stryker-mutator/core'] ?? '');
-
-      expect(checkerMajor).not.toBe('');
-      expect(coreMajor).not.toBe('');
-      expect(checkerMajor).toBe(coreMajor);
     });
   });
 
@@ -125,24 +113,17 @@ describe('stryker mutant-classification config', () => {
       expect(base.jest?.enableFindRelatedTests).toBe(true);
     });
 
-    it('groups checker work so type checking does not recompile per mutant', () => {
-      expect(base.typescriptChecker?.prioritizePerformanceOverAccuracy).toBe(true);
-    });
-
     it('gives a mutant run time to load every related test file before it calls it a hang', () => {
       expect(base.timeoutMS).toBeGreaterThanOrEqual(60_000);
     });
   });
 
   describe('the shard config inherits every classification setting', () => {
-    it('carries the checker, findRelatedTests, and type-check settings into each shard', () => {
-      expect(shard.checkers).toEqual(base.checkers);
+    it('carries the plugins, findRelatedTests, and tsconfig settings into each shard', () => {
+      expect(shard.checkers).toBeUndefined();
       expect(shard.plugins).toEqual(base.plugins);
       expect(shard.disableTypeChecks).toBe(false);
       expect(shard.tsconfigFile).toBe(base.tsconfigFile);
-      expect(shard.typescriptChecker?.prioritizePerformanceOverAccuracy).toBe(
-        base.typescriptChecker?.prioritizePerformanceOverAccuracy
-      );
       expect(shard.jest?.enableFindRelatedTests).toBe(true);
       expect(shard.timeoutMS).toBe(base.timeoutMS);
     });

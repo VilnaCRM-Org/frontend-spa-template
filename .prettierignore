@@ -19,7 +19,6 @@ out
 storybook-static/
 
 .cache
-.eslintcache
 .npm
 .ralph/
 

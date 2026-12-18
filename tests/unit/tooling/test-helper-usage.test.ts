@@ -2,7 +2,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import exportedValues from '@tests/utils/module-usage/exported-values';
-import { ALL_NAMES, type Edge, edgesOf } from '@tests/utils/module-usage/module-references';
+import { ALL_NAMES } from '@tests/utils/module-usage/module-reference';
+import { type Edge, edgesOf } from '@tests/utils/module-usage/module-references';
 import { resolveSpecifier, ROOT } from '@tests/utils/module-usage/resolve-specifier';
 
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;

@@ -3,7 +3,7 @@
 # static gate they claim to satisfy (issue #108).
 #
 # `make new-module` emits a module and `make new-feature` adds a feature to it. The result must
-# pass dependency-cruiser, TypeScript, ESLint, jscpd, markdownlint, Prettier and the
+# pass dependency-cruiser, TypeScript, Oxlint, jscpd, markdownlint, Prettier and the
 # rust-code-analysis metrics gate with zero edits, and its own unit suite must cover it at the
 # 100 % threshold jest.config.ts enforces.
 # Nothing else notices when a change to one of those configs makes the templates

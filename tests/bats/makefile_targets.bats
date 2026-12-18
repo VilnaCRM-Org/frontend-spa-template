@@ -35,12 +35,12 @@ setup() {
     [ -z "$expected_two" ] || assert_log_contains "$expected_two"
   done 4<<'EOF'
 ci-setup|docker compose -f docker-compose.yml up -d --no-recreate dev mockoon|curl -fsS http://localhost:8080/api/users
-ci-lint|run-parallel-lint.sh check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|
+ci-lint|run-parallel-lint.sh check-env-sync check-browser-support lint-oxlint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|
 ci-test|run-parallel-tests.sh ci-test-unit-client ci-test-integration|
 ci-mutation|bun x stryker run|
 ci-prod-setup|docker compose -f docker-compose.yml up -d dev|docker compose -f docker-compose.yml -f docker-compose.test.yml -f common-healthchecks.yml up -d --no-recreate prod mockoon playwright
 ci-test-prod|bin/playwright test ./tests/e2e|docker compose -f docker-compose.test.yml --profile load run --rm k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)
-ci|run-parallel-lint.sh check-env-sync check-browser-support lint-eslint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|run-parallel-tests.sh ci-test-unit-client ci-test-integration
+ci|run-parallel-lint.sh check-env-sync check-browser-support lint-oxlint lint-tsc lint-md lint-docs lint-deps lint-dup lint-metrics lint-prettier lint-shell lint-actionlint lint-compose lint-lockfile lint-licenses lint-ui-toolkit lint-i18n lint-security-headers|run-parallel-tests.sh ci-test-unit-client ci-test-integration
 install|docker compose exec -T dev bun install --frozen-lockfile|bun x husky
 clean|docker compose -f docker-compose.yml down --volumes --remove-orphans --rmi local|docker compose -f docker-compose.test.yml down --volumes --remove-orphans --rmi local
 start-prod-clean|docker compose -f docker-compose.yml -f docker-compose.test.yml -f common-healthchecks.yml up -d --force-recreate --build prod mockoon playwright|curl -fsS http://localhost:8080/api/users
@@ -91,7 +91,8 @@ build-out|docker build -t rsbuild-bundle --build-arg REACT_APP_RELEASE= -f Docke
 format|bun x prettier **/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml} --write --ignore-path .prettierignore|qlty fmt --all --trigger agent --no-progress
 fmt-prettier|bun x prettier **/*.{js,jsx,ts,tsx,mts,mjs,json,css,scss,md,yml,yaml} --write --ignore-path .prettierignore|
 fmt-qlty|qlty fmt --all --trigger agent --no-progress|
-lint-eslint|bun x eslint . --max-warnings=0|
+lint-oxlint|bun x oxlint --max-warnings=0|
+lint-eslint|bun x oxlint --max-warnings=0|
 lint-tsc|bun check|
 lint-md|bun x markdownlint -i CHANGELOG.md -i test-results/**/*.md -i playwright-report/data/**/*.md **/*.md|
 lint-dup|bun x jscpd|
@@ -272,6 +273,7 @@ install-deps-in-container-dind|TEMP_CONTAINER_NAME
 run-unit-tests-dind|TEMP_CONTAINER_NAME
 run-integration-tests-dind|TEMP_CONTAINER_NAME
 run-mutation-tests-dind|TEMP_CONTAINER_NAME
+run-oxlint-tests-dind|TEMP_CONTAINER_NAME
 run-eslint-tests-dind|TEMP_CONTAINER_NAME
 run-typescript-tests-dind|TEMP_CONTAINER_NAME
 run-markdown-lint-tests-dind|TEMP_CONTAINER_NAME
@@ -299,7 +301,7 @@ EOF
   done 4<<'EOF'
 build-prod|docker compose -f docker-compose.test.yml build --no-cache prod|
 build-k6|docker compose -f docker-compose.test.yml build k6|
-install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; BUN_VERSION="1.4.5"; LHCI_VERSION="0.17.0";|bun add --global "@lhci/cli@$LHCI_VERSION"
+install-chromium-lhci|docker compose -f docker-compose.test.yml exec -T --user root prod sh -c set -e; BUN_VERSION="1.4.5"; LHCI_VERSION="0.18.0";|bun add --global "@lhci/cli@$LHCI_VERSION"
 test-chromium|docker compose -f docker-compose.test.yml exec -T prod sh -c chromium-browser --version|
 memory-leak-dind|docker compose -p memleak -f docker-compose.memory-leak.yml exec -T memory-leak node ./tests/memory-leak/run-memlab-tests.js|
 lighthouse-desktop-dind|docker compose -f docker-compose.test.yml exec -T prod sh -lc set -e; cd /app;|lhci autorun --config=$CONFIG_PATH
@@ -311,13 +313,14 @@ install-deps-in-container-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-
 run-unit-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test env TEST_ENV=client node ./node_modules/jest/bin/jest.js --maxWorkers=2 --logHeapUsage|
 run-integration-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test env TEST_ENV=integration node ./node_modules/jest/bin/jest.js --maxWorkers=2 --logHeapUsage|
 run-mutation-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x stryker run|
-run-eslint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x eslint . --max-warnings=0|
+run-oxlint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x oxlint --max-warnings=0|
+run-eslint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x oxlint --max-warnings=0|
 run-typescript-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun check|
 run-markdown-lint-tests-dind TEMP_CONTAINER_NAME=crm-dev-test|docker exec crm-dev-test bun x markdownlint -i CHANGELOG.md -i test-results/**/*.md -i playwright-report/data/**/*.md **/*.md|
 create-k6-helper-container-dind K6_HELPER_NAME=crm-k6-helper|docker images -q crm-k6|docker run -d --name crm-k6-helper --network crm-network --entrypoint /bin/sh fake-image-id -c tail -f /dev/null
 run-load-tests-dind K6_HELPER_NAME=crm-k6-helper|docker exec crm-k6-helper k6 run --summary-trend-stats=avg,min,med,max,p(95),p(99)|/loadTests/homepage.js
 EOF
-  [ "$rows" -eq 19 ]
+  [ "$rows" -eq 20 ]
 }
 
 @test "dev-mode Playwright targets run inside the dev container with PLAYWRIGHT_DEV_MODE" {
@@ -362,7 +365,7 @@ EOF
     FAKE_DOCKER_RUNNING_SERVICE=dev \
     make -C "$MAKEFILE_SANDBOX" ensure-playwright-browsers BIN_DIR="$STUB_BIN_DIR"
   [ "$status" -eq 0 ]
-  assert_log_contains 'apk add --no-cache chromium=136.0.7103.113-r0'
+  assert_log_contains 'apk add --no-cache chromium=158.0.8127.107-r0'
 }
 
 @test "test-e2e ENV=dev DEBUG=1 requires FILE and allocates a TTY" {

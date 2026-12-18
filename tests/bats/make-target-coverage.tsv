@@ -21,7 +21,8 @@ build-out	bats	tests/bats/makefile_targets.bats	Validated as the Docker artifact
 format	bats	tests/bats/makefile_targets.bats	Validated as the combined Prettier and Qlty formatting entrypoint.
 fmt-prettier	bats	tests/bats/makefile_targets.bats	Validated as the direct Prettier formatting command.
 fmt-qlty	bats	tests/bats/makefile_targets.bats	Validated as the direct Qlty formatting command.
-lint-eslint	bats	tests/bats/makefile_targets.bats	Validated as the direct ESLint command.
+lint-oxlint	bats	tests/bats/makefile_targets.bats	Validated as the direct Oxlint command.
+lint-eslint	bats	tests/bats/makefile_targets.bats	Validated as the former name of lint-oxlint.
 lint-tsc	bats	tests/bats/makefile_targets.bats	Validated as the direct bun check type-check command.
 lint-md	bats	tests/bats/makefile_targets.bats	Validated as the direct Markdown lint command.
 lint-deps	ci	.github/workflows/dependency-cruiser.yml	Executed directly by the dependency-cruiser PR workflow.
@@ -96,7 +97,8 @@ install-deps-in-container-dind	bats	tests/bats/makefile_targets.bats	Validated a
 run-unit-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND unit-test command pair.
 run-integration-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND integration-test command.
 run-mutation-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND mutation-test command.
-run-eslint-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND ESLint command.
+run-oxlint-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND Oxlint command.
+run-eslint-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the former name of run-oxlint-tests-dind.
 run-typescript-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND TypeScript command.
 run-markdown-lint-tests-dind	bats	tests/bats/makefile_targets.bats	Validated as the DIND Markdown lint command.
 create-k6-helper-container-dind	bats	tests/bats/makefile_targets.bats	Validated as the helper-container creation command for K6 DIND tests.

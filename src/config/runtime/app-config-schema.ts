@@ -8,7 +8,7 @@ import z from '@/config/zod';
 // NOT `z.httpUrl()`, which additionally requires a dotted hostname: it rejects
 // `http://localhost:8080` and `http://prod:3001` (the compose service names the e2e and Lighthouse
 // stacks use). This form matches `assertHttpUrl` in
-// scripts/render-app-config.js and `isHttpUrl` in app-config-source.ts exactly — all three layers
+// scripts/render-app-config.js and http-url-detector.ts exactly — all three layers
 // accept the same set, so validation can never disagree across them.
 const HttpUrl = z.url({ protocol: /^https?$/ });
 

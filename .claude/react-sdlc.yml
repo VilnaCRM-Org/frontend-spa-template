@@ -9,7 +9,7 @@ framework:
   router: react-router
   bundler: rsbuild
   package_manager: bun
-  runtime: '24.11.0'
+  runtime: '26.15.0'
   i18n: react-i18next
   graphql_mock: null
 architecture:
@@ -23,7 +23,7 @@ make:
   start_prod: start-prod
   build: build
   lint: lint
-  lint_eslint: lint-eslint
+  lint_eslint: lint-oxlint
   lint_tsc: lint-tsc
   lint_md: lint-md
   lint_dup: lint-dup

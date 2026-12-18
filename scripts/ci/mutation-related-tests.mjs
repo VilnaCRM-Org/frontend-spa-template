@@ -26,7 +26,7 @@ const TEST_FILE_PATTERNS = [
 const IGNORED_TEST_PATTERNS = [
   /\/node_modules\//,
   /^tests\/unit\/(?:tooling|scripts|performance|load)\//,
-  /^tests\/unit\/config\/eslint-policy\.test\.ts$/,
+  /^tests\/unit\/config\/oxlint-policy\.test\.ts$/,
 ];
 
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.json'];

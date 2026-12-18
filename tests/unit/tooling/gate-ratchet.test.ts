@@ -1076,7 +1076,7 @@ describe('gate ratchet — moved guarded configs', () => {
     expect(findings.map((finding) => finding.key)).toEqual(['categories:performance.minScore']);
   });
 
-  it('names the pre-move root path for both moved Lighthouse configs', () => {
+  it('names the pre-move path for every moved guarded config', () => {
     const moved = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')).files.filter(
       (candidate: { formerPaths?: string[] }) => candidate.formerPaths
     );
@@ -1084,6 +1084,7 @@ describe('gate ratchet — moved guarded configs', () => {
     expect(moved.map((candidate: { formerPaths: string[] }) => candidate.formerPaths)).toEqual([
       ['lighthouserc.mobile.js'],
       ['lighthouserc.desktop.js'],
+      ['config/eslint-carried-rules.js'],
     ]);
   });
 });

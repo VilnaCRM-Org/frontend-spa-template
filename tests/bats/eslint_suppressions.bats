@@ -22,7 +22,7 @@ create_scope_fixtures() {
   printf '// %s no-console\n' "$(suppression_directive 'enable')" \
     > "$MAKEFILE_SANDBOX/scripts/fixture.js"
   printf 'export default {}; // %s semi\n' "$(suppression_directive 'disable-line')" \
-    > "$MAKEFILE_SANDBOX/eslint.config.mjs"
+    > "$MAKEFILE_SANDBOX/oxlint.config.mts"
 }
 
 create_excluded_dir_fixtures() {
@@ -42,7 +42,7 @@ create_excluded_dir_fixtures() {
   run grep -E '^ESLINT_SUPPRESSION_PATTERN[[:space:]]*=' "$PROJECT_ROOT/Makefile"
   [ "$status" -eq 0 ]
 
-  run grep -E '^ESLINT_SUPPRESSION_SCAN_PATHS[[:space:]]*=[[:space:]]*src tests scripts eslint\.config\.mjs' \
+  run grep -E '^ESLINT_SUPPRESSION_SCAN_PATHS[[:space:]]*=[[:space:]]*src tests scripts oxlint\.config\.mts' \
     "$PROJECT_ROOT/Makefile"
   [ "$status" -eq 0 ]
 
@@ -69,10 +69,10 @@ create_excluded_dir_fixtures() {
 @test "default scan succeeds with a short message when no suppression directives exist in scope" {
   run_make_target lint-eslint-suppressions
   [ "$status" -eq 0 ]
-  assert_output_contains 'No ESLint suppression directives found'
+  assert_output_contains 'No Oxlint suppression directives found'
 }
 
-@test "default scan reports directives from src, tests, scripts, and eslint.config.mjs" {
+@test "default scan reports directives from src, tests, scripts, and oxlint.config.mts" {
   create_scope_fixtures
 
   run_make_target lint-eslint-suppressions
@@ -80,7 +80,7 @@ create_excluded_dir_fixtures() {
   assert_output_contains "src/fixture.ts:1:// $(suppression_directive 'disable-next-line') no-console"
   assert_output_contains "tests/fixture.test.ts:1:/* $(suppression_directive 'disable') no-magic-numbers */"
   assert_output_contains "scripts/fixture.js:1:// $(suppression_directive 'enable') no-console"
-  assert_output_contains "eslint.config.mjs:1:export default {}; // $(suppression_directive 'disable-line') semi"
+  assert_output_contains "oxlint.config.mts:1:export default {}; // $(suppression_directive 'disable-line') semi"
 }
 
 @test "each required directive variant is reported once in grep-style path:line:matched text" {
@@ -105,6 +105,17 @@ create_excluded_dir_fixtures() {
   assert_output_contains "src/variants.ts:2:const value = 1; // $(suppression_directive 'disable-line') b"
   assert_output_contains "src/variants.ts:3:/* $(suppression_directive 'disable') c */"
   assert_output_contains "src/variants.ts:4:/* $(suppression_directive 'enable') d */"
+}
+
+@test "default scan reports the Oxlint spelling of a directive" {
+  local directive
+  directive="$(suppression_directive 'disable-next-line')"
+  mkdir -p "$MAKEFILE_SANDBOX/src"
+  printf '// ox%s no-console\n' "${directive#es}" > "$MAKEFILE_SANDBOX/src/native.ts"
+
+  run_make_target lint-eslint-suppressions
+  [ "$status" -ne 0 ]
+  assert_output_contains "src/native.ts:1:// ox${directive#es} no-console"
 }
 
 @test "default scan excludes vendor, build, and report directories nested in scan paths" {
@@ -157,7 +168,7 @@ create_excluded_dir_fixtures() {
 
   run_make_target lint-eslint-suppressions "ESLINT_SUPPRESSION_SCAN_PATHS=$negative_dir"
   [ "$status" -eq 0 ]
-  assert_output_contains 'No ESLint suppression directives found'
+  assert_output_contains 'No Oxlint suppression directives found'
 }
 
 @test "a grep scan error other than no-match exits non-zero and is not masked as success" {
@@ -176,5 +187,5 @@ STUB
 
   run_make_target lint-eslint-suppressions
   [ "$status" -ne 0 ]
-  assert_output_not_contains 'No ESLint suppression directives found'
+  assert_output_not_contains 'No Oxlint suppression directives found'
 }
