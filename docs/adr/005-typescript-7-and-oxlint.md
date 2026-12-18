@@ -36,8 +36,8 @@ the gates those tools carried?
 Chosen option: **"Replace the blocking tools with native ones"**, because it removes the dependency
 on the old compiler API instead of hiding it. It is implemented by:
 
-- `typescript` 7.1, pinned to the `7.1.1-rc` release candidate until 7.1 is stable, with `oxlint`
-  and `oxlint-tsgolint`, configured in `oxlint.config.mts` and run by
+- `typescript` `^7.1.2`, the first stable 7.1 release, because `dependency-cruiser` does not support
+  7.0, with `oxlint` and `oxlint-tsgolint`, configured in `oxlint.config.mts` and run by
   `make lint-oxlint`; the former names `make lint-eslint` and `make run-eslint-tests-dind` run the
   Oxlint targets;
 - `config/bug-pattern-rules.js` in place of `eslint-plugin-sonarjs`: a native rule where one covers
@@ -59,10 +59,6 @@ on the old compiler API instead of hiding it. It is implemented by:
 
 ## Negative Consequences
 
-- The compiler package is a release candidate. This is accepted because `dependency-cruiser` does not
-  support 7.0, the pin is exact, every check passes on it, and it is a development dependency that
-  never reaches the browser. Once 7.1 is stable, a separate change moves `package.json` to `^7.1`,
-  regenerates `bun.lock` and updates this record.
 - `eslint-plugin-storybook` and `eslint-plugin-testing-library` pull in `@typescript-eslint` packages
   whose peer range ends below TypeScript 6.1. `make lint-oxlint` runs their rules without errors, but
   the mismatch stays until those plugins drop the dependency.
@@ -75,7 +71,8 @@ on the old compiler API instead of hiding it. It is implemented by:
   `tests/integration/services/shared-instances.integration.test.ts` reads the classes that modules
   export beside their shared instance.
 - Oxlint runs the remaining ESLint plugins through its JavaScript plugin support, so packages named
-  `eslint-plugin-*` stay in `package.json` although ESLint itself is gone.
+  `eslint-plugin-*` stay in `package.json`. ESLint is no longer a direct dependency, but `bun.lock`
+  still installs it as a peer dependency of those plugins.
 - `react-js/jsx-no-leaked-render` is syntactic. It asks for a ternary even where the left operand is
   already a boolean, which the type-aware sonarjs rule did not.
 - Oxlint gives JavaScript plugins no type information, so `local/no-try-promise` reads a discarded
